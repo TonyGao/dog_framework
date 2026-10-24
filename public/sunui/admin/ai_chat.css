@@ -374,3 +374,11 @@
   transform: scale(1.08);
   box-shadow: 0 6px 16px rgba(59, 130, 246, 0.45);
 }
+
+/* 悬浮按钮可拖动 / draggable floating toggle */
+.toggle-ai-chat {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+.toggle-ai-chat:active { cursor: grabbing; }

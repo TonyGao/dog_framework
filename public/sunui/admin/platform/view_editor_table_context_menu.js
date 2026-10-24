@@ -86,19 +86,19 @@
         <div class="menu-separator"></div>
         <div class="menu-item" data-action="insert-row-above">
             <i class="fa-solid fa-arrow-up"></i>
-            <span>' + t('ctxMenu.insertAbove') + ' <input type="number" value="1" min="1" max="10" class="row-count">${t('ctxMenu.m4')}</span>
+            <span>${t('ctxMenu.insertAbove')} <input type="number" value="1" min="1" max="10" class="row-count">${t('ctxMenu.m4')}</span>
         </div>
         <div class="menu-item" data-action="insert-row-below">
             <i class="fa-solid fa-arrow-down"></i>
-            <span>' + t('ctxMenu.insertBelow') + ' <input type="number" value="1" min="1" max="10" class="row-count">${t('ctxMenu.m5')}</span>
+            <span>${t('ctxMenu.insertBelow')} <input type="number" value="1" min="1" max="10" class="row-count">${t('ctxMenu.m5')}</span>
         </div>
         <div class="menu-item" data-action="insert-col-left">
             <i class="fa-solid fa-arrow-left"></i>
-            <span>' + t('ctxMenu.insertLeft') + ' <input type="number" value="1" min="1" max="10" class="col-count">${t('ctxMenu.m6')}</span>
+            <span>${t('ctxMenu.insertLeft')} <input type="number" value="1" min="1" max="10" class="col-count">${t('ctxMenu.m6')}</span>
         </div>
         <div class="menu-item" data-action="insert-col-right">
             <i class="fa-solid fa-arrow-right"></i>
-            <span>' + t('ctxMenu.insertRight') + ' <input type="number" value="1" min="1" max="10" class="col-count">${t('ctxMenu.m7')}</span>
+            <span>${t('ctxMenu.insertRight')} <input type="number" value="1" min="1" max="10" class="col-count">${t('ctxMenu.m7')}</span>
         </div>
         <div class="menu-separator"></div>
         <div class="menu-item" data-action="delete-row">
@@ -375,6 +375,23 @@
   }
   
   // 插入行
+  // 以模板单元格的 .cell-content 样式/类创建新的内容容器（保留居中、字号、颜色等文字格式，不带内容）
+  // Build a new .cell-content copying the template cell's content styles (keeps centering, font, color…),
+  // without copying its content.
+  function buildContentDivFromTemplate($templateCell) {
+    const $div = $('<div class="cell-content" contenteditable="false"></div>');
+    const $tc = $templateCell.find('.cell-content').first();
+    if ($tc.length) {
+      const st = $tc.attr('style');
+      if (st) { $div.attr('style', st); }
+      const cls = $tc.attr('class');
+      if (cls) { $div.attr('class', cls); }
+    } else {
+      $div.attr('style', 'width: 100%; height: 100%; outline: none; border: none; background: transparent; cursor: default; display: flex; justify-content: flex-start; align-items: center;');
+    }
+    return $div;
+  }
+
   function insertRows($table, targetRowIndex, count, position) {
     const $targetRow = $table.find('tr').eq(targetRowIndex);
     const colCount = $targetRow.find('td, th').length;
@@ -427,8 +444,8 @@
             'key-scope': '.ef-table-component'
           });
           
-          // 添加内容div
-          const $contentDiv = $('<div class="cell-content" contenteditable="false" style="width: 100%; height: 100%; outline: none; border: none; background: transparent; cursor: default; display: flex; justify-content: flex-start; align-items: center;"></div>');
+          // 添加内容div（沿用模板单元格的文字格式）
+          const $contentDiv = buildContentDivFromTemplate($templateCell);
           $newCell.append($contentDiv);
           
           // 添加拖拽手柄
@@ -515,8 +532,8 @@
           'key-scope': '.ef-table-component'
         });
         
-        // 添加内容div
-        const $contentDiv = $('<div class="cell-content" contenteditable="false" style="width: 100%; height: 100%; outline: none; border: none; background: transparent; cursor: default; display: flex; justify-content: flex-start; align-items: center;"></div>');
+        // 添加内容div（沿用模板单元格的文字格式）
+        const $contentDiv = buildContentDivFromTemplate($targetCell);
         $newCell.append($contentDiv);
         
         // 添加拖拽手柄

@@ -1,0 +1,161 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ (view.label ?: view.name ?: 'View Preview')|e }}{% endblock %}
+
+{% block stylesheets %}
+	{{ parent() }}
+	<style>
+		html, body { margin: 0; padding: 0; }
+		.view-preview-page { padding: 24px; box-sizing: border-box; min-height: 100vh; }
+		/* 表格按固定列宽渲染，与编辑器一致，避免预览下自动布局导致各表宽度不一致 */
+		/* Tables use fixed column widths (like the editor) so they don't size per content. */
+		.view-preview-page .ef-table { table-layout: fixed; }
+		/* 表格容器不要裁剪控件下拉弹窗（设计里是 overflow:auto hidden，仅编辑器需要） */
+		/* Don't clip control dropdowns; the wrapper's inline overflow is an editor-only guide. */
+		.view-preview-page .ef-table-component { overflow: visible !important; }
+		.view-preview-page .ef-table td,
+		.view-preview-page .ef-table th,
+		.view-preview-page .ef-table .cell-content { overflow: visible; }
+		/* 控件占满单元格宽度 / controls fill the cell width */
+		.view-preview-page .ef-form-widget { width: 100%; }
+		.view-preview-page .ef-form-widget .ef-user-view,
+		.view-preview-page .ef-form-widget .ef-input-wrapper,
+		.view-preview-page .ef-form-widget .ef-select-view,
+		.view-preview-page .ef-form-widget .ef-org-selector-wrap,
+		.view-preview-page .ef-form-widget .ef-org-selector { width: 100%; box-sizing: border-box; }
+		/* 组织类选择器消除 inline 基线间隙并铺满 / remove baseline gap and fill */
+		.view-preview-page .ef-form-widget .ef-deparment-element,
+		.view-preview-page .ef-form-widget .ef-org-selector-wrap { display: flex; align-items: center; width: 100%; }
+		.view-preview-page .ef-form-widget .ef-org-selector { flex: 1 1 auto; min-width: 0; }
+		/* 公司通用选择器边框与其它控件一致 / align company scope selector border */
+		.view-preview-page .ef-form-widget .scope-input:not(:focus-within) { border-color: #a7a7a7; }
+		/* 隐藏标题：隐藏字段标签文字 / hide the field label text when data-hide-label is on */
+		.view-preview-page .ef-form-label[data-hide-label="true"] .ef-form-item-label,
+		.view-preview-page .ef-form-label[data-hide-label="true"] .ef-form-item-label-col { display: none !important; }
+		/* 关闭“圆角”时去掉公司选择器圆角 / square corners when rounded is off */
+		.view-preview-page .ef-form-widget.ef-widget-no-rounded .scope-input { border-radius: 0 !important; }
+		/* 控件隐藏边框 / hide control border */
+		.view-preview-page .ef-form-widget.ef-widget-no-border .ef-input,
+		.view-preview-page .ef-form-widget.ef-widget-no-border .ef-input-wrapper,
+		.view-preview-page .ef-form-widget.ef-widget-no-border .ef-user-view,
+		.view-preview-page .ef-form-widget.ef-widget-no-border .ef-select-view,
+		.view-preview-page .ef-form-widget.ef-widget-no-border .ef-textarea,
+		.view-preview-page .ef-form-widget.ef-widget-no-border .ef-user-view-input,
+		.view-preview-page .ef-form-widget.ef-widget-no-border .ef-department-view-single,
+		.view-preview-page .ef-form-widget.ef-widget-no-border .scope-input {
+			border-color: transparent !important;
+			box-shadow: none !important;
+		}
+	</style>
+{% endblock %}
+
+{% block body %}
+	<div class="view-preview-page">{{ content|raw }}</div>
+	<script>
+	/* 把设计里的控件占位替换为框架真实控件（用户选择器）/ hydrate the user control placeholder. */
+	(function () {
+		function uid() { return 'u' + Math.random().toString(36).slice(2, 10); }
+		function userMarkup(name) {
+			var id = uid(), cid = uid();
+			return '<input type="hidden" name="' + name + '" value="">'
+				+ '<span class="ef-user-view-single ef-user ef-user-view ef-user-view-size-medium ef-user-view-search ef-input-rounded" style="width:100%;" chosen="false" id="' + id + '" contentid="' + cid + '" data-search-url="/api/admin/org/user/searchByKey" data-modal-url="/admin/org/user/singleSelect">'
+				+ '<div class="ef-user-selection-container">'
+				+ '<div class="ef-user-selection"><span class="ef-user-selection-span"><ul></ul></span></div>'
+				+ '<input class="ef-user-view-input" placeholder="{{ 'formControl.userSearchPlaceholder'|trans|e('js') }}" mode="single" chose="false">'
+				+ '<input type="hidden" name="' + name + 'Id" value="">'
+				+ '</div>'
+				+ '<span class="ef-user-view-value ef-user-view-value-hidden"></span>'
+				+ '<span class="ef-user-view-suffix show-user-modal"><span class="ef-user-view-icon">'
+				+ '<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" class="ef-icon ef-icon-search" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter"><path d="M33.072 33.071c6.248-6.248 6.248-16.379 0-22.627-6.249-6.249-16.38-6.249-22.628 0-6.248 6.248-6.248 16.379 0 22.627 6.248 6.248 16.38 6.248 22.628 0Zm0 0 8.485 8.485"></path></svg>'
+				+ '</span></span></span>'
+				+ '<div class="ef-trigger-popup ef-trigger-position-bl" trigger-placement="bl" style="z-index:1001;pointer-events:auto;min-width:300px;width:100%;" id="' + cid + '" parentid="' + id + '"><div class="ef-trigger-popup-wrapper"><div class="ef-trigger-content"><div class="ef-user-dropdown"><div class="ef-scrollbar ef-scrollbar-type-embed"><div class="ef-scrollbar-container ef-user-dropdown-list-wrapper"><ul class="ef-user-dropdown-list"></ul></div></div></div></div></div></div>';
+		}
+		function departmentMarkup(name) {
+			var id = uid(), cid = uid();
+			return '<div class="ef-deparment-element">'
+				+ '<span class="ef-department-view-single ef-department ef-department-view ef-department-view-size-medium ef-department-view-search ef-input-rounded" style="width:100%;text-align:left;" chosen="false" id="' + id + '" contentid="' + cid + '" data-search-url="/api/admin/org/department/searchByKey" data-modal-url="/admin/org/department/singleSelect">'
+				+ '<div class="ef-department-selection-container">'
+				+ '<div class="ef-department-selection"><span class="ef-department-selection-span"><ul></ul></span></div>'
+				+ '<input class="ef-department-view-input" placeholder="{{ 'formControl.pickDepartment'|trans|e('js') }}" mode="single" chose="false">'
+				+ '<input type="hidden" name="' + name + '" value="">'
+				+ '</div>'
+				+ '<span class="ef-department-view-value ef-department-view-value-hidden"></span>'
+				+ '<span class="ef-department-view-suffix show-department-modal"><span class="ef-department-view-icon">'
+				+ '<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" class="ef-icon ef-icon-search" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter"><path d="M33.072 33.071c6.248-6.248 6.248-16.379 0-22.627-6.249-6.249-16.38-6.249-22.628 0-6.248 6.248-6.248 16.379 0 22.627 6.248 6.248 16.38 6.248 22.628 0Zm0 0 8.485 8.485"></path></svg>'
+				+ '</span></span></span></div>'
+				+ '<div class="ef-trigger-popup ef-trigger-position-bl" trigger-placement="bl" style="z-index:1001;pointer-events:auto;min-width:260px;width:fit-content;" id="' + cid + '" parentid="' + id + '"><div class="ef-trigger-popup-wrapper"><div class="ef-trigger-content"><div class="ef-department-dropdown"><div class="ef-scrollbar ef-scrollbar-type-embed"><div class="ef-scrollbar-container ef-department-dropdown-list-wrapper"><ul class="ef-department-dropdown-list"></ul></div></div></div></div></div></div>';
+		}
+		function companyMarkup(name) {
+			var id = uid();
+			return '<div class="ef-org-selector-wrap">'
+				+ '<div class="ef-org-selector" data-types="company" data-multiple="0" data-value="" data-target="' + id + '" data-placeholder="{{ 'formControl.pickCompany'|trans|e('js') }}"></div>'
+				+ '<input type="hidden" id="' + id + '" name="' + name + '" value="">'
+				+ '</div>';
+		}
+		document.querySelectorAll('.ef-form-widget[data-field-type="user"]').forEach(function (w) {
+			w.innerHTML = userMarkup(w.getAttribute('data-field-name') || 'user');
+			var view = w.querySelector('.ef-user-view');
+			if (view && w.getAttribute('data-rounded') === 'false') { view.classList.remove('ef-input-rounded'); }
+			var input = w.querySelector('.ef-user-view-input');
+			if (input && w.getAttribute('data-multiple') === 'true') { input.setAttribute('mode', 'multiple'); }
+			if (w.getAttribute('data-border') === 'false') { w.classList.add('ef-widget-no-border'); }
+		});
+		document.querySelectorAll('.ef-form-widget[data-field-type="department"]').forEach(function (w) {
+			w.innerHTML = departmentMarkup(w.getAttribute('data-field-name') || 'department');
+			var view = w.querySelector('.ef-department-view-single');
+			if (view && w.getAttribute('data-rounded') === 'false') { view.classList.remove('ef-input-rounded'); }
+			var input = w.querySelector('.ef-department-view-input');
+			if (input && w.getAttribute('data-multiple') === 'true') { input.setAttribute('mode', 'multiple'); }
+			if (w.getAttribute('data-border') === 'false') { w.classList.add('ef-widget-no-border'); }
+		});
+		// 多选部门：初始化“一键清空”按钮 / init the clear-all button for multiple-select controls
+		if (window.efSetupDeptClearAll) { window.efSetupDeptClearAll(); }
+		document.querySelectorAll('.ef-form-widget[data-field-type="company"]').forEach(function (w) {
+			w.innerHTML = companyMarkup(w.getAttribute('data-field-name') || 'company');
+			var sel = w.querySelector('.ef-org-selector');
+			if (sel) {
+				if (w.getAttribute('data-multiple') === 'true') { sel.setAttribute('data-multiple', '1'); }
+				if (sel.childElementCount === 0 && window.EfScopeSelector) {
+					try {
+						new window.EfScopeSelector(sel, { types: ['company'], value: [], multiple: w.getAttribute('data-multiple') === 'true', placeholder: sel.getAttribute('data-placeholder') || undefined });
+						if (window.jQuery) { window.jQuery(sel).data('efScopeInit', true); }
+					} catch (err) { /* ignore */ }
+				}
+			}
+			if (w.getAttribute('data-border') === 'false') { w.classList.add('ef-widget-no-border'); }
+			if (w.getAttribute('data-rounded') === 'false') { w.classList.add('ef-widget-no-rounded'); }
+		});
+		// 移除仅编辑器使用的元素（删除控件按钮、缩放手柄、组件标签等）
+		// Remove designer-only elements (delete button, resize handles, component labels, ...).
+		document.querySelectorAll('.view-preview-page .ef-widget-delete-btn, .view-preview-page .ef-component-close-btn, .view-preview-page .section-controls, .view-preview-page .td-handle, .view-preview-page .ef-component-labels').forEach(function (el) { el.remove(); });
+		document.querySelectorAll('.view-preview-page .selected-visual').forEach(function (el) {
+			el.classList.remove('selected-visual');
+			el.style.outline = '';
+			el.style.outlineOffset = '';
+		});
+		// 日期类控件：挂上对应选择器类并去掉只读，使预览中为可用选择器
+		// Date-like controls: attach the picker class and drop readonly so the preview is interactive.
+		var pickerClassByType = { date: 'date-picker', datetime: 'datetime-picker', time: 'time-picker', daterange: 'daterange-picker', datetimerange: 'datetimerange-picker' };
+		document.querySelectorAll('.view-preview-page .ef-form-widget[data-field-type]').forEach(function (w) {
+			var cls = pickerClassByType[w.getAttribute('data-field-type')];
+			if (!cls) { return; }
+			var input = w.querySelector('input.ef-input');
+			if (!input) { return; }
+			input.classList.add(cls);
+			input.removeAttribute('readonly');
+			var fmt = w.getAttribute('data-format');
+			if (fmt) { input.setAttribute('data-format', fmt); }
+		});
+		if (window.EFInitDatePickers) { window.EFInitDatePickers(); }
+		// 回填控件默认值（设计器「属性 → 默认值」）/ apply the designer's configured default values
+		if (window.efApplyDefaultValues) { window.efApplyDefaultValues(document.querySelector('.view-preview-page') || document); }
+		/* 必填未填底色：由标准组件 required_bg.js 统一处理（所有控件通用）。
+		   Required background is handled by the shared required_bg.js component. */
+		if (window.efInitRequiredBg) { window.efInitRequiredBg(document.querySelector('.view-preview-page') || document); }
+		// 显示条件求值（不可见时隐藏控件与标题、禁用输入、跳过必填）
+		// Evaluate show-conditions: hide the control and its title, disable inputs, skip required.
+		if (window.efApplyConditions) { window.efApplyConditions(document.querySelector('.view-preview-page') || document); }
+	})();
+	</script>
+	<script src="{{ asset('platform/control_datalink.js', 'admin') }}?v=6"></script>
+{% endblock %}

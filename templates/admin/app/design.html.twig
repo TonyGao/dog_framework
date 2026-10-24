@@ -1,0 +1,432 @@
+{% extends "admin/layout.html.twig" %}
+{% import 'ui/elements.html.twig' as el %}
+{% import 'ui/template/ui.html.twig' as ui %}
+
+{% block stylesheets %}
+	{{ parent() }}
+	<link rel="stylesheet" type="text/css" href="{{ asset('app/app.css', 'admin') }}">
+	<link rel="stylesheet" type="text/css" href="{{ asset('app/builder.css', 'admin') }}?v=4">
+	<link rel="stylesheet" type="text/css" href="{{ asset('option/option.css', 'admin') }}">
+	<link rel="stylesheet" type="text/css" href="{{ asset('scope-selector.css', 'ui') }}">
+{% endblock %}
+
+{% block javascripts %}
+	{{ parent() }}
+	<script src="{{ asset('scope-selector.js', 'ui') }}"></script>
+	<script src="{{ asset('app/builder.js', 'admin') }}?v=4"></script>
+{% endblock %}
+
+{% block app_content_container %}
+	<div class="builder">
+		<header class="builder-top">
+			<a class="builder-back" href="{{ path('admin_app_index') }}" title="{{ "app.builder.back"|trans }}"><i class="fa-solid fa-chevron-left"></i></a>
+			<span class="builder-app-name">{{ application.name }}</span>
+			<span class="builder-status">{{ ("app.status." ~ application.status)|trans }}</span>
+
+			<nav class="builder-steps" id="builder-steps">
+				<a class="bs-step {{ activeTab == 'basic' ? 'is-active' }}" href="{{ path('admin_app_design', { id: application.id, tab: 'basic' }) }}"><i>①</i> {{ "app.builder.tab.basic"|trans }}</a>
+				<a class="bs-step {{ activeTab == 'form' ? 'is-active' }}" href="{{ path('admin_app_design', { id: application.id, tab: 'form' }) }}"><i>②</i> {{ "app.builder.tab.form"|trans }}</a>
+				<a class="bs-step {{ activeTab == 'flow' ? 'is-active' }}" href="{{ path('admin_app_design', { id: application.id, tab: 'flow' }) }}"><i>③</i> {{ "app.builder.tab.flow"|trans }}</a>
+				<a class="bs-step {{ activeTab == 'advanced' ? 'is-active' }}" href="{{ path('admin_app_design', { id: application.id, tab: 'advanced' }) }}"><i>④</i> {{ "app.builder.tab.advanced"|trans }}</a>
+			</nav>
+
+			<div class="builder-actions">
+				{% if formView %}
+					{{ el.button(type='outline', size='medium', label="app.builder.fieldOptions"|trans, icon='fa-solid fa-list-ul', extraClass='js-app-field-bind') }}
+				{% endif %}
+				{% if activeTab == 'form' and formView %}
+					{{ el.button(type='primary', size='medium', label="app.builder.save"|trans, icon='fa-solid fa-floppy-disk', extraClass='js-form-save') }}
+					<span class="builder-save-status" id="form-save-status"></span>
+				{% endif %}
+				{{ el.button(type='outline', size='medium', label="app.builder.preview"|trans, icon='fa-solid fa-eye', extraClass='js-builder-preview') }}
+				{{ el.button(type='primary', size='medium', label="app.builder.publish"|trans, icon='fa-solid fa-arrow-up-from-bracket', extraClass='js-builder-publish') }}
+			</div>
+		</header>
+
+		<div class="builder-body">
+			{# ① 基础设置 #}
+			<section class="builder-panel {{ activeTab == 'basic' ? 'is-active' }}" data-panel="basic">
+				<div class="builder-card">
+					<div class="builder-field">
+						<label class="builder-label"><span class="req">*</span>{{ "app.builder.basic.name"|trans }}</label>
+						<div class="builder-name-row">
+							<div class="builder-icon-picker">
+								<button type="button" class="builder-icon-btn" id="b-icon-trigger"><i class="fa-solid {{ application.icon|default('fa-cube') }}"></i></button>
+								<input type="hidden" id="b-icon" value="{{ application.icon|default('fa-cube') }}">
+								<div class="builder-icon-pop" id="b-icon-pop" style="display:none;"></div>
+							</div>
+							{{ ui.input('b-name', 'text', '', application.name, 'builder-flex ef-input-rounded') }}
+						</div>
+					</div>
+					<div class="builder-field">
+						<label class="builder-label">{{ "app.builder.basic.shortName"|trans }}</label>
+						{{ ui.input('b-short-name', 'text', "app.builder.basic.shortNameHint"|trans, application.shortName, 'ef-input-rounded') }}
+					</div>
+					<div class="builder-field">
+						<label class="builder-label"><span class="req">*</span>{{ "app.builder.basic.category"|trans }}</label>
+						{% set categoryOptions = [{ label: "app.center.uncategorized"|trans, value: '' }]|merge(categories|map(c => { label: c.name, value: c.name })) %}
+						{{ ui.select(categoryOptions, "app.builder.categoryPlaceholder"|trans, '100%', 'ef-input-rounded', 'category', 'b-category', application.category ?? '') }}
+					</div>
+
+					{% set numberRule = application.numberRule %}
+					{% set presetOptions = [
+						{ label: "app.builder.basic.presetPlainSeq"|trans, value: 'plain_seq' },
+						{ label: "app.builder.basic.presetPrefixSeq"|trans, value: 'prefix_seq' },
+						{ label: "app.builder.basic.presetDateSeq"|trans, value: 'date_seq' },
+						{ label: "app.builder.basic.presetPrefixDateSeq"|trans, value: 'prefix_date_seq' },
+						{ label: "app.builder.basic.presetPrefixYmSeq"|trans, value: 'prefix_ym_seq' },
+						{ label: "app.builder.basic.presetPrefixYSeq"|trans, value: 'prefix_y_seq' },
+						{ label: "app.builder.basic.presetDatetimeSeq"|trans, value: 'datetime_seq' },
+						{ label: "app.builder.basic.presetYymmddSeq"|trans, value: 'yymmdd_seq' },
+						{ label: "app.builder.basic.presetSeqDate"|trans, value: 'seq_date' },
+						{ label: "app.builder.basic.presetCustom"|trans, value: 'custom' }
+					] %}
+					{% set resetOptions = [
+						{ label: "app.builder.basic.resetNone"|trans, value: 'none' },
+						{ label: "app.builder.basic.resetYear"|trans, value: 'year' },
+						{ label: "app.builder.basic.resetQuarter"|trans, value: 'quarter' },
+						{ label: "app.builder.basic.resetMonth"|trans, value: 'month' },
+						{ label: "app.builder.basic.resetDay"|trans, value: 'day' }
+					] %}
+					{% set sepOptions = [
+						{ label: "app.builder.basic.sepNone"|trans, value: '' },
+						{ label: '— （-）', value: '-' },
+						{ label: '＿ （_）', value: '_' },
+						{ label: '． （.）', value: '.' }
+					] %}
+					<div class="builder-field">
+						<label class="builder-label">{{ "app.builder.basic.number"|trans }}</label>
+						<div class="builder-sub" style="margin-bottom:10px;">
+							<span class="builder-sub-label">{{ "app.builder.basic.numberPreset"|trans }}</span>
+							{{ ui.select(presetOptions, '', '100%', 'ef-input-rounded', 'numberPreset', 'b-number-preset', numberRule is empty ? 'prefix_date_seq' : (numberRule.preset|default('custom'))) }}
+						</div>
+						<div class="builder-number-grid">
+							<div class="builder-sub">
+								<span class="builder-sub-label">{{ "app.builder.basic.numberPrefix"|trans }}</span>
+								{{ ui.input('b-number-prefix', 'text', '', numberRule.prefix|default(''), 'ef-input-rounded') }}
+							</div>
+							<div class="builder-sub">
+								<span class="builder-sub-label">{{ "app.builder.basic.numberSeq"|trans }}</span>
+								{{ ui.input('b-number-seq', 'number', '', numberRule.seqDigits|default(4), 'ef-input-rounded', 'ef-input-size-medium', '', { min: 1, max: 6 }) }}
+							</div>
+							<div class="builder-sub">
+								<span class="builder-sub-label">{{ "app.builder.basic.numberReset"|trans }}</span>
+								{{ ui.select(resetOptions, '', '100%', 'ef-input-rounded', 'numberReset', 'b-number-reset', numberRule.reset|default('none')) }}
+							</div>
+							<div class="builder-sub">
+								<span class="builder-sub-label">{{ "app.builder.basic.numberSep"|trans }}</span>
+								{{ ui.select(sepOptions, '', '100%', 'ef-input-rounded', 'numberSep', 'b-number-sep', numberRule.separator|default('-')) }}
+							</div>
+						</div>
+						<div id="b-number-composer" style="display:none; margin-top:12px;">
+							<span class="builder-sub-label">{{ "app.builder.basic.numberElements"|trans }}</span>
+							<div class="num-elements" id="b-number-elements"></div>
+							<span class="builder-sub-label" style="display:block; margin:10px 0 4px;">{{ "app.builder.basic.numberSequence"|trans }}</span>
+							<div class="num-sequence" id="b-number-sequence"></div>
+						</div>
+						<div class="builder-number-preview" id="b-number-preview"></div>
+					</div>
+
+					<div class="builder-field">
+						<label class="builder-label">{{ "app.builder.basic.desc"|trans }}</label>
+						{{ ui.textarea('b-desc', "app.builder.basic.descHint"|trans, 3, 6, 'ef-textarea-rounded') }}
+					</div>
+
+					<div class="builder-field">
+						<label class="builder-label"><span class="req">*</span>{{ "app.builder.basic.initiator"|trans }}</label>
+						<div class="builder-radios" data-scope="viewer">
+							{{ ui.radio('b-initiator-all', 'b-initiator', 'all', "app.builder.scope.all"|trans, true) }}
+							{{ ui.radio('b-initiator-specified', 'b-initiator', 'specified', "app.builder.scope.specified"|trans) }}
+						</div>
+						<div class="builder-members" id="b-initiator-members" style="display:none;"></div>
+					</div>
+
+					<div class="builder-field">
+						<label class="builder-label"><span class="req">*</span>{{ "app.builder.basic.admin"|trans }}</label>
+						<div class="builder-radios" data-scope="owner">
+							{{ ui.radio('b-admin-all', 'b-admin', 'all', "app.builder.scope.all"|trans, true) }}
+							{{ ui.radio('b-admin-specified', 'b-admin', 'specified', "app.builder.scope.specified"|trans) }}
+						</div>
+						<div class="builder-members" id="b-admin-members" style="display:none;"></div>
+					</div>
+
+					<div class="builder-field">
+						<label class="builder-label">{{ "app.builder.basic.status"|trans }}</label>
+						<div class="builder-status-row">
+							{{ ui.switch('b-status', application.status != 'archived') }}
+							<span class="builder-status-text" id="b-status-text">{{ application.status == 'archived' ? ("app.builder.status.disabled"|trans) : ("app.builder.status.enabled"|trans) }}</span>
+						</div>
+					</div>
+
+					<div class="builder-foot">
+						{{ el.button(type='primary', size='medium', label="app.builder.save"|trans, extraClass='js-basic-save') }}
+						<span class="builder-save-status" id="b-save-status"></span>
+					</div>
+				</div>
+			</section>
+
+			{# ② 表单设计 #}
+			<section class="builder-panel {{ activeTab == 'form' ? 'is-active' }}" data-panel="form">
+				{% if activeTab == 'form' %}
+					{% if formView %}
+						<iframe class="builder-iframe" src="{{ path('platform_view_editor', { id: formView.id }) }}"></iframe>
+					{% else %}
+						<div class="builder-empty">
+							<p>{{ "app.builder.form.empty"|trans }}</p>
+							{{ el.button(type='primary', size='medium', label="app.builder.form.create"|trans, extraClass='js-create-form') }}
+						</div>
+					{% endif %}
+				{% endif %}
+			</section>
+
+			{# ③ 流程设计 #}
+			<section class="builder-panel {{ activeTab == 'flow' ? 'is-active' }}" data-panel="flow">
+				{% if workflow and activeTab == 'flow' %}
+					<div class="flow-toolbar">
+						<span class="flow-version">{{ "app.builder.flow.version"|trans }} v{{ workflow.version }}</span>
+						{{ el.button(type='outline', size='small', label="app.builder.flow.addNode"|trans, icon='fa-solid fa-plus', extraClass='js-flow-add') }}
+						{{ el.button(type='outline', size='small', label="app.builder.flow.validate"|trans, icon='fa-solid fa-circle-check', extraClass='js-flow-validate') }}
+						{{ el.button(type='outline', size='small', label="app.builder.flow.simulate"|trans, icon='fa-solid fa-play', extraClass='js-flow-simulate') }}
+						{{ el.button(type='outline', size='small', label="app.builder.flow.report"|trans, icon='fa-solid fa-chart-simple', extraClass='js-flow-report') }}
+						{{ el.button(type='primary', size='small', label="app.builder.save"|trans, extraClass='js-flow-save') }}
+						<span class="builder-save-status" id="f-save-status"></span>
+					</div>
+					<div class="flow-canvas" id="flow-canvas"></div>
+				{% else %}
+					<div class="builder-empty">
+						<p>{{ "app.builder.flow.empty"|trans }}</p>
+						{{ el.button(type='primary', size='medium', label="app.builder.flow.create"|trans, extraClass='js-create-workflow') }}
+					</div>
+				{% endif %}
+			</section>
+
+			{# ④ 高级设置 #}
+			<section class="builder-panel {{ activeTab == 'advanced' ? 'is-active' }}" data-panel="advanced">
+				{% if workflow and activeTab == 'advanced' %}
+					<div class="builder-card">
+						<div class="adv-section">
+							<h3>{{ "app.builder.adv.approver"|trans }}</h3>
+							<label class="adv-check"><input type="checkbox" data-setting="dedup"> {{ "app.builder.adv.dedup"|trans }}</label>
+							<label class="adv-check"><input type="checkbox" data-setting="allowAddSigner"> {{ "app.builder.adv.addSigner"|trans }}</label>
+							<label class="adv-check"><input type="checkbox" data-setting="handSign"> {{ "app.builder.adv.handSign"|trans }}</label>
+						</div>
+						<div class="adv-section">
+							<h3>{{ "app.builder.adv.opinion"|trans }}</h3>
+							<label class="adv-check"><input type="radio" name="adv-opinion" value="required"> {{ "app.builder.adv.opinionRequired"|trans }}</label>
+							<label class="adv-check"><input type="radio" name="adv-opinion" value="optional" checked> {{ "app.builder.adv.opinionOptional"|trans }}</label>
+						</div>
+						<div class="adv-section">
+							<h3>{{ "app.builder.adv.flow"|trans }}</h3>
+							<label class="adv-check"><input type="checkbox" data-setting="allowWithdraw"> {{ "app.builder.adv.allowWithdraw"|trans }}</label>
+							<label class="adv-check"><input type="checkbox" data-setting="allowModify"> {{ "app.builder.adv.allowModify"|trans }}</label>
+							<label class="adv-check"><input type="checkbox" data-setting="timeoutRemind"> {{ "app.builder.adv.timeoutRemind"|trans }}</label>
+						</div>
+						<div class="builder-foot">
+							{{ el.button(type='primary', size='medium', label="app.builder.save"|trans, extraClass='js-advanced-save') }}
+							<span class="builder-save-status" id="a-save-status"></span>
+						</div>
+					</div>
+				{% else %}
+					<div class="builder-empty">
+						<p>{{ "app.builder.adv.empty"|trans }}</p>
+					</div>
+				{% endif %}
+			</section>
+		</div>
+	</div>
+
+	{# 流程节点设置抽屉 #}
+	<div class="ef-drawer-container" id="flow-node-drawer" style="display:none; z-index: 1003;">
+		<div class="ef-drawer-mask" maskid="flow-node-drawer"></div>
+		<div class="ef-drawer" style="right: 0px; width: 380px;">
+			<div class="ef-drawer-header">
+				<div class="ef-drawer-title">{{ "app.builder.node.title"|trans }}</div>
+				<div tabindex="-1" role="button" aria-label="Close" class="ef-drawer-close-btn">
+					<span class="ef-icon-hover">
+						<svg viewbox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" class="ef-icon ef-icon-close" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter"><path d="M9.857 9.858 24 24m0 0 14.142 14.142M24 24 38.142 9.858M24 24 9.857 38.142"></path></svg>
+					</span>
+				</div>
+			</div>
+			<div class="ef-drawer-body">
+				<div class="ef-drawer-content">
+					<div class="fn-tabs" style="display:flex;gap:6px;margin-bottom:12px;">
+						<button type="button" class="btn outline small fn-tab is-active" data-tab="basic">{{ "app.builder.node.tab.basic"|trans }}</button>
+						<button type="button" class="btn outline small fn-tab" data-tab="routes">{{ "app.builder.node.tab.routes"|trans }}</button>
+						<button type="button" class="btn outline small fn-tab" data-tab="exits">{{ "app.builder.node.tab.exits"|trans }}</button>
+					</div>
+
+					<div class="fn-panel" data-panel="basic">
+						<div class="builder-field">
+							<label class="builder-label">{{ "app.builder.node.name"|trans }}</label>
+							<input type="text" id="fn-name" maxlength="64">
+						</div>
+						<div class="builder-field">
+							<label class="builder-label">{{ "app.builder.node.type"|trans }}</label>
+							<select id="fn-type">
+								<option value="approval">{{ "app.builder.node.type.approval"|trans }}</option>
+								<option value="submit">{{ "app.builder.node.type.submit"|trans }}</option>
+								<option value="handle">{{ "app.builder.node.type.handle"|trans }}</option>
+								<option value="cc">{{ "app.builder.node.type.cc"|trans }}</option>
+								<option value="router">{{ "app.builder.node.type.router"|trans }}</option>
+								<option value="parallel">{{ "app.builder.node.type.parallel"|trans }}</option>
+								<option value="join">{{ "app.builder.node.type.join"|trans }}</option>
+								<option value="auto">{{ "app.builder.node.type.auto"|trans }}</option>
+							</select>
+						</div>
+						<div class="builder-field fn-assignee">
+							<label class="builder-label">{{ "app.builder.node.assignee"|trans }}</label>
+							<select id="fn-assignee">
+								<option value="applicant">{{ "app.builder.node.assignee.applicant"|trans }}</option>
+								<option value="department_manager_of">{{ "app.builder.node.assignee.manager"|trans }}</option>
+								<option value="user">{{ "app.builder.node.assignee.user"|trans }}</option>
+								<option value="role">{{ "app.builder.node.assignee.role"|trans }}</option>
+								<option value="position">{{ "app.builder.node.assignee.position"|trans }}</option>
+								<option value="positionLevel">{{ "app.builder.node.assignee.positionLevel"|trans }}</option>
+								<option value="field">{{ "app.builder.node.assignee.field"|trans }}</option>
+							</select>
+							<input type="text" id="fn-assignee-value" class="fn-assignee-value" placeholder="{{ "app.builder.node.assigneeValue"|trans }}">
+						</div>
+						<div class="builder-field" id="fn-sign-field">
+							<label class="builder-label">{{ "app.builder.node.sign"|trans }}</label>
+							<select id="fn-sign">
+								<option value="any">{{ "app.builder.node.sign.any"|trans }}</option>
+								<option value="all">{{ "app.builder.node.sign.all"|trans }}</option>
+								<option value="seq">{{ "app.builder.node.sign.seq"|trans }}</option>
+								<option value="votes">{{ "app.builder.node.sign.votes"|trans }}</option>
+								<option value="percent">{{ "app.builder.node.sign.percent"|trans }}</option>
+							</select>
+							<input type="number" id="fn-sign-value" class="fn-sign-value" min="1" placeholder="{{ "app.builder.node.signValue"|trans }}" style="display:none;">
+						</div>
+						<div class="builder-field" id="fn-timeout-field" style="display:none;">
+							<label class="builder-label">{{ "app.builder.node.timeout"|trans }}</label>
+							<input type="number" id="fn-timeout" min="0" value="0">
+							<select id="fn-timeout-action" style="margin-top:6px;">
+								<option value="remind">{{ "app.builder.node.timeout.remind"|trans }}</option>
+								<option value="autoApprove">{{ "app.builder.node.timeout.autoApprove"|trans }}</option>
+								<option value="autoReject">{{ "app.builder.node.timeout.autoReject"|trans }}</option>
+							</select>
+						</div>
+						<div class="builder-field" id="fn-needs-field" style="display:none;">
+							<label class="builder-label">{{ "app.builder.node.needs"|trans }}</label>
+							<input type="number" id="fn-needs" min="1" value="1">
+						</div>
+						<div class="builder-field fn-condition" style="display:none;">
+							<label class="builder-label">{{ "app.builder.node.expr"|trans }}</label>
+							<input type="text" id="fn-expr" placeholder="amount > 5000">
+							<div style="display:flex; gap:8px; margin-top:8px;">
+								<select id="fn-field" style="flex:1;"><option value="">{{ "app.builder.node.pickField"|trans }}</option></select>
+								<select id="fn-field-value" style="flex:1;"><option value="">{{ "app.builder.node.pickValue"|trans }}</option></select>
+							</div>
+						</div>
+					</div>
+
+					<div class="fn-panel" data-panel="routes" style="display:none;">
+						<p class="builder-hint">{{ "app.builder.node.routesHint"|trans }}</p>
+						<div id="fn-routes"></div>
+						<button type="button" class="btn outline small" id="fn-route-add" style="margin-top:8px;">{{ "app.builder.node.addRoute"|trans }}</button>
+					</div>
+
+					<div class="fn-panel" data-panel="exits" style="display:none;">
+						<p class="builder-hint">{{ "app.builder.node.exitsHint"|trans }}</p>
+						<div id="fn-exits"></div>
+						<button type="button" class="btn outline small" id="fn-exit-add" style="margin-top:8px;">{{ "app.builder.node.addExit"|trans }}</button>
+					</div>
+				</div>
+			</div>
+			<div class="ef-drawer-footer">
+				{{ el.button(type='red', size='medium', label="app.builder.node.delete"|trans, extraClass='js-node-delete') }}
+				{{ el.button(type='primary', size='medium', label="app.builder.save"|trans, extraClass='js-node-save') }}
+			</div>
+		</div>
+	</div>
+
+	{# 字段选项绑定 / field option binding #}
+	<div class="ef-modal-container" id="app-field-bind-modal" style="z-index: 1005; display:none;">
+		<div class="ef-modal-mask"></div>
+		<div class="ef-modal-wrapper ef-modal-wrapper-align-center">
+			<div class="ef-modal" style="width: 760px;">
+				<div class="ef-modal-header">
+					<div class="ef-modal-title ef-modal-title-align-left">{{ "app.builder.fieldOptions"|trans }}</div>
+					<div tabindex="-1" role="button" aria-label="Close" class="ef-modal-close-btn" onclick="closeModal('app-field-bind-modal')">
+						<span class="ef-icon-hover"><i class="fa-solid fa-xmark"></i></span>
+					</div>
+				</div>
+				<div class="ef-modal-body">
+					<table class="opt-table">
+						<thead><tr>
+							<th>{{ "optionMgmt.fields.field"|trans }}</th>
+							<th>{{ "optionMgmt.fields.source"|trans }}</th>
+							<th>{{ "optionMgmt.fields.set"|trans }}</th>
+							<th>{{ "optionMgmt.fields.actions"|trans }}</th>
+						</tr></thead>
+						<tbody id="app-field-bind-body"></tbody>
+					</table>
+				</div>
+				<div class="ef-modal-footer">
+					<button type="button" class="btn secondary medium" onclick="closeModal('app-field-bind-modal')">{{ "optionMgmt.cancel"|trans }}</button>
+					<button type="button" class="btn primary medium" id="app-field-upgrade">{{ "optionMgmt.fields.upgrade"|trans }}</button>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	{# 流程路径模拟 / flow simulation #}
+	<div class="ef-modal-container" id="flow-sim-modal" style="z-index: 1006; display:none;">
+		<div class="ef-modal-mask"></div>
+		<div class="ef-modal-wrapper ef-modal-wrapper-align-center">
+			<div class="ef-modal" style="width: 560px;">
+				<div class="ef-modal-header">
+					<div class="ef-modal-title ef-modal-title-align-left">{{ "app.builder.flow.simulateTitle"|trans }}</div>
+					<div tabindex="-1" role="button" aria-label="Close" class="ef-modal-close-btn" onclick="closeModal('flow-sim-modal')">
+						<span class="ef-icon-hover"><i class="fa-solid fa-xmark"></i></span>
+					</div>
+				</div>
+				<div class="ef-modal-body">
+					<p class="builder-hint">{{ "app.builder.flow.simulateHint"|trans }}</p>
+					<textarea id="flow-sim-data" rows="4" style="width:100%;font-family:monospace;">{}</textarea>
+					<pre id="flow-sim-result" style="margin-top:10px;font-size:12px;color:#334155;white-space:pre-wrap;max-height:240px;overflow:auto;"></pre>
+				</div>
+				<div class="ef-modal-footer">
+					<button type="button" class="btn secondary medium" onclick="closeModal('flow-sim-modal')">{{ "optionMgmt.cancel"|trans }}</button>
+					<button type="button" class="btn primary medium" id="flow-sim-run">{{ "app.builder.flow.run"|trans }}</button>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	{# 流程效率报表 / flow report #}
+	<div class="ef-modal-container" id="flow-report-modal" style="z-index: 1006; display:none;">
+		<div class="ef-modal-mask"></div>
+		<div class="ef-modal-wrapper ef-modal-wrapper-align-center">
+			<div class="ef-modal" style="width: 560px;">
+				<div class="ef-modal-header">
+					<div class="ef-modal-title ef-modal-title-align-left">{{ "app.builder.flow.reportTitle"|trans }}</div>
+					<div tabindex="-1" role="button" aria-label="Close" class="ef-modal-close-btn" onclick="closeModal('flow-report-modal')">
+						<span class="ef-icon-hover"><i class="fa-solid fa-xmark"></i></span>
+					</div>
+				</div>
+				<div class="ef-modal-body">
+					<pre id="flow-report-result" style="font-size:12px;color:#334155;white-space:pre-wrap;max-height:320px;overflow:auto;">…</pre>
+				</div>
+				<div class="ef-modal-footer">
+					<button type="button" class="btn primary medium" onclick="closeModal('flow-report-modal')">{{ "viewEditorLayout.js7"|trans }}</button>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<script>
+		window.__APP__ = {{ {
+			id: application.id,
+			code: application.code,
+			name: application.name,
+			status: application.status,
+			description: application.description,
+			numberRule: application.numberRule,
+			formViewId: formView ? formView.id : null,
+			workflowId: workflow ? workflow.id : null,
+			spec: workflow ? workflow.spec : null,
+			members: memberList,
+		}|json_encode|raw }};
+	</script>
+{% endblock %}

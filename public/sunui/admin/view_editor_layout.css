@@ -731,39 +731,43 @@ body {
 }
 
 .app-side-menu.collapsed {
-  position: fixed;
+  position: relative;
   z-index: 1001;
   flex: none;
-  width: 15px;
+  width: 0;
+  min-width: 0;
   transition: width 0.3s ease-in-out;
-  height: 80vh;
 }
 
-/* 展开按钮样式 */
+/* 展开按钮样式（收起后可见，不占宽度） */
 .app-side-menu-scroll-btn {
   display: none; /* 默认不显示 */
   justify-content: center;
   align-items: center;
-  width: 15px;
-  height: 48px; /* 设置按钮高度 */
-  background-color: #3b82f6; /* 设置蓝色背景 */
-  color: #fff; /* 设置字体颜色 */
+  width: 16px;
+  height: 46px;
+  background-color: #3b82f6;
+  color: #fff;
   cursor: pointer;
-  transition: all 0.3s ease-in-out;
+  transition: background-color 0.2s ease-in-out;
   position: absolute;
   left: 0;
-  top: 50%; /* 垂直居中 */
+  top: 50%;
   transform: translateY(-50%);
-  z-index: 1000;
-
-  /* 使用 clip-path 创建梯形效果 */
-  clip-path: polygon(0 0, 100% 15%, 100% 85%, 0 100%);
+  z-index: 1002;
+  clip-path: polygon(0 0, 100% 12%, 100% 88%, 0 100%);
 }
 
 .app-side-menu-scroll-btn i {
-  color: #fff; /* 图标颜色 */
-  font-size: 18px;
+  color: #fff;
+  font-size: 14px;
 }
+
+/* 系统菜单（蓝）与编辑器组件库（绿）区分：颜色 + 上下错开 */
+.app-side-menu.system-menu .app-side-menu-scroll-btn { background-color: #3b82f6; top: 34%; }
+.app-side-menu.editor-palette .app-side-menu-scroll-btn { background-color: #10b981; top: 66%; }
+.app-side-menu.system-menu .side-scroll-btn { background-color: #3b82f6; }
+.app-side-menu.editor-palette .side-scroll-btn { background-color: #10b981; }
 
 .side-menu-one {
   overflow-x: hidden;
@@ -784,23 +788,27 @@ body {
 }
 
 .side-scroll-btn {
-  transition: all 0.4s cubic-bezier(0.25, 0.1, 0.05, 1);
-  -webkit-transition: all 0.4s cubic-bezier(0.25, 0.1, 0.05, 1);
+  transition: background-color 0.2s ease-in-out;
   display: flex;
   position: absolute;
   right: 0;
+  top: 50%;
+  transform: translateY(-50%);
   justify-content: center;
   align-items: center;
-  width: 28px;
-  height: 28px;
-  font-size: medium;
+  width: 16px;
+  height: 46px;
+  color: #fff;
+  cursor: pointer;
+  z-index: 1002;
+  clip-path: polygon(100% 0, 0 12%, 0 88%, 100% 100%);
 }
 
 .side-scroll-btn i {
   z-index: 100;
-  width: 24px;
-  height: 24px;
   cursor: pointer;
+  font-size: 14px;
+  color: #fff;
 }
 
 .side-home {
@@ -1029,3 +1037,8 @@ body {
   margin-left: 0px;
   padding-left: 15px;
 }
+
+/* 允许编辑器组件库侧栏收窄并截断内容 / allow the editor palette sidebar to shrink */
+.app-side-menu.editor-palette .admin-aside-outer,
+.app-side-menu.editor-palette .side-menu-two { min-width: 0; }
+.app-side-menu.editor-palette .side-menu-two { overflow-x: hidden; }

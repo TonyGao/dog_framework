@@ -318,17 +318,11 @@
 }
 
 .ef-department-selection-li-content .close-chose-department {
-  padding-left: 1px !important;
-  align-items: center;
-  height: 100%;
-  display: none;
+  cursor: pointer;
+  color: #98a2b3;
 }
-
-.ef-department-selection-li-content .close-chose-department .ef-department-view-icon {
-  display: flex;
-  align-items: center;
-  position: relative;
-  top: 1px;
+.ef-department-selection-li-content .close-chose-department:hover {
+  color: #155eef;
 }
 
 .ef-department-view-suffix {
@@ -339,13 +333,46 @@
 
 .ef-department-view-suffix.show-department-modal {
   position: absolute;
-  right: 12px;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: #98a2b3;
+  cursor: pointer;
+}
+/* 与公司控件放大镜一致 / match the company magnifier
+.ef-department-view-suffix.show-department-modal:hover {
+  background: #eef4ff;
+  color: #155eef;
+} */
+
+.ef-department-view-suffix:hover {
+  cursor: pointer;
+}
+
+/* 多选部门：一键清空按钮（位于放大镜左侧，有已选项时显示）/
+   clear-all button for multiple-select controls (left of the magnifier, shown when items exist) */
+.ef-department-view-single .ef-department-view-clear-btn {
+  position: absolute;
+  right: 36px;
   top: 50%;
   transform: translateY(-50%);
   height: auto;
+  padding-left: 0;
+  color: rgb(78, 89, 105);
+  display: none;
+  z-index: 2;
 }
-
-.ef-department-view-suffix:hover {
+.ef-department-view-single .ef-department-view-clear-btn.is-visible {
+  display: inline-flex;
+}
+.ef-department-view-single .ef-department-view-clear-btn:hover {
+  color: #ef4444;
   cursor: pointer;
 }
 
@@ -524,4 +551,76 @@
   width: 100%;
   padding-right: 24px;
   padding-left: 0;
+}
+
+/* 选中项内联为 token / Selected departments rendered as inline tokens inside the input */
+
+.ef-department-view-single .ef-department-selection-container {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  padding-right: 24px;
+}
+.ef-department-view-single .ef-department-selection {
+  width: auto;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.ef-department-view-single .ef-department-selection-span ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.ef-department-view-single ul li {
+  margin: 0;
+}
+.ef-department-view-single .ef-department-selection-li-content {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 6px 2px 8px;
+  color: #155eef;
+  background: #eef4ff;
+  border-radius: 12px;
+  font-size: 12.5px;
+  line-height: 18px;
+}
+.ef-department-view-single .ef-department-selection-li-content .ef-link {
+  color: #155eef;
+  font-size: 12.5px;
+  line-height: 18px;
+  text-decoration: none;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+.ef-department-view-single .ef-department-selection-li-content .close-chose-department {
+  cursor: pointer;
+  color: #98a2b3;
+}
+.ef-department-view-single .ef-department-selection-li-content .close-chose-department:hover {
+  color: #155eef;
+}
+.ef-department-view-single .ef-department-view-input {
+  /* 输入框独占一行，避免部门名称占满整行 / input takes its own line */
+  flex: 0 0 100%;
+  width: 100%;
+}
+
+/* 多选弹窗中已被选中的部门行高亮 / highlight chosen rows in the multi-select modal */
+.item-content.is-chosen {
+  background: rgba(22, 93, 255, 0.08);
+  border-radius: 4px;
+}
+
+/* 已选行的单选圈同步显示为选中态 / show the row's radio as checked when chosen */
+.item-content.is-chosen .ef-radio .ef-radio-icon {
+  background-color: rgb(22, 93, 255);
+  border-color: rgb(22, 93, 255);
+}
+.item-content.is-chosen .ef-radio .ef-radio-icon:after {
+  background-color: #ffffff;
+  transform: scale(0.4);
 }

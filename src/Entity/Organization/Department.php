@@ -101,6 +101,13 @@ class Department implements GedmoNode
 	private $state = true;
 
 	/**
+	 * 选择器中是否显示全路径 / Whether selectors show the full path.
+	 * null 表示继承全局配置 / null means inherit the global setting.
+	 */
+	#[ORM\Column(type: 'boolean', nullable: true)]
+	private $showFullPath;
+
+	/**
 	 * 上级部门(树状) / Parent department (tree)
 	 */
 	#[Ef(group: 'department_associated_info', isBF: true)]
@@ -333,6 +340,26 @@ class Department implements GedmoNode
 	public function setState($state)
 	{
 		$this->state = $state;
+
+		return $this;
+	}
+
+
+	/**
+	 * Get 是否显示全路径 / Whether to show the full path.
+	 */
+	public function getShowFullPath(): ?bool
+	{
+		return $this->showFullPath;
+	}
+
+
+	/**
+	 * Set 是否显示全路径 / Whether to show the full path.
+	 */
+	public function setShowFullPath(?bool $showFullPath): self
+	{
+		$this->showFullPath = $showFullPath;
 
 		return $this;
 	}

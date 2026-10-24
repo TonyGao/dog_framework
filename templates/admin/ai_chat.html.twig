@@ -265,12 +265,117 @@
 <script src="{{ asset('lib/marked/marked.min.js') }}"></script>
 <script>
 (function() {
+    // 固化翻译函数，避免运行期被其它脚本覆盖导致 “t is not a function”
+    // Pin the translator so a later script cannot clobber it and break t(...) at runtime.
+    var t = (typeof window.t === 'function') ? window.t : function (key) { return key; };
     var panel = document.getElementById('ai-chat-panel');
     var toggleBtn = document.getElementById('toggle-ai-chat');
     var closeBtn = document.getElementById('ai-chat-close');
+
+    // 被 iframe 嵌入（如应用构建器的表单页签嵌入视图编辑器）时隐藏悬浮按钮，
+    // 否则外层页面与 iframe 内各有一个，看起来就是"两个重复的按钮"。
+    // Hide the floating toggle when embedded in an iframe so the parent page and the
+    // embedded editor do not both show a robot button.
+    var efEmbedded = false;
+    (function hideToggleWhenEmbedded() {
+        try {
+            efEmbedded = (window.self !== window.top);
+        } catch (e) {
+            // 跨域 iframe 访问 window.top 会抛错，同样按嵌入处理 / cross-origin access also means embedded
+            efEmbedded = true;
+        }
+        if (!efEmbedded) { return; }
+        document.documentElement.classList.add('ef-embedded-frame');
+        if (toggleBtn) {
+            toggleBtn.style.display = 'none';
+            toggleBtn.setAttribute('aria-hidden', 'true');
+        }
+        // 面板打开状态存在 localStorage，与外层页面共用，
+        // 嵌入时不要跟着外层把聊天面板也打开（否则会多出一个面板）；也不要改写这个标记，
+        // 否则会影响外层页面下次刷新时的恢复。
+        // The open flag is shared through localStorage: do not mirror it when embedded,
+        // and do not rewrite it either, or the parent page loses its own restore state.
+        if (panel) { panel.style.display = 'none'; }
+    })();
     var messagesEl = document.getElementById('ai-chat-messages');
     var inputEl = document.getElementById('ai-chat-input');
     var sendBtn = document.getElementById('ai-chat-send');
+
+    // ── 悬浮按钮可拖动（位置记忆）/ draggable floating button with remembered position ──
+    (function initToggleDrag() {
+        if (!toggleBtn) { return; }
+        var KEY = 'ef.aiChatBtnPos';
+        var moved = false;
+        var dragging = false;
+        var startX = 0, startY = 0, originLeft = 0, originTop = 0;
+
+        function applyPos(left, top) {
+            var w = toggleBtn.offsetWidth || 48;
+            var h = toggleBtn.offsetHeight || 48;
+            left = Math.max(4, Math.min(window.innerWidth - w - 4, left));
+            top = Math.max(4, Math.min(window.innerHeight - h - 4, top));
+            toggleBtn.style.left = left + 'px';
+            toggleBtn.style.top = top + 'px';
+            toggleBtn.style.right = 'auto';
+            toggleBtn.style.bottom = 'auto';
+        }
+
+        try {
+            var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+            if (saved && typeof saved.left === 'number' && typeof saved.top === 'number') {
+                applyPos(saved.left, saved.top);
+            }
+        } catch (e) { /* ignore */ }
+
+        toggleBtn.addEventListener('pointerdown', function (e) {
+            if (e.button !== 0) { return; }
+            var r = toggleBtn.getBoundingClientRect();
+            dragging = true;
+            moved = false;
+            startX = e.clientX;
+            startY = e.clientY;
+            originLeft = r.left;
+            originTop = r.top;
+            if (toggleBtn.setPointerCapture) { try { toggleBtn.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } }
+            toggleBtn.style.cursor = 'grabbing';
+        });
+
+        toggleBtn.addEventListener('pointermove', function (e) {
+            if (!dragging) { return; }
+            var dx = e.clientX - startX;
+            var dy = e.clientY - startY;
+            if (!moved && (Math.abs(dx) + Math.abs(dy)) > 4) { moved = true; }
+            if (!moved) { return; }
+            applyPos(originLeft + dx, originTop + dy);
+        });
+
+        function endDrag() {
+            if (!dragging) { return; }
+            dragging = false;
+            toggleBtn.style.cursor = '';
+            if (!moved) { return; }
+            var r = toggleBtn.getBoundingClientRect();
+            try { localStorage.setItem(KEY, JSON.stringify({ left: r.left, top: r.top })); } catch (e) { /* ignore */ }
+        }
+        toggleBtn.addEventListener('pointerup', endDrag);
+        toggleBtn.addEventListener('pointercancel', endDrag);
+
+        // 拖动结束后抑制“打开面板”的点击 / a drag must not toggle the panel
+        document.addEventListener('click', function (e) {
+            if (moved && e.target && (e.target === toggleBtn || toggleBtn.contains(e.target))) {
+                e.stopPropagation();
+                e.preventDefault();
+                moved = false;
+            }
+        }, true);
+
+        // 窗口尺寸变化时保持按钮在可视范围内 / keep it inside the viewport
+        window.addEventListener('resize', function () {
+            if (!toggleBtn.style.left) { return; }
+            var r = toggleBtn.getBoundingClientRect();
+            applyPos(r.left, r.top);
+        });
+    })();
 
     // ── 图片拖拽/粘贴上传 ──────────────────────────────────────────────
     var uploadedImages = [];   // [{id, name}]
@@ -437,8 +542,8 @@
 
     function closePanel() {
         panel.style.display = 'none';
-        toggleBtn.style.display = 'flex';
-        localStorage.setItem('ai_chat_panel_open', '0');
+        toggleBtn.style.display = efEmbedded ? 'none' : 'flex';
+        if (!efEmbedded) { localStorage.setItem('ai_chat_panel_open', '0'); }
     }
 
     function renderMarkdown(text) {
@@ -1145,8 +1250,8 @@
 
     toggleBtn.addEventListener('click', togglePanel);
     closeBtn.addEventListener('click', closePanel);
-    // 刷新/重构自动刷新后恢复聊天面板打开状态
-    if (localStorage.getItem('ai_chat_panel_open') === '1') {
+    // 刷新/重构自动刷新后恢复聊天面板打开状态（iframe 嵌入时不恢复，避免与外层重复）
+    if (!efEmbedded && localStorage.getItem('ai_chat_panel_open') === '1') {
         panel.style.display = 'flex';
         toggleBtn.style.display = 'none';
         subscribeChatProgress();

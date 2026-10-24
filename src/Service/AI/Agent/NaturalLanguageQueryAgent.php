@@ -29,29 +29,45 @@ class NaturalLanguageQueryAgent
         $this->aliyunFastModelId = $aliyunFastModelId;
     }
 
-    public function parseQuery(string $text, string $entityClass, array $currentFilters = []): array
+    /**
+     * 解析自然语言为筛选条件。
+     *
+     * @param array|null $fields 显式字段清单 [{name,label,type}]；提供时忽略 $entityClass 的 DataGrid 配置，
+     *                           用于表单设计器等「字段不是实体列」的场景。
+     */
+    public function parseQuery(string $text, string $entityClass, array $currentFilters = [], ?array $fields = null): array
     {
         // 1. Get Schema
-        $dataGrid = $this->dataGridService->findDataGridByEntityClass($entityClass);
-        if (!$dataGrid) {
-            throw new \InvalidArgumentException("No DataGrid found for entity: $entityClass");
-        }
-
-        $config = $dataGrid->getDefaultConfigData();
-        $columns = $config['columns'] ?? [];
-        
         $schemaDesc = [];
-        foreach ($columns as $col) {
-            if (isset($col['field'])) {
-                $label = $col['label'] ?? $col['field'];
-                $type = $col['type'] ?? 'string';
-                $schemaDesc[] = "- Field: {$col['field']} (Type: $type, Label: $label)";
-                
-                // HINT for Relation Fields
-                // If the field name suggests a relation (no "id" suffix, but likely stores an ID), 
-                // prompt the AI to use dot notation for text filtering.
-                if (in_array($col['field'], ['department', 'company', 'parent', 'owner', 'manager', 'createdBy', 'updatedBy'])) {
-                     $schemaDesc[] = "  (Note: `{$col['field']}` is a relation ID. To filter by Name/Title, use `{$col['field']}.name` or `{$col['field']}.title`)";
+        if (is_array($fields) && $fields !== []) {
+            foreach ($fields as $f) {
+                $name = is_array($f) ? (string) ($f['name'] ?? '') : (string) $f;
+                if ($name === '') { continue; }
+                $label = (is_array($f) && isset($f['label']) && $f['label'] !== '') ? (string) $f['label'] : $name;
+                $type = (is_array($f) && !empty($f['type'])) ? (string) $f['type'] : 'string';
+                $schemaDesc[] = "- Field: {$name} (Type: {$type}, Label: {$label})";
+            }
+        } else {
+            $dataGrid = $this->dataGridService->findDataGridByEntityClass($entityClass);
+            if (!$dataGrid) {
+                throw new \InvalidArgumentException("No DataGrid found for entity: $entityClass");
+            }
+
+            $config = $dataGrid->getDefaultConfigData();
+            $columns = $config['columns'] ?? [];
+
+            foreach ($columns as $col) {
+                if (isset($col['field'])) {
+                    $label = $col['label'] ?? $col['field'];
+                    $type = $col['type'] ?? 'string';
+                    $schemaDesc[] = "- Field: {$col['field']} (Type: $type, Label: $label)";
+
+                    // HINT for Relation Fields
+                    // If the field name suggests a relation (no "id" suffix, but likely stores an ID),
+                    // prompt the AI to use dot notation for text filtering.
+                    if (in_array($col['field'], ['department', 'company', 'parent', 'owner', 'manager', 'createdBy', 'updatedBy'])) {
+                        $schemaDesc[] = "  (Note: `{$col['field']}` is a relation ID. To filter by Name/Title, use `{$col['field']}.name` or `{$col['field']}.title`)";
+                    }
                 }
             }
         }

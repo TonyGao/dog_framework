@@ -2,6 +2,8 @@
 namespace App\Twig;
 
 use App\Service\Platform\PresenceService;
+use App\Entity\Organization\Department;
+use App\Service\Organization\DepartmentDisplayService;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\TwigTest;
 use Twig\Environment;
@@ -14,12 +16,14 @@ class TwigExtension extends AbstractExtension
     private RequestStack $rs;
     private PresenceService $presenceService;
     private TranslatorInterface $translator;
+    private DepartmentDisplayService $departmentDisplay;
 
-    public function __construct(RequestStack $rs, PresenceService $presenceService, TranslatorInterface $translator)
+    public function __construct(RequestStack $rs, PresenceService $presenceService, TranslatorInterface $translator, DepartmentDisplayService $departmentDisplay)
     {
         $this->rs = $rs;
         $this->presenceService = $presenceService;
         $this->translator = $translator;
+        $this->departmentDisplay = $departmentDisplay;
     }
 
     /**
@@ -53,7 +57,25 @@ class TwigExtension extends AbstractExtension
             new TwigFunction('is_online', [$this, 'isOnline']),
             new TwigFunction('mercure_public_url', [$this, 'getMercurePublicUrl']),
             new TwigFunction('i18n_js', [$this, 'getJsMessages']),
+            new TwigFunction('department_display_name', [$this, 'departmentDisplayName']),
+            new TwigFunction('department_display_path', [$this, 'departmentDisplayPath']),
         ];
+    }
+
+    /**
+     * 部门展示名称（按全局/部门配置决定全路径或仅名称）/ Department display label honoring the config.
+     */
+    public function departmentDisplayName(Department $department): string
+    {
+        return $this->departmentDisplay->displayName($department);
+    }
+
+    /**
+     * 部门完整路径 / Department full path.
+     */
+    public function departmentDisplayPath(Department $department): string
+    {
+        return $this->departmentDisplay->fullPath($department);
     }
 
     public function getMercurePublicUrl(): string

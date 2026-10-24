@@ -98,15 +98,11 @@ class ViewPageController extends AbstractController
 
         $content = $this->formLayoutService->renderPage($view, $data);
 
-        return new Response(
-            '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">'
-            . '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            . '<title>' . htmlspecialchars($view->getLabel() ?: $view->getName() ?: 'View Preview', ENT_QUOTES) . '</title>'
-            . '<style>html,body{margin:0;padding:0;}</style></head><body>'
-            . $content
-            . '</body></html>',
-            200,
-            ['Content-Type' => 'text/html; charset=UTF-8']
-        );
+        // 用基础布局渲染，带上框架的 CSS/JS，保证表单控件（如用户选择器）样式与交互正常 /
+        // render through the base layout so framework CSS/JS are included and controls work.
+        return $this->render('admin/platform/view/preview.html.twig', [
+            'view' => $view,
+            'content' => $content,
+        ]);
     }
 }

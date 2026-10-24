@@ -1,0 +1,54 @@
+{% extends "base.html.twig" %}
+
+{% block title %}公司选择器 / Company Selector{% endblock %}
+
+{% block stylesheets %}
+	{{ parent() }}
+	<link rel="stylesheet" href="{{ asset('scope-selector.css', 'ui') }}">
+{% endblock %}
+
+{% block javascripts %}
+	{{ parent() }}
+	<script src="{{ asset('scope-selector.js', 'ui') }}"></script>
+{% endblock %}
+
+{% block body %}
+	<div style="padding: 40px; max-width: 820px; margin: 0 auto;">
+		<h1 style="font-size: 22px; color: #1e293b;">公司选择器 / Company Selector</h1>
+		<p style="color: #64748b; font-size: 13px; line-height: 1.7;">
+			基于通用选择器封装，固定类型为“公司”。支持单选与多选两种模式。
+		</p>
+
+		<h2 style="font-size: 15px; color: #334155; margin: 24px 0 8px;">单选公司 / Single-select</h2>
+		<div id="company-demo-single"></div>
+		<pre id="company-output-single" style="margin-top: 16px; background: #f8fafc; border: 1px solid #eaecf0; border-radius: 8px; padding: 12px; font-size: 12px; color: #475467;"></pre>
+
+		<h2 style="font-size: 15px; color: #334155; margin: 24px 0 8px;">多选公司 / Multi-select</h2>
+		<div id="company-demo"></div>
+		<pre id="company-output" style="margin-top: 16px; background: #f8fafc; border: 1px solid #eaecf0; border-radius: 8px; padding: 12px; font-size: 12px; color: #475467;"></pre>
+	</div>
+
+	<script>
+		$(function () {
+			// 单选：选择新公司会替换已选项 / single: picking a new company replaces the current one
+			new EfScopeSelector('#company-demo-single', {
+				types: ['company'],
+				value: [],
+				multiple: false,
+				onChange: function (v) {
+					document.getElementById('company-output-single').textContent = JSON.stringify(v, null, 2);
+				}
+			});
+
+			// 多选：可累积选择多家公司 / multiple: accumulate several companies
+			new EfScopeSelector('#company-demo', {
+				types: ['company'],
+				value: [],
+				multiple: true,
+				onChange: function (v) {
+					document.getElementById('company-output').textContent = JSON.stringify(v, null, 2);
+				}
+			});
+		});
+	</script>
+{% endblock %}

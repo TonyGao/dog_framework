@@ -2,35 +2,35 @@
 
 {% block stylesheets %}
 	{{ parent() }}
-	<link rel="stylesheet" type="text/css" href="{{ asset('view_editor_layout.css', 'admin') }}">
-  <link rel="stylesheet" type="text/css" href="{{ asset('platform/view_editor.css', 'admin') }}?v=2">
+	<link rel="stylesheet" type="text/css" href="{{ asset('view_editor_layout.css', 'admin') }}?v=4">
+  <link rel="stylesheet" type="text/css" href="{{ asset('platform/view_editor.css', 'admin') }}?v=29">
   <link rel="stylesheet" type="text/css" href="{{ asset('platform/editor_toolbar.css', 'admin') }}">
-	<link rel="stylesheet" type="text/css" href="{{ asset('platform/view_editor_properties.css', 'admin') }}">
+	<link rel="stylesheet" type="text/css" href="{{ asset('platform/view_editor_properties.css', 'admin') }}?v=8">
 	<link rel="stylesheet" type="text/css" href="{{ asset('platform/view_editor_table_context_menu.css', 'admin') }}">
 	<link rel="stylesheet" type="text/css" href="{{ asset('platform/view_editor_canvas.css', 'admin') }}">
 {% endblock %}
 
 {% block javascripts %}
 	{{ parent() }}
-	<script src="{{ asset('layout.js', 'admin') }}"></script>
-	<script src="{{ asset('platform/view_editor_core.js', 'admin') }}"></script>
-  <script src="{{ asset('platform/view_editor_table.js', 'admin') }}"></script>
-  <script src="{{ asset('platform/view_editor_components.js', 'admin') }}"></script>
-  <script src="{{ asset('platform/view_editor.js', 'admin') }}"></script>
-  <script src="{{ asset('platform/editor_toolbar.js', 'admin') }}"></script>
-	<script src="{{ asset('platform/color_picker.js', 'admin') }}"></script>
+	<script src="{{ asset('layout.js', 'admin') }}?v=7"></script>
+	<script src="{{ asset('platform/view_editor_core.js', 'admin') }}?v=3"></script>
+  <script src="{{ asset('platform/view_editor_table.js', 'admin') }}?v=5"></script>
+  <script src="{{ asset('platform/view_editor_components.js', 'admin') }}?v=34"></script>
+  <script src="{{ asset('platform/view_editor.js', 'admin') }}?v=4"></script>
+  <script src="{{ asset('platform/editor_toolbar.js', 'admin') }}?v=17"></script>
+	<script src="{{ asset('platform/color_picker.js', 'admin') }}?v=2"></script>
 	<script src="{{ asset('platform/border_style_picker.js', 'admin') }}"></script>
-	<script src="{{ asset('platform/view_editor_section_properties.js', 'admin') }}?v=3"></script>
-	<script src="{{ asset('platform/view_table.js', 'admin') }}"></script>
-	<script src="{{ asset('platform/view_editor_table_context_menu.js', 'admin') }}"></script>
+	<script src="{{ asset('platform/view_editor_section_properties.js', 'admin') }}?v=11"></script>
+	<script src="{{ asset('platform/view_table.js', 'admin') }}?v=2"></script>
+	<script src="{{ asset('platform/view_editor_table_context_menu.js', 'admin') }}?v=3"></script>
 	<script src="{{ asset('platform/view_editor_field_row_context_menu.js', 'admin') }}"></script>
 	<script src="{{ asset('platform/view_editor_canvas.js', 'admin') }}?v=2"></script>
-  <script src="{{ asset('platform/view_editor_css_properties.js', 'admin') }}?v=3"></script>
+  <script src="{{ asset('platform/view_editor_css_properties.js', 'admin') }}?v=7"></script>
 	<script src="{{ asset('platform/components/table_component_properties.js', 'admin') }}"></script>
   <script src="{{ asset('platform/components/text_component_properties.js', 'admin') }}"></script>
-  <script src="{{ asset('platform/components/form_field_component_properties.js', 'admin') }}"></script>
+  <script src="{{ asset('platform/components/form_field_component_properties.js', 'admin') }}?v=26"></script>
   <script src="{{ asset('platform/view_editor_component_properties.js', 'admin') }}"></script>
-	<script src="{{ asset('platform/view_editor_datasource.js', 'admin') }}"></script>
+	<script src="{{ asset('platform/view_editor_datasource.js', 'admin') }}?v=19"></script>
 	<script src="{{ asset('lib/twind/twind.umd.min.js', 'static') }}"></script>
 	<script>
   // 初始化 localforage 数据库名
@@ -99,6 +99,7 @@
 				</div>
 			</header>
       {% include "admin/platform/view/editor_toolbar.html.twig" %}
+      {% include "admin/platform/view/version_tiles.html.twig" %}
 			<section class="app-body">
 				{% include "admin/platform/view/editor_components.html.twig" %}
 				<section class="app-content-container">

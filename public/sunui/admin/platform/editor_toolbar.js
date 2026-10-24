@@ -5,6 +5,44 @@
 $(document).ready(function() {
   // 初始化Alert组件
   let alert = window.$.alert;
+
+  // 固化翻译函数，避免运行期被其它脚本覆盖而导致 “t is not a function”
+  // Pin the translator so a later script cannot clobber it and break t(...) at runtime.
+  const t = (typeof window.t === 'function') ? window.t : function (key) { return key; };
+
+  // —— 自定义 Twig 表单设计：画布结构改动检测 ——
+  // 仅用于区分"原样保存"与"确实改动过"：无改动时按普通成功处理，不弹"设计已保留"提示。
+  // 只监听结构性 DOM 变更（新增/删除节点、文本编辑），忽略选择高亮等纯属性变化；
+  // 工具栏样式类操作经 undoRedoManager 记录，一并计入。
+  // —— custom Twig form design: canvas change detection ——
+  // Distinguishes a no-op save from a real edit: a no-op save reports plain success instead of the
+  // "design preserved" notice. Watches structural DOM changes (node add/remove, text edits) and
+  // ignores attribute-only changes such as selection highlights; toolbar style actions recorded by
+  // undoRedoManager are also counted.
+  window.__efCanvasStructurallyDirty = false;
+  $(window).on('load', function() {
+    const canvasEl = document.getElementById('canvas');
+    if (canvasEl && window.MutationObserver) {
+      new MutationObserver(function(mutations) {
+        for (let i = 0; i < mutations.length; i++) {
+          const mutation = mutations[i];
+          if (mutation.type === 'characterData'
+            || (mutation.type === 'childList' && (mutation.addedNodes.length || mutation.removedNodes.length))) {
+            window.__efCanvasStructurallyDirty = true;
+            return;
+          }
+        }
+      }).observe(canvasEl, { childList: true, subtree: true, characterData: true });
+    }
+  });
+
+  function canvasHasStructuralChanges() {
+    if (window.__efCanvasStructurallyDirty) {
+      return true;
+    }
+    const manager = window.undoRedoManager;
+    return !!(manager && typeof manager.getHistoryInfo === 'function' && manager.getHistoryInfo().total > 0);
+  }
   
   // 按文字内容恢复选中高亮
   window._restoreByText = function($rich, text) {
@@ -35,8 +73,55 @@ $(document).ready(function() {
   // 用法: applyStyleToSelection('color', '#f00') 或 applyStyleToSelection({color:'#f00','font-weight':'bold'})
   // 通过文本节点分割实现选区包裹，完全避免 surroundContents 的 range 副作用
   // 格式化后自动恢复选区（保持选中高亮）
+  //
+  // 获取当前应被格式化的“文字容器”：优先“显示文本”组件；否则表格单元格的文字区
+  // （.cell-content 或 contenteditable 的 td/th），从而对文字本身格式化而非单元格。
+  // Resolve the text container to format: a selected text component, else a table cell's text
+  // area, so formatting applies to the text run instead of the cell box.
+  function getFormatTarget() {
+    var $rich = $('.ef-text-component.selected .ef-rich-text, .ef-text.selected .ef-rich-text');
+    if ($rich.length) return $rich.first();
+
+    var node = null;
+    var sel = window.getSelection();
+    if (sel && sel.rangeCount) { node = sel.getRangeAt(0).commonAncestorContainer; }
+    if (!node && window._savedRange) { node = window._savedRange.commonAncestorContainer; }
+    if (!node && document.activeElement) { node = document.activeElement; }
+
+    var $cellContent = node ? $(node).closest('.cell-content, td[contenteditable="true"], th[contenteditable="true"]') : $();
+    $cellContent = $cellContent.filter(function () {
+      return $(this).closest('.ef-table-component, .ef-table').length > 0;
+    });
+    if ($cellContent.length) {
+      // contenteditable 在 td/th 上时，使用其中的 .cell-content
+      if ($cellContent.is('td, th')) {
+        var $inner = $cellContent.find('.cell-content').first();
+        return $inner.length ? $inner : $cellContent.first();
+      }
+      return $cellContent.first();
+    }
+
+    // 无编辑态但有激活单元格：对其文字区整体格式化
+    var $active = $('.ef-table td[data-cell-active="true"], .ef-table th[data-cell-active="true"]').first();
+    if ($active.length) {
+      var $c = $active.find('.cell-content').first();
+      return $c.length ? $c : $active;
+    }
+    return $();
+  }
+  window._getFormatTarget = getFormatTarget;
+
+  // 单元格内文字样式变化后（字号/字体等会改变单元格高度），刷新选择框尺寸。
+  // Refresh the cell selection border after a text style change (font-size etc. can change cell height).
+  function refreshActiveCellBorder() {
+    var $active = $('.ef-table td[data-cell-active="true"], .ef-table th[data-cell-active="true"]');
+    if ($active.length && window.viewEditor && window.viewEditor.showSelectionBorder) {
+      try { window.viewEditor.showSelectionBorder($active); } catch (e) { /* ignore */ }
+    }
+  }
+
   window.applyStyleToSelection = function(property, value) {
-    const $rich = $('.ef-text-component.selected .ef-rich-text, .ef-text.selected .ef-rich-text');
+    const $rich = getFormatTarget();
     if (!$rich.length) return;
     const isMap = arguments.length === 1 && typeof property === 'object';
     const styles = isMap ? property : (function(o){o[property]=value;return o})({});
@@ -54,6 +139,7 @@ $(document).ready(function() {
       });
       window._savedRange = null;
       $(document).trigger('selectionchange');
+      refreshActiveCellBorder();
       return;
     }
 
@@ -68,6 +154,7 @@ $(document).ready(function() {
       // 恢复选中（CSS 改样式不改 DOM，直接 restore）
       window._restoreByText($rich, range.toString());
       $(document).trigger('selectionchange');
+      refreshActiveCellBorder();
       return;
     }
 
@@ -116,6 +203,7 @@ $(document).ready(function() {
     }
     window._savedRange = null;
     $(document).trigger('selectionchange');
+    refreshActiveCellBorder();
   };
 
   // 展平 .ef-rich-text 内深层嵌套的冗余 span（重复执行直到完全展开）
@@ -142,7 +230,7 @@ $(document).ready(function() {
       range = (sel && sel.rangeCount) ? sel.getRangeAt(0) : null;
     }
     if (!range) return null;
-    var $span = $(range.commonAncestorContainer).closest('span, .ef-rich-text').first();
+    var $span = $(range.commonAncestorContainer).closest('span, .ef-rich-text, .cell-content').first();
     return $span.length ? $span.css(prop) : null;
   }
 
@@ -153,7 +241,7 @@ $(document).ready(function() {
 
   // 工具栏按钮 mousedown 时保存选区（click 时焦点已丢失）
   $('.editor-toolbar').on('mousedown', function() {
-    var $rich = $('.ef-text-component.selected .ef-rich-text, .ef-text.selected .ef-rich-text');
+    var $rich = getFormatTarget();
     if (!$rich.length) return;
     var sel = window.getSelection();
     window._savedRange = (sel && sel.rangeCount) ? sel.getRangeAt(0).cloneRange() : null;
@@ -165,7 +253,7 @@ $(document).ready(function() {
     
     // 粗体/斜体/下划线 → 选区格式化
     if (iconClass.includes('fa-bold')) {
-      const $rich = $('.ef-text-component.selected .ef-rich-text, .ef-text.selected .ef-rich-text');
+      const $rich = getFormatTarget();
       if ($rich.length) {
         const currentWeight = getSelectedStyle('font-weight') || $rich.css('font-weight');
         const newWeight = (currentWeight === '700' || currentWeight === 'bold') ? '400' : 'bold';
@@ -173,7 +261,7 @@ $(document).ready(function() {
         $(this).toggleClass('active', newWeight === 'bold');
       }
     } else if (iconClass.includes('fa-italic')) {
-      const $rich = $('.ef-text-component.selected .ef-rich-text, .ef-text.selected .ef-rich-text');
+      const $rich = getFormatTarget();
       if ($rich.length) {
         const currentStyle = getSelectedStyle('font-style') || $rich.css('font-style');
         const newStyle = (currentStyle === 'italic') ? 'normal' : 'italic';
@@ -181,17 +269,24 @@ $(document).ready(function() {
         $(this).toggleClass('active', newStyle === 'italic');
       }
     } else if (iconClass.includes('fa-underline')) {
-      const $rich = $('.ef-text-component.selected .ef-rich-text, .ef-text.selected .ef-rich-text');
+      const $rich = getFormatTarget();
       if ($rich.length) {
         const currentDeco = getSelectedStyle('text-decoration') || $rich.css('text-decoration');
         const isUnderlined = currentDeco && (currentDeco.includes('underline'));
         window.applyStyleToSelection('text-decoration', isUnderlined ? 'none' : 'underline');
         $(this).toggleClass('active', !isUnderlined);
       }
-    } else {
+    } else if ($(this).is('#save-view-button, .previous-step, .next-step')) {
+      // 纯动作按钮：只在点击瞬间显示激活态，随后恢复，不留常亮高亮
+      // Momentary action buttons: flash the active state, then restore.
+      const $momentary = $(this);
+      $momentary.addClass('active');
+      setTimeout(function () { $momentary.removeClass('active'); }, 240);
+    } else if (!$(this).is('#fontSelectorTrigger, .cell-background-color, .font-palette')) {
+      // 字体选择器/取色器按钮的激活状态由其弹窗开关决定，不在此切换
+      // Font-selector and color-picker buttons derive their active state from their popup open/close.
       $(this).toggleClass('active');
     }
-    
     const buttonTitle = $(this).attr('title');
     console.log(t('editorToolbarJs.js1', {p1: buttonTitle}));
     
@@ -236,10 +331,11 @@ $(document).ready(function() {
       window._savedRange = (sel && sel.rangeCount) ? sel.getRangeAt(0).cloneRange() : null;
       
       if (activeCells.length) {
-        const firstCell = activeCells.first();
+        const $tgt = getFormatTarget();
+        const $src = $tgt.length ? $tgt : activeCells.first();
         currentFont = {
-          family: (firstCell.css('font-family') || '').split(',')[0].replace(/["']/g, '').trim() || null,
-          weight: parseInt(firstCell.css('font-weight')) || 400
+          family: ($src.css('font-family') || '').split(',')[0].replace(/["']/g, '').trim() || null,
+          weight: parseInt($src.css('font-weight')) || 400
         };
       } else if ($comp.length && ($comp.hasClass('ef-text-component') || $comp.find('.ef-rich-text').length)) {
         const $rich = $comp.hasClass('ef-rich-text') ? $comp : $comp.find('.ef-rich-text').first();
@@ -251,9 +347,11 @@ $(document).ready(function() {
       
       window.fontSelectorModal.show(function(selectedFont) {
         if (activeCells.length) {
-          activeCells.css('font-family', selectedFont.family);
-          activeCells.css('font-weight', selectedFont.weight);
-          window.viewEditor.toolbar.syncToolbarButtonStates(activeCells.first());
+          // 对单元格内的“文字”格式化（选区或整段文字），而不是给单元格设样式
+          // Format the cell's text (selection or whole run), not the cell box.
+          window.applyStyleToSelection({'font-family': selectedFont.family, 'font-weight': selectedFont.weight});
+          const $tgt = getFormatTarget();
+          window.viewEditor.toolbar.syncToolbarButtonStates($tgt.length ? $tgt : activeCells.first());
         } else if ($comp.length && ($comp.hasClass('ef-text-component') || $comp.find('.ef-rich-text').length)) {
           const $rich = $comp.hasClass('ef-rich-text') ? $comp : $comp.find('.ef-rich-text').first();
           // 使用共享工具函数，优先选区格式化
@@ -286,10 +384,126 @@ $(document).ready(function() {
   });
 
   /**
+   * 保存结果通知父窗口（应用设计器的表单标签页）/ notify the parent window (app builder form tab)
+   */
+  function notifyParent(ok) {
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: ok ? 'ef-view-saved' : 'ef-view-save-failed' }, '*');
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  /**
+   * 返回第一个未填写“字段别名”的控件（无则 null）。
+   * Return the first control that has no field alias, or null.
+   */
+  function firstWidgetMissingAlias() {
+    let missing = null;
+    $('#canvas .ef-form-widget[data-field-name]').each(function () {
+      if (missing) { return; }
+      const fn = $(this).attr('data-field-name');
+      let alias = $(this).attr('data-field-alias') || '';
+      if (!alias) {
+        alias = $('#canvas .ef-form-label[data-field-name="' + fn + '"]').first().attr('data-field-alias') || '';
+      }
+      if (!String(alias).trim()) { missing = this; }
+    });
+    return missing;
+  }
+
+  /**
+   * 返回第一个“公司单选 + 部门多选来源”的数据关联冲突（无则 null）。
+   * Return the first data-link conflict: a single-select company fed by a multiple-select
+   * department source.
+   */
+  function firstDataLinkMultipleConflict() {
+    let found = null;
+    $('#canvas .ef-form-widget[data-field-type="company"][data-link-enabled="true"]').each(function () {
+      if (found) { return; }
+      const $c = $(this);
+      if ($c.attr('data-multiple') === 'true') { return; }
+      const src = $c.attr('data-link-source') || '';
+      if (!src) { return; }
+      const $src = $('#canvas .ef-form-widget[data-field-name="' + src + '"]').first();
+      if ($src.length && $src.attr('data-field-type') === 'department' && $src.attr('data-multiple') === 'true') {
+        found = { company: $c.attr('data-field-name'), source: src };
+      }
+    });
+    return found;
+  }
+
+  /**
+   * 返回首个同时配置了「默认值」与「数据关联」的控件。
+   * First control that has both a default value and a data link configured.
+   */
+  function firstDefaultValueLinkConflict() {
+    let found = null;
+    $('#canvas .ef-form-widget[data-link-enabled="true"][data-link-source]').each(function () {
+      if (found) { return; }
+      const $c = $(this);
+      if (!$c.attr('data-default-value')) { return; }
+      found = { field: $c.attr('data-field-name'), source: $c.attr('data-link-source') };
+    });
+    return found;
+  }
+
+  function fieldAliasOf(fieldName) {
+    if (!fieldName) { return ''; }
+    let alias = $('#canvas .ef-form-widget[data-field-name="' + fieldName + '"]').first().attr('data-field-alias') || '';
+    if (!alias) {
+      alias = $('#canvas .ef-form-label[data-field-name="' + fieldName + '"]').first().attr('data-field-alias') || '';
+    }
+    return alias || fieldName;
+  }
+
+  /**
    * 保存视图函数
    * 获取视图ID和canvas HTML内容，发送到后端API
    */
   function saveView() {
+    // 校验：所有控件必须填写“字段别名”（表单内唯一）
+    // Validate: every control must have a field alias.
+    const missingAlias = firstWidgetMissingAlias();
+    if (missingAlias) {
+      const $w = $(missingAlias);
+      try { $w.trigger('mousedown'); } catch (e) { /* ignore */ }
+      setTimeout(function () {
+        const $in = $('#form-field-alias');
+        $in.trigger('focus');
+        const $box = $in.closest('.ef-input-wrapper').length ? $in.closest('.ef-input-wrapper') : $in;
+        $box.css('border-color', '#f5222d');
+      }, 300);
+      alert(t('formFieldComp.fieldAliasRequired'));
+      return;
+    }
+
+    // 校验：数据关联「部门多选 → 公司单选」冲突（提示后可选择继续保存）
+    // Validate the data-link conflict (warn, then allow saving if the user confirms).
+    const linkConflict = firstDataLinkMultipleConflict();
+    if (linkConflict) {
+      const msg = t('formFieldComp.dataLinkMultipleConflict', {
+        company: fieldAliasOf(linkConflict.company),
+        source: fieldAliasOf(linkConflict.source)
+      });
+      if (!confirm(msg + '\n\n' + t('formFieldComp.dataLinkConflictConfirm'))) {
+        return;
+      }
+    }
+
+    // 校验：同一控件同时配置「默认值」与「数据关联」（提示后可选择继续保存）
+    // Validate a control that has both a default value and a data link (warn, then allow saving).
+    const dvLinkConflict = firstDefaultValueLinkConflict();
+    if (dvLinkConflict) {
+      const dvMsg = t('formFieldComp.defaultValueLinkConflict', {
+        field: fieldAliasOf(dvLinkConflict.field),
+        source: fieldAliasOf(dvLinkConflict.source)
+      });
+      if (!confirm(dvMsg + '\n\n' + t('formFieldComp.defaultValueLinkConflictConfirm'))) {
+        return;
+      }
+    }
+
     // 显示加载状态
     showLoading();
     
@@ -301,16 +515,27 @@ $(document).ready(function() {
       // 获取canvas的HTML内容（排除动态添加的 section-controls）
       const $canvasClone = $('#canvas').clone();
       $canvasClone.find('.section-controls').remove();
+      // 不保存动态的组件关闭图标 / never persist the dynamic component close icon
+      $canvasClone.find('.ef-component-close-btn').remove();
+      // 不保存“选中态”痕迹：动态选择边框、活动单元格、删除控件按钮、控件选中描边。
+      // 这些只在编辑器运行期存在，固化后会污染设计文件（重开编辑器/预览出现游离蓝框）。
+      // Never persist transient selection state: it pollutes the design file.
+      $canvasClone.find('.selection-border').remove();
+      $canvasClone.find('[data-cell-active]').removeAttr('data-cell-active');
+      $canvasClone.find('.ef-widget-delete-btn').remove();
+      $canvasClone.find('.selected-visual').removeClass('selected-visual').css({ outline: '', outlineOffset: '' });
       const canvasHtml = $canvasClone.html();
       
       // 获取 section 配置
       const contentWidth = $('#content-width').val();
       const widthVal = $('#width-value').val();
       const widthUnit = $('#width-value').closest('.input-with-unit').find('.unit-selector span').text();
+      const pageWidth = parseInt($('#page-width-value').val(), 10) || 1200;
       const sectionConfig = {
         contentWidth: contentWidth,
         width: parseInt(widthVal) || 480,
-        unit: widthUnit || 'px'
+        unit: widthUnit || 'px',
+        pageWidth: pageWidth
       };
       
       // 发送AJAX请求到后端API
@@ -326,11 +551,20 @@ $(document).ready(function() {
         },
         success: function(response) {
           hideLoading();
+          notifyParent(response.code === 200);
           if (response.code === 200) {
-            // 自定义 Twig 表单设计：画布结构改动不会写入设计源码，明确提示而非假装保存成功 /
-            // custom Twig form design: canvas structural changes are not written to the design source
+            // 自定义 Twig 表单设计：设计源码是唯一数据源，画布结构改动不写入源码（其余配置已保存）。
+            // 这是预期行为而非保存失败，因此用提示而非错误弹窗 /
+            // custom Twig form design: the design source is the single source of truth; canvas structural
+            // changes are not written to it (other settings are saved). Expected, not a save failure.
             if (response.data && response.data.designPreserved) {
-              alert.error(t('editorToolbarJs.designPreserved'), { percent: '40%', title: t('editorToolbarJs.js11'), closable: true });
+              // 画布未做结构改动时按普通保存成功处理，只有确实改动过才提示"设计已保留" /
+              // a no-op save reports plain success; only a real structural edit shows the notice
+              if (canvasHasStructuralChanges()) {
+                alert.warning(t('editorToolbarJs.designPreserved'), { percent: '40%', title: t('editorToolbarJs.designPreservedTitle'), closable: true });
+              } else {
+                alert.success(t('editorToolbarJs.js8'), { percent: '280px', title: t('editorToolbarJs.js9'), closable: false });
+              }
               return;
             }
             alert.success(t('editorToolbarJs.js8'), { percent: '280px', title: t('editorToolbarJs.js9'), closable: false });
@@ -340,6 +574,7 @@ $(document).ready(function() {
         },
         error: function(xhr, status, error) {
           hideLoading();
+          notifyParent(false);
           let errorMsg = t('editorToolbarJs.js12');
           if (xhr.responseJSON && apiMsg(xhr)) {
             errorMsg = apiMsg(xhr);
@@ -628,6 +863,12 @@ $(document).ready(function() {
       if (currentFontFamily) {
         const fontName = currentFontFamily.split(',')[0].replace(/["']/g, '').trim();
         $fontSelector.text(fontName);
+        // 仅当使用了自定义（非默认栈）字体时按钮高亮；切换到无格式化的单元格时自动取消
+        // Highlight the button only when a custom font is used; cleared when switching to an
+        // unformatted cell.
+        const defaultFonts = ['Microsoft YaHei', 'Helvetica', 'Tahoma', 'Arial', 'PingFang SC', 'Hiragino Sans GB', 'Heiti SC', 'WenQuanYi Micro Hei', 'sans-serif', 'system-ui'];
+        const isCustom = !!fontName && defaultFonts.indexOf(fontName) === -1;
+        $('#fontSelectorTrigger').toggleClass('active', isCustom);
       }
     }
     
@@ -972,6 +1213,7 @@ $(document).ready(function() {
 
   // 背景颜色按钮点击事件
   $('.toolbar-btn.cell-background-color').on('click', function() {
+    const $bgBtn = $(this);
     const activeSection = $('#canvas .section.active');
     const activeCells = activeSection.find('td[data-cell-active="true"]');
     
@@ -1010,7 +1252,9 @@ $(document).ready(function() {
           }
         },
         onClose: function() {
-          // 可以在这里添加关闭时的处理逻辑
+          // 关闭弹窗（确定/取消/点空白）后取消按钮激活状态
+          // Clear the active state whenever the popup closes (confirm/cancel/blank click).
+          $('.toolbar-btn.cell-background-color').removeClass('active');
         }
       });
     } else {
@@ -1018,7 +1262,9 @@ $(document).ready(function() {
       bgColorPicker.setColor(hexColor);
     }
     
-    // 打开颜色选择器
+    // 再次点击按钮则关闭弹窗；否则打开并高亮按钮
+    if (bgColorPicker.isOpen) { bgColorPicker.close(); return; }
+    $bgBtn.addClass('active');
     bgColorPicker.open(this);
   });
 
@@ -1027,25 +1273,26 @@ $(document).ready(function() {
   
   // 字体颜色按钮点击事件（支持表格单元格 + 文本选区）
   $('.toolbar-btn.font-palette').on('click', function() {
+    const $fontBtn = $(this);
     const activeSection = $('#canvas .section.active');
     const activeCells = activeSection.find('td[data-cell-active="true"]');
     const $rich = $('.ef-text-component.selected .ef-rich-text, .ef-text.selected .ef-rich-text');
     
     if (activeCells.length === 0 && !$rich.length) return;
     
-    // 保存选区，弹窗后会丢失
-    if ($rich.length) {
-      const sel = window.getSelection();
-      window._savedRange = (sel && sel.rangeCount) ? sel.getRangeAt(0).cloneRange() : null;
-    }
+    // 保存选区（含表格单元格内的文字选区），弹窗后会丢失
+    // Save the selection (including a text selection inside a table cell); it is lost after the popup opens.
+    const sel = window.getSelection();
+    window._savedRange = (sel && sel.rangeCount) ? sel.getRangeAt(0).cloneRange() : null;
     
     let hexColor = '#000000';
-    if (activeCells.length) {
-      hexColor = rgbToHex(activeCells.first().css('color')) || '#000000';
-    } else if ($rich.length) {
+    if ($rich.length) {
       // 优先选区文字的颜色
       const selColor = getSelectedStyle('color');
       hexColor = rgbToHex(selColor || $rich.css('color')) || '#000000';
+    } else if (activeCells.length) {
+      const selColor = getSelectedStyle('color');
+      hexColor = rgbToHex(selColor || activeCells.first().css('color')) || '#000000';
     }
     
     if (!fontColorPicker) {
@@ -1056,21 +1303,29 @@ $(document).ready(function() {
           const currentActiveCells = $('#canvas .section.active').find('td[data-cell-active="true"]');
           const $r = $('.ef-text-component.selected .ef-rich-text, .ef-text.selected .ef-rich-text');
           
-          if (currentActiveCells.length) {
-            currentActiveCells.each(function() {
-              $(this).css('color', color);
-            });
-            window.viewEditor.toolbar.syncToolbarButtonStates(currentActiveCells.first());
-          } else if ($r.length) {
+          if ($r.length) {
             window.applyStyleToSelection('color', color);
             window.viewEditor.toolbar.syncToolbarButtonStates($r);
+          } else if (currentActiveCells.length) {
+            // 对单元格内的“文字”应用颜色（选区或整段文字），而不是给整个单元格设样式
+            // Apply the color to the cell's text (selection or whole run), not the whole cell.
+            window.applyStyleToSelection('color', color);
+            const $tgt = getFormatTarget();
+            window.viewEditor.toolbar.syncToolbarButtonStates($tgt.length ? $tgt : currentActiveCells.first());
           }
+        },
+        onClose: function() {
+          // 关闭弹窗后取消按钮激活状态
+          $('.toolbar-btn.font-palette').removeClass('active');
         }
       });
     } else {
       fontColorPicker.setColor(hexColor);
     }
     
+    // 再次点击按钮则关闭弹窗；否则打开并高亮按钮
+    if (fontColorPicker.isOpen) { fontColorPicker.close(); return; }
+    $fontBtn.addClass('active');
     fontColorPicker.open(this);
   });
   
@@ -1179,24 +1434,29 @@ $(document).ready(function() {
       });
     }
     
-    // 获取合并区域的范围
-    const mergeInfo = getMergeInfo(activeCells);
+    // 取选区“顶行”中可见的选中单元格，用它们的 colspan 计算合并跨度与合并后宽度。
+    // 不能用 DOM 索引：含 colspan 的单元格会算错列数，导致合并后宽度偏小。
+    // Use the visible selected cells in the top row of the selection; DOM indices are wrong when
+    // cells have colspan, which made the merged cell too narrow.
     const firstCell = activeCells.first();
-    
-    // 计算合并后的总宽度
-    let totalWidth = 0;
     const firstCellRow = firstCell.parent().index();
-    const firstCellCol = firstCell.index();
     const table = firstCell.closest('table');
-    
-    // 计算被合并列的原始宽度总和
-    for (let col = firstCellCol; col < firstCellCol + mergeInfo.colspan; col++) {
-      const cellInFirstRow = table.find('tr').first().find('td, th').eq(col);
-      if (cellInFirstRow.length) {
-        totalWidth += cellInFirstRow.outerWidth();
-      }
-    }
-    
+    const topRowCells = activeCells.filter(function () {
+      return $(this).parent().index() === firstCellRow
+        && $(this).css('display') !== 'none'
+        && !$(this).attr('data-merged');
+    });
+    let colspan = 0;
+    topRowCells.each(function () { colspan += (parseInt($(this).attr('colspan'), 10) || 1); });
+    if (colspan < 2) { colspan = 2; }
+    const rowIndexes = {};
+    activeCells.each(function () { rowIndexes[$(this).parent().index()] = true; });
+    const rowspan = Math.max(1, Object.keys(rowIndexes).length);
+
+    // 合并后宽度 = 顶行被合并单元格宽度之和
+    let totalWidth = 0;
+    topRowCells.each(function () { totalWidth += $(this).outerWidth(); });
+
     // 合并文本内容
     let mergedContent = '';
     activeCells.each(function() {
@@ -1207,13 +1467,13 @@ $(document).ready(function() {
         mergedContent += (mergedContent ? ' ' : '') + cellContent;
       }
     });
-    
+
     // 设置合并属性和宽度
     firstCell.attr({
-      'colspan': mergeInfo.colspan,
-      'rowspan': mergeInfo.rowspan
+      'colspan': colspan,
+      'rowspan': rowspan
     }).css('width', totalWidth + 'px');
-    
+
     // 设置合并后的内容
     const $firstCellContent = firstCell.find('.cell-content');
     if ($firstCellContent.length) {
@@ -1221,32 +1481,30 @@ $(document).ready(function() {
     } else {
       firstCell.text(mergedContent);
     }
-    
+
     // 注意：合并单元格时不修改colgroup的列宽度
     // colgroup的列宽度只在手动拖拽调整时才会改变
-    
-    // 确保其他行对应列的宽度保持一致
-    // 先记录每列的原始宽度
-    const columnWidths = [];
-    const firstRow = table.find('tr').first();
-    firstRow.find('td, th').each(function(index) {
-      columnWidths[index] = $(this).outerWidth();
-    });
-    
-    table.find('tr').each(function(rowIndex) {
-      if (rowIndex !== firstCellRow) {
-        $(this).find('td, th').each(function(colIndex) {
-          const cell = $(this);
-          // 只对非合并单元格设置宽度，且不在被合并的列范围内
-          if (!cell.attr('colspan') && !cell.attr('data-merged') && 
-              (colIndex < firstCellCol || colIndex >= firstCellCol + mergeInfo.colspan)) {
-            if (columnWidths[colIndex]) {
+
+    // 仅在没有 colgroup 时按首行宽度对齐其它行；有 colgroup 时列宽由 colgroup 决定，
+    // 按 DOM 索引写宽度在含 colspan 时会写错。
+    // Only sync other rows' widths when there is no colgroup; otherwise the colgroup governs widths.
+    if (!table.find('colgroup').length) {
+      const columnWidths = [];
+      const firstRow = table.find('tr').first();
+      firstRow.find('td, th').each(function(index) {
+        columnWidths[index] = $(this).outerWidth();
+      });
+      table.find('tr').each(function(rowIndex) {
+        if (rowIndex !== firstCellRow) {
+          $(this).find('td, th').each(function(colIndex) {
+            const cell = $(this);
+            if (!cell.attr('colspan') && !cell.attr('data-merged') && columnWidths[colIndex]) {
               cell.css('width', columnWidths[colIndex] + 'px');
             }
-          }
-        });
-      }
-    });
+          });
+        }
+      });
+    }
     
     // 隐藏其他被合并的单元格
     activeCells.not(firstCell).hide().attr('data-merged', 'true');
@@ -1254,14 +1512,26 @@ $(document).ready(function() {
     // 为合并后的单元格添加拖拽手柄
     addResizeHandlesToCell(firstCell);
     
-    // 清除选择
+    // 清除高亮样式；合并后保留“合并单元格”为唯一选中项，便于立即拆分
+    // clear highlight; keep the merged cell as the only selected cell so it can be split right away
     activeCells.removeAttr('data-cell-active').css({
       'border-style': '',
       'border-width': '',
       'border-color': '',
       'outline': ''
     });
-    
+    firstCell.attr('data-cell-active', 'true');
+
+    // 刷新工具栏按钮状态（合并按钮取消激活、拆分按钮激活）
+    $(document).trigger('cell-selection-changed');
+
+    // 合并后若表格横向溢出（合并最后一组时常见），自动重新适配容器宽度一次，避免出现横向滚动条。
+    // If the table overflows after merging (common on the last group), refit it once to the container.
+    try {
+      var $mergedComp = firstCell.closest('.ef-table-component');
+      if ($mergedComp.length && window.efFixTableOverflow) { window.efFixTableOverflow($mergedComp); }
+    } catch (e) { /* ignore */ }
+
     alert.success(t('editorToolbarJs.js19'));
   });
   
@@ -1270,28 +1540,28 @@ $(document).ready(function() {
     const activeSection = $('#canvas .section.active');
     const activeCells = activeSection.find('td[data-cell-active="true"]');
     const splitButton = $('.toolbar-btn.split-cells');
-    
+    let enabled = false;
+
     // 检查是否只选中了一个单元格且该单元格已合并
     if (activeCells.length === 1) {
       const cell = activeCells.first();
       const colspan = parseInt(cell.attr('colspan')) || 1;
       const rowspan = parseInt(cell.attr('rowspan')) || 1;
-      
-      if (colspan > 1 || rowspan > 1) {
-        // 单元格已合并，启用按钮
-        splitButton.removeClass('disabled').prop('disabled', false);
-      } else {
-        // 单元格未合并，禁用按钮
-        splitButton.addClass('disabled').prop('disabled', true);
-      }
-    } else {
-      // 没有选中单元格或选中多个单元格，禁用按钮
-      splitButton.addClass('disabled').prop('disabled', true);
+      enabled = (colspan > 1 || rowspan > 1);
     }
+
+    splitButton.toggleClass('disabled', !enabled).prop('disabled', !enabled);
+    splitButton.toggleClass('active', enabled);
   }
-  
-  // 监听单元格选择变化，更新拆分按钮状态
+
+  // 合并按钮是“动作按钮”，不应保留激活高亮（无论选中多少单元格）/ merge is an action button: never keep active
+  function updateMergeCellsButtonState() {
+    $('.toolbar-btn.merge-cells').removeClass('active');
+  }
+
+  // 监听单元格选择变化，更新合并/拆分按钮状态
   $(document).on('cell-selection-changed', function() {
+    updateMergeCellsButtonState();
     updateSplitCellsButtonState();
     updateNewlineButtonIcon();
   });
@@ -1393,7 +1663,7 @@ $(document).ready(function() {
     });
     
     // 更新按钮状态
-    updateSplitCellsButtonState();
+    $(document).trigger('cell-selection-changed');
     
     alert.success(t('editorToolbarJs.js24'));
   });

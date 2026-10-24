@@ -1,0 +1,8 @@
+{%- block option_tree_widget -%}
+<div class="ef-option-tree"
+     data-mode="{{ mode|default('multilevel') }}"
+     data-options="{{ tree|default([])|json_encode|e('html_attr') }}"
+     data-target="{{ id }}"
+     data-placeholder="{{ attr.placeholder|default('')|e('html_attr') }}"></div>
+<input type="hidden" id="{{ id }}" name="{{ full_name }}" value="{{ value|default('')|e('html_attr') }}">
+{%- endblock option_tree_widget -%}

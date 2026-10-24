@@ -1,0 +1,274 @@
+<?php
+
+namespace App\Service\Organization\Option;
+
+use App\Entity\Platform\View;
+use App\Entity\Platform\ViewField;
+use Doctrine\ORM\EntityManagerInterface;
+
+/**
+ * 表单字段与选项集绑定 / Form-field to option-set binding.
+ *
+ * 支持：查看表单的选项字段绑定、绑定到选项集、把内联选项提升为选项集、升级到最新字典版本。
+ * List/bind select fields, promote inline options to a set, and upgrade bindings to latest versions.
+ */
+class ViewOptionBindingService
+{
+    private const OPTION_FIELD_TYPES = ['select', 'radio', 'checkbox'];
+
+    public function __construct(
+        private EntityManagerInterface $em,
+        private OptionSetService $optionSetService,
+        private OptionResolver $optionResolver
+    ) {
+    }
+
+    public function listViews(): array
+    {
+        $views = $this->em->getRepository(View::class)->findBy([], ['name' => 'ASC']);
+
+        return array_map(static fn (View $v) => [
+            'id' => (string) $v->getId(),
+            'name' => $v->getName(),
+            'label' => $v->getLabel() ?: $v->getName(),
+            'type' => $v->getType(),
+        ], $views);
+    }
+
+    public function listFields(string $viewId): array
+    {
+        $view = $this->em->getRepository(View::class)->find($viewId) ?? throw new \InvalidArgumentException('option.err.not_found');
+        $fields = $this->em->getRepository(ViewField::class)->findBy(['view' => $view], ['sortOrder' => 'ASC']);
+        $out = [];
+        foreach ($fields as $field) {
+            $config = $field->getConfig() ?? [];
+            if (!in_array($field->getFieldType(), self::OPTION_FIELD_TYPES, true) && empty($config['optionMode'])) {
+                continue;
+            }
+            $out[] = [
+                'id' => (string) $field->getId(),
+                'fieldName' => $field->getFieldName(),
+                'fieldLabel' => $field->getFieldLabel(),
+                'fieldType' => $field->getFieldType(),
+                'optionMode' => $config['optionMode'] ?? 'inline',
+                'optionSetCode' => $config['optionSetCode'] ?? null,
+                'optionBinding' => $config['optionBinding'] ?? ['mode' => 'latest', 'version' => null],
+                'cascade' => (bool) ($config['cascade'] ?? false),
+                'multiple' => (bool) ($config['multiple'] ?? false),
+                'choiceCount' => isset($config['choices']) ? count((array) $config['choices']) : 0,
+            ];
+        }
+
+        return $out;
+    }
+
+    public function bind(string $fieldId, array $data): ViewField
+    {
+        $field = $this->requireField($fieldId);
+        $config = $field->getConfig() ?? [];
+        if (array_key_exists('optionMode', $data)) {
+            $config['optionMode'] = (string) $data['optionMode'];
+        }
+        if (array_key_exists('optionSetCode', $data)) {
+            $config['optionSetCode'] = $data['optionSetCode'] ?: null;
+        }
+        if (array_key_exists('cascade', $data)) {
+            $config['cascade'] = (bool) $data['cascade'];
+        }
+        if (array_key_exists('multiple', $data)) {
+            $config['multiple'] = (bool) $data['multiple'];
+        }
+        if ('ref' === ($config['optionMode'] ?? '') && !empty($config['optionSetCode'])) {
+            $config['optionBinding'] = ['mode' => 'latest', 'version' => null];
+        }
+        $field->setConfig($config);
+        $this->em->flush();
+
+        return $field;
+    }
+
+    /**
+     * 将字段的内联选项提升为选项集并绑定 / Promote inline choices to an option set and bind.
+     */
+    public function promote(string $fieldId): array
+    {
+        $field = $this->requireField($fieldId);
+        $config = $field->getConfig() ?? [];
+        $choices = $config['choices'] ?? [];
+        if (empty($choices)) {
+            throw new \InvalidArgumentException('option.err.no_inline_choices');
+        }
+        $view = $field->getView();
+        $code = 'form.' . substr(md5((string) ($view?->getId() ?? '')), 0, 8) . '.' . preg_replace('/[^a-zA-Z0-9_.]/', '_', (string) $field->getFieldName());
+        $set = $this->optionSetService->createSet([
+            'code' => $code,
+            'name' => ($field->getFieldLabel() ?: $field->getFieldName()) . ' 选项',
+            'namespace' => 'form',
+            'cascade' => (bool) ($config['cascade'] ?? false),
+        ]);
+        $this->optionSetService->saveItems((string) $set->getId(), array_map(static fn ($c) => [
+            'value' => (string) ($c['value'] ?? ''),
+            'label' => (string) ($c['label'] ?? $c['value'] ?? ''),
+            'state' => true,
+        ], (array) $choices));
+        $this->optionSetService->publish((string) $set->getId(), 'promote');
+
+        $config['optionMode'] = 'ref';
+        $config['optionSetCode'] = $code;
+        $config['optionBinding'] = ['mode' => 'pinned', 'version' => $set->getCurrentVersion()];
+        $field->setConfig($config);
+        $this->em->flush();
+
+        return ['optionSetCode' => $code, 'version' => $set->getCurrentVersion()];
+    }
+
+    /**
+     * 将某表单的引用绑定升级到各选项集最新版本 / Upgrade a view's ref bindings to latest versions.
+     */
+    public function upgrade(string $viewId): array
+    {
+        $view = $this->em->getRepository(View::class)->find($viewId) ?? throw new \InvalidArgumentException('option.err.not_found');
+        $fields = $this->em->getRepository(ViewField::class)->findBy(['view' => $view]);
+        $upgraded = 0;
+        foreach ($fields as $field) {
+            $config = $field->getConfig() ?? [];
+            if ('ref' !== ($config['optionMode'] ?? '') || empty($config['optionSetCode'])) {
+                continue;
+            }
+            $set = $this->optionSetService->getSetByCode((string) $config['optionSetCode']);
+            if (!$set || null === $set->getCurrentVersion()) {
+                continue;
+            }
+            $binding = $config['optionBinding'] ?? [];
+            if (($binding['version'] ?? null) === $set->getCurrentVersion()) {
+                continue;
+            }
+            $config['optionBinding'] = ['mode' => 'pinned', 'version' => $set->getCurrentVersion()];
+            $field->setConfig($config);
+            ++$upgraded;
+        }
+        $this->em->flush();
+
+        return ['upgraded' => $upgraded];
+    }
+
+    /**
+     * 发布冻结：把仍为 latest 的引用字段锁定到当前版本（已锁定的保持不变）。
+     * Publish freeze: pin ref fields still on `latest` to the current version (pinned kept as-is).
+     */
+    public function pinLatest(string $viewId): int
+    {
+        $view = $this->em->getRepository(View::class)->find($viewId);
+        if (!$view) {
+            return 0;
+        }
+        $pinned = 0;
+        foreach ($this->em->getRepository(ViewField::class)->findBy(['view' => $view]) as $field) {
+            $config = $field->getConfig() ?? [];
+            if ('ref' !== ($config['optionMode'] ?? '') || empty($config['optionSetCode'])) {
+                continue;
+            }
+            $binding = $config['optionBinding'] ?? [];
+            if ('pinned' === ($binding['mode'] ?? '') && !empty($binding['version'])) {
+                continue;
+            }
+            $set = $this->optionSetService->getSetByCode((string) $config['optionSetCode']);
+            if (!$set || null === $set->getCurrentVersion()) {
+                continue;
+            }
+            $config['optionBinding'] = ['mode' => 'pinned', 'version' => $set->getCurrentVersion()];
+            $field->setConfig($config);
+            ++$pinned;
+        }
+        if ($pinned > 0) {
+            $this->em->flush();
+        }
+
+        return $pinned;
+    }
+
+    private function requireField(string $fieldId): ViewField
+    {
+        return $this->em->getRepository(ViewField::class)->find($fieldId) ?? throw new \InvalidArgumentException('option.err.field_not_found');
+    }
+
+    private function findFieldByName(string $viewId, string $fieldName): ?ViewField
+    {
+        $view = $this->em->getRepository(View::class)->find($viewId);
+        if (!$view) {
+            return null;
+        }
+
+        return $this->em->getRepository(ViewField::class)->findOneBy(['view' => $view, 'fieldName' => $fieldName]);
+    }
+
+    /** 按字段名读取绑定（供视图编辑器字段属性面板）/ Read binding by field name for the editor panel. */
+    public function getFieldBinding(string $viewId, string $fieldName): array
+    {
+        $field = $this->findFieldByName($viewId, $fieldName);
+        if (!$field) {
+            return ['optionMode' => 'inline', 'optionSetCode' => null, 'optionBinding' => null, 'choiceCount' => 0];
+        }
+        $config = $field->getConfig() ?? [];
+
+        return [
+            'optionMode' => $config['optionMode'] ?? 'inline',
+            'optionSetCode' => $config['optionSetCode'] ?? null,
+            'optionBinding' => $config['optionBinding'] ?? null,
+            'cascade' => (bool) ($config['cascade'] ?? false),
+            'multiple' => (bool) ($config['multiple'] ?? false),
+            'choiceCount' => isset($config['choices']) ? count((array) $config['choices']) : 0,
+        ];
+    }
+
+    public function bindByFieldName(string $viewId, string $fieldName, array $data): array
+    {
+        $field = $this->findFieldByName($viewId, $fieldName) ?? throw new \InvalidArgumentException('option.err.field_not_found');
+        $this->bind((string) $field->getId(), $data);
+
+        return $this->getFieldBinding($viewId, $fieldName);
+    }
+
+    public function promoteByFieldName(string $viewId, string $fieldName): array
+    {
+        $field = $this->findFieldByName($viewId, $fieldName) ?? throw new \InvalidArgumentException('option.err.field_not_found');
+
+        return $this->promote((string) $field->getId());
+    }
+
+    /**
+     * 解析某表单字段的可选值（供工作流/AI/前端取值，避免手输）。
+     * Resolve a form field's options (for workflow/AI/frontend so values are never hand-typed).
+     */
+    public function resolveFieldOptions(string $viewId, string $fieldName): array
+    {
+        $view = $this->em->getRepository(View::class)->find($viewId);
+        if (!$view) {
+            return ['code' => null, 'version' => null, 'values' => []];
+        }
+        $field = $this->em->getRepository(ViewField::class)->findOneBy(['view' => $view, 'fieldName' => $fieldName]);
+        if (!$field) {
+            return ['code' => null, 'version' => null, 'values' => []];
+        }
+        $config = $field->getConfig() ?? [];
+        if ('ref' === ($config['optionMode'] ?? '') && !empty($config['optionSetCode'])) {
+            $version = $config['optionBinding']['version'] ?? 'latest';
+
+            return [
+                'code' => (string) $config['optionSetCode'],
+                'version' => $version,
+                'values' => $this->optionResolver->resolve((string) $config['optionSetCode'], ['version' => $version, 'flatten' => true]),
+            ];
+        }
+
+        return [
+            'code' => null,
+            'version' => null,
+            'values' => array_map(static fn ($c) => [
+                'value' => (string) ($c['value'] ?? ''),
+                'label' => (string) ($c['label'] ?? $c['value'] ?? ''),
+                'children' => [],
+            ], (array) ($config['choices'] ?? [])),
+        ];
+    }
+}

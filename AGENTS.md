@@ -20,3 +20,21 @@ The system is internationalized (zh_CN / en, extensible). When adding or modifyi
 - Verify: `php bin/console ef:i18n-scan` (expect 0 missing keys, no hardcoded CJK).
 
 本系统已国际化（zh_CN / en，可扩展）。新增或修改界面文案、模板、邮件时，请遵循 `documents/i18n-guide.md` / `documents/i18n-guide.zh-CN.md` 中的约定：服务端用 `|trans` 且 key 成对写入双语 messages 文件；前端用 `t('key')` 禁止硬编码中文；API 错误用 `code` 传 key；邮件模板多语言存于 `sys_email_template.locale`；新增源码注释尽量 `/** 中文 / English */`；用 `ef:i18n-scan` 验证。
+
+## Form designer / 表单设计器
+
+The form designer (view editor used for `type=form` views, embedded by the app builder's Form tab) has an implementation reference at `documents/conceptions/appBuilder/表单设计器参考.md`. **When you change form-designer behavior, update that document in the same change** — it carries the checklist (component palette, properties panel, default values, data link + its precedence over default values, required background, organization/date controls, table selection, save/load, preview, `?v=` version table, i18n).
+
+Key invariants to keep in sync:
+
+- Any JS/CSS change must bump the explicit `?v=` in the template (FrankenPHP worker mode pins asset hashes).
+- Default values are applied at render time by `components/default_value.js`; data link wins when its source has a value, otherwise the default value is the fallback.
+- Hidden merged placeholder cells (`display:none` / `data-merged`) are never logical table columns and must never enter the cell selection.
+
+表单设计器（`type=form` 视图的编辑器，应用构建器的「表单」页签用 iframe 嵌入）的实现说明在 `documents/conceptions/appBuilder/表单设计器参考.md`。**修改表单设计器行为时，必须在同一次改动中同步更新该文档**——其中包含变更清单（组件库、属性面板、默认值、数据关联及其与默认值的优先级、必填底色、组织/日期控件、表格选区、保存/载入、预览、`?v=` 版本号表、i18n）。
+
+必须保持同步的几条硬性约束：
+
+- 任何 JS/CSS 改动都要在模板中显式升 `?v=`（FrankenPHP worker 模式会固定资源哈希）。
+- 默认值由 `components/default_value.js` 在渲染期回填；数据关联在来源有值时优先，否则回退默认值。
+- 隐藏的合并占位单元格（`display:none` / `data-merged`）不算逻辑列，也绝不能进入单元格选中集。

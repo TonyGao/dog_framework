@@ -1,0 +1,703 @@
+/*
+ * 条件编辑器（与/或/非 + 嵌套分组）/ Condition editor: connectors, NOT and nested groups.
+ * 供「显示条件」抽屉与「高级搜索」等场景共用；可内联挂载，也可放入 .ef-drawer。
+ * Shared by the show-condition drawer and other hosts; works inline or inside a drawer.
+ */
+
+/* ---- 抽屉内容 / drawer body ---- */
+
+#ef-condition-drawer .ef-drawer-body {
+    padding: 16px 20px 8px;
+    overflow-y: auto;
+}
+
+.ef-cond-empty {
+    font-size: 12px;
+    color: #94a3b8;
+    margin-bottom: 10px;
+}
+
+.ef-cond-tree > .ef-cond-group {
+    border: none;
+    padding: 0;
+    background: transparent;
+}
+
+.ef-cond-group {
+    position: relative;
+    margin: 0 0 8px;
+    padding: 10px 10px 10px 14px;
+    border: 1px solid #e8edf5;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.ef-cond-tree > .ef-cond-group {
+    border-color: transparent;
+    background: transparent;
+    padding: 0;
+}
+
+/* 嵌套分组：左侧强调条 + 浅底 / nested groups: left accent + tinted background */
+.ef-cond-node > .ef-cond-group {
+    border-left: 3px solid #bcd0ff;
+    background: #f7f9fd;
+}
+
+.ef-cond-group-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.ef-cond-group-head .ef-cond-join {
+    width: 150px;
+    height: 28px;
+    font-size: 12px;
+    border-radius: 6px;
+}
+
+.ef-cond-tree > .ef-cond-group > .ef-cond-group-head {
+    margin-bottom: 10px;
+}
+
+.ef-cond-node {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+
+.ef-cond-node > .ef-cond-group,
+.ef-cond-node > .ef-cond-rule-fields {
+    flex: 1;
+    min-width: 0;
+}
+
+.ef-cond-rule-fields {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.ef-cond-rule-fields .ef-cond-field {
+    flex: 1 1 116px;
+    min-width: 0;
+    height: 30px;
+    font-size: 12px;
+    border-radius: 6px;
+}
+
+.ef-cond-rule-fields .ef-cond-op {
+    flex: 0 0 96px;
+    height: 30px;
+    font-size: 12px;
+    border-radius: 6px;
+}
+
+.ef-cond-value-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1 1 150px;
+    min-width: 0;
+}
+
+.ef-cond-value-wrap .ef-cond-vtype {
+    flex: 0 0 74px;
+    height: 30px;
+    font-size: 12px;
+    border-radius: 6px;
+}
+
+.ef-cond-value-wrap .ef-cond-value {
+    flex: 1 1 90px;
+    min-width: 0;
+    height: 30px;
+    font-size: 12px;
+    border-radius: 6px;
+}
+
+.ef-cond-value-wrap .ef-cond-value-a,
+.ef-cond-value-wrap .ef-cond-value-b {
+    flex: 1 1 60px;
+    min-width: 0;
+}
+
+.ef-cond-sep {
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+.ef-cond-x {
+    flex: 0 0 auto;
+    width: 26px;
+    height: 30px;
+    border: none;
+    background: transparent;
+    color: #c0c6d1;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all .15s;
+}
+
+.ef-cond-x:hover {
+    background: #fff1f0;
+    color: #cf1322;
+}
+
+.ef-cond-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.ef-cond-actions .btn {
+    height: 28px;
+    font-size: 12px;
+    border-style: dashed !important;
+}
+
+/* 抽屉高度用 flex 约束，避免 body 撑高把页脚挤出视口 / flex layout keeps the footer inside the viewport */
+#ef-condition-drawer .ef-drawer {
+    display: flex;
+    flex-direction: column;
+}
+
+#ef-condition-drawer .ef-drawer-header {
+    flex: 0 0 auto;
+}
+
+#ef-condition-drawer .ef-drawer-body {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+#ef-condition-drawer .ef-drawer-footer {
+    flex: 0 0 auto;
+}
+
+#ef-condition-drawer .ef-cond-actions .btn,
+#ef-condition-drawer .ef-drawer-footer .btn {
+    border-radius: 6px;
+}
+
+/* 底部状态栏约 30px，给抽屉留出安全区，避免页脚被压住 / keep the footer above the app status bar */
+#ef-condition-drawer .ef-drawer {
+    padding-bottom: 30px;
+    box-sizing: border-box;
+}
+
+#ef-condition-drawer .ef-drawer-footer {
+    border-radius: 0;
+}
+
+/* 条件连接词（与/或）与取反（非）/ condition connectors (AND/OR) and NOT */
+.ef-cond-connector {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 2px 0 2px 34px;
+}
+
+.ef-cond-connector::before,
+.ef-cond-connector::after {
+    content: '';
+    height: 1px;
+    background: #eef2f7;
+    flex: 1;
+}
+
+.ef-cond-connector .ef-cond-conn {
+    flex: 0 0 76px;
+    height: 24px;
+    font-size: 12px;
+    text-align: center;
+    border-radius: 12px;
+    background: #f4f7fc;
+    border-color: #dde5f2;
+    color: #165dff;
+    padding: 0 4px;
+}
+
+.ef-cond-not {
+    flex: 0 0 auto;
+    width: 26px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: #b6bdc9;
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+    transition: all .15s;
+}
+
+.ef-cond-not:hover {
+    color: #165dff;
+    border-color: #d7e2ff;
+}
+
+.ef-cond-not.is-on {
+    background: #fff1f0;
+    border-color: #ffccc7;
+    color: #cf1322;
+    font-weight: 600;
+}
+
+.ef-cond-node.is-negated > .ef-cond-rule-fields,
+.ef-cond-node.is-negated > .ef-cond-group {
+    border-left: 3px solid #ffccc7;
+    border-radius: 6px;
+    padding-left: 6px;
+}
+
+.ef-cond-group-label {
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+/* AI 一句话输入 / natural-language input */
+.ef-cond-ai {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.ef-cond-ai .ef-cond-ai-input {
+    flex: 1;
+    min-width: 0;
+    height: 30px;
+    font-size: 12px;
+    border-radius: 6px;
+}
+
+.ef-cond-ai .ef-cond-ai-run {
+    flex: 0 0 auto;
+    height: 30px;
+    border-radius: 6px;
+}
+
+.ef-cond-ai-status {
+    font-size: 12px;
+    margin-bottom: 8px;
+}
+
+.ef-cond-ai-status.is-busy { color: #94a3b8; }
+.ef-cond-ai-status.is-error { color: #cf1322; }
+
+.ef-cond-pending {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+    background: #f0f7ff;
+    border: 1px solid #bcd0ff;
+    border-radius: 6px;
+}
+
+.ef-cond-pending-text {
+    flex: 1;
+    font-size: 12px;
+    color: #165dff;
+}
+
+/* 字段下拉（框架 select）与表达式 / framework select sizing + expression */
+/* 框架 select：限制在条件行内的宽度与高度 */
+.ef-cond-rule-fields .ef-cond-sel {
+    height: 30px;
+    min-width: 0;
+    font-size: 12px;
+    border-radius: 6px;
+}
+
+.ef-cond-rule-fields .ef-cond-sel .ef-select-view-input,
+.ef-cond-rule-fields .ef-cond-sel .ef-select-view-value {
+    font-size: 12px;
+}
+
+.ef-cond-value-wrap .ef-cond-sel {
+    flex: 0 0 86px;
+    height: 30px;
+    font-size: 12px;
+    border-radius: 6px;
+}
+
+/* 弹层不要参与 flex 行内排版 */
+.ef-cond-rule-fields > .ef-trigger-popup,
+.ef-cond-value-wrap > .ef-trigger-popup {
+    flex: 0 0 0;
+}
+
+.ef-cond-expr {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border: 1px dashed #dbe3f0;
+    border-radius: 8px;
+    background: #fbfcfe;
+}
+
+.ef-cond-expr-title {
+    font-size: 11px;
+    color: #94a3b8;
+    margin-bottom: 6px;
+}
+
+.ef-cond-expr-body {
+    font-size: 13px;
+    line-height: 2;
+    word-break: break-word;
+}
+
+.ef-cond-expr-empty { color: #94a3b8; }
+
+.ef-cond-tok-field { color: #165dff; font-weight: 600; }
+.ef-cond-tok-op { color: #7c3aed; }
+.ef-cond-tok-val { color: #0f766e; }
+
+.ef-cond-tok-conn {
+    display: inline-block;
+    padding: 0 6px;
+    margin: 0 2px;
+    border-radius: 10px;
+    background: #eef4ff;
+    color: #165dff;
+    font-size: 12px;
+}
+
+.ef-cond-tok-not {
+    display: inline-block;
+    padding: 0 6px;
+    border-radius: 10px;
+    background: #fff1f0;
+    color: #cf1322;
+    font-weight: 600;
+    font-size: 12px;
+}
+
+.ef-cond-tok-paren { color: #b6bdc9; font-weight: 700; }
+
+.ef-cond-ai-toggle { margin-top: 8px; }
+
+/* 连接词：框架 select 做成小胶囊 / connector as a small pill */
+.ef-cond-connector .ef-cond-sel {
+    flex: 0 0 88px;
+    height: 26px;
+    min-width: 0;
+    border-radius: 13px;
+    background: #f4f7fc;
+    font-size: 12px;
+}
+
+.ef-cond-connector .ef-cond-sel .ef-select-view-value,
+.ef-cond-connector .ef-cond-sel .ef-select-view-input {
+    color: #165dff;
+    font-size: 12px;
+}
+
+/* ===== 单行布局：连接词 | 非 | 字段 | 运算符 | 值来源 | 值 | 删除 =====
+   One row per rule: connector | NOT | field | operator | value-source | value | remove. */
+.ef-cond-node {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+
+.ef-cond-node > .ef-cond-connector {
+    flex: 0 0 58px;
+    margin: 0;
+    gap: 0;
+}
+
+.ef-cond-connector::before,
+.ef-cond-connector::after { display: none; }
+
+.ef-cond-connector .ef-cond-conn-sel {
+    flex: 0 0 58px;
+    height: 26px;
+    border-radius: 13px;
+    background: #f4f7fc;
+}
+
+.ef-cond-conn-empty {
+    display: block;
+    width: 58px;
+    height: 26px;
+}
+
+.ef-cond-node > .ef-cond-not {
+    flex: 0 0 24px;
+    width: 24px;
+    height: 30px;
+}
+
+.ef-cond-rule-fields {
+    flex: 1 1 auto;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.ef-cond-rule-fields > .ef-cond-field-sel { flex: 0 0 116px; }
+.ef-cond-rule-fields > .ef-cond-op-sel { flex: 0 0 84px; }
+
+.ef-cond-node > .ef-cond-x {
+    flex: 0 0 24px;
+    width: 24px;
+}
+
+.ef-cond-value-wrap {
+    flex: 1 1 auto;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.ef-cond-value-wrap > .ef-cond-vtype-sel { flex: 0 0 62px; }
+
+.ef-cond-value-box {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+}
+
+.ef-cond-value-box .ef-cond-value {
+    flex: 1 1 auto;
+    min-width: 0;
+    width: 100%;
+    height: 28px;
+    border: none;
+    background: transparent;
+}
+
+.ef-cond-sel {
+    height: 30px;
+    min-width: 0;
+}
+
+.ef-cond-sel .ef-select-view-input,
+.ef-cond-sel .ef-select-view-value {
+    font-size: 12px;
+}
+
+.ef-cond-rule-fields > .ef-trigger-popup,
+.ef-cond-value-wrap > .ef-trigger-popup,
+.ef-cond-connector > .ef-trigger-popup {
+    flex: 0 0 0;
+    width: 0;
+}
+
+/* ===== 单行布局 v2：与/或 小字（不占位）+ 普通下拉 ===== */
+.ef-cond-node {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+
+/* 与 / 或 小胶囊：只有存在时才出现，宽度自适应 */
+.ef-cond-conn-chip {
+    flex: 0 0 auto;
+    height: 22px;
+    padding: 0 8px;
+    border: 1px solid #d7e2ff;
+    border-radius: 11px;
+    background: #eef4ff;
+    color: #165dff;
+    font-size: 12px;
+    line-height: 20px;
+    cursor: pointer;
+    transition: all .15s;
+}
+
+.ef-cond-conn-chip:hover { filter: brightness(0.97); }
+
+.ef-cond-conn-chip.is-or {
+    border-color: #ffe0b2;
+    background: #fff7e6;
+    color: #d46b08;
+}
+
+.ef-cond-node > .ef-cond-not { flex: 0 0 24px; width: 24px; height: 30px; }
+
+.ef-cond-rule-fields {
+    flex: 1 1 auto;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+/* 加宽抽屉后：字段更宽、运算符/值来源用普通下拉 */
+.ef-cond-rule-fields > .ef-cond-field-sel { flex: 0 0 170px; }
+.ef-cond-rule-fields > .ef-cond-op { flex: 0 0 120px; height: 30px; font-size: 12px; border-radius: 6px; }
+.ef-cond-value-wrap > .ef-cond-vtype { flex: 0 0 86px; height: 30px; font-size: 12px; border-radius: 6px; }
+.ef-cond-value-wrap > .ef-cond-value { flex: 1 1 auto; min-width: 0; height: 30px; font-size: 12px; border-radius: 6px; }
+.ef-cond-node > .ef-cond-x { flex: 0 0 24px; width: 24px; }
+
+/* AI 编辑：多行文本 + 内嵌发送按钮 / merged textarea with an inline send button */
+.ef-cond-ai { margin-top: 8px; }
+
+.ef-cond-ai-box { position: relative; }
+
+.ef-cond-ai-input {
+    display: block;
+    width: 100%;
+    min-height: 76px;
+    padding: 10px 48px 10px 12px;
+    border: 1px solid #dbe3f0;
+    border-radius: 8px;
+    background: #fff;
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: #1f2329;
+    font-family: inherit;
+    resize: vertical;
+    box-sizing: border-box;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+}
+
+.ef-cond-ai-input:focus {
+    border-color: #165dff;
+    box-shadow: 0 0 0 2px rgba(22, 93, 255, .12);
+}
+
+.ef-cond-ai-input::placeholder { color: #a8b0bd; }
+
+.ef-cond-ai-run {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 7px;
+    background: #165dff;
+    color: #fff;
+    cursor: pointer;
+    font-size: 13px;
+    transition: background .15s;
+}
+
+.ef-cond-ai-run:hover { background: #0e4bd1; }
+.ef-cond-ai-run:disabled { opacity: .6; cursor: default; }
+
+/* 覆盖早期 .ef-cond-ai 的 flex 规则：让多行文本占满宽度 / full-width textarea */
+.ef-cond-ai {
+    display: block;
+    gap: 0;
+}
+
+.ef-cond-ai .ef-cond-ai-box { width: 100%; }
+
+.ef-cond-ai .ef-cond-ai-input {
+    width: 100%;
+    height: auto;
+    min-height: 76px;
+    border-radius: 8px;
+    flex: none;
+}
+
+/* 用户/部门「值」：与属性面板「默认值」同一套选择器 / same picker as the default-value control */
+.ef-cond-value-picker {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.ef-cond-value-picker .ef-user-view-single,
+.ef-cond-value-picker .ef-department-view-single {
+    width: 100%;
+    min-width: 0;
+    /* 边框与同一行的 select 统一（原生 select 默认是 UA 的 #767676）
+       match the border of the row's native selects */
+    border-color: #a7a7a7;
+}
+
+/* 同一行的原生下拉：统一成框架输入框的边框色（UA 默认是 #767676，看起来和选择器不一致）
+   Native <select>s in the same row use the framework input border instead of the UA default. */
+.ef-cond-rule-fields > .ef-cond-op,
+.ef-cond-value-wrap > .ef-cond-vtype,
+.ef-cond-value-wrap > select.ef-cond-value {
+    border: 1px solid #a7a7a7;
+    background-color: #fff;
+}
+
+.ef-cond-rule-fields > .ef-cond-op:hover,
+.ef-cond-rule-fields > .ef-cond-op:focus,
+.ef-cond-value-wrap > .ef-cond-vtype:hover,
+.ef-cond-value-wrap > .ef-cond-vtype:focus,
+.ef-cond-value-wrap > select.ef-cond-value:hover,
+.ef-cond-value-wrap > select.ef-cond-value:focus {
+    border-color: rgb(22, 93, 255);
+}
+
+/* 抽屉内的下拉弹层：压在抽屉自己的层叠上下文里（不沿用控件内联的 1001），
+   这样任何一层弹层都不会看起来“越过”抽屉；body 级的选择弹窗由 user.js/department.js 单独抬高。
+   Popups inside the drawer stay within the drawer's own stacking context instead of the
+   control's inline 1001; body-level selection modals are raised separately. */
+#ef-condition-drawer .ef-trigger-popup,
+#ef-condition-drawer .ef-trigger-popup-close-button {
+    z-index: 5 !important;
+}
+
+/* 条件行里的用户/部门输入框不参与编辑器的滚动条主题
+   （`*` 式滚动条样式会让输入框出现蓝色滚动条/边框观感）。
+   Keep the picker inputs out of any global scrollbar theming. */
+.ef-cond-value-picker .ef-user-view-input,
+.ef-cond-value-picker .ef-department-view-input {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+}
+
+/* ===== 组织范围值：页签独占上一行 =====
+   部门|公司 两个页签原本在输入框上方占位，把整行撑高后输入框被推到其它控件下面。
+   改为：页签绝对定位到行顶预留的空白带里（不参与行高），输入框与字段/运算符/值来源齐平。
+   Scope tabs for organization values get their own band above the row (absolute, out of
+   flow) while the row reserves that height with padding, so the input lines up with the
+   field / operator / value-source controls. */
+.ef-cond-node.has-scope-tabs {
+    padding-top: 27px;
+}
+
+.ef-cond-node.has-scope-tabs .ef-cond-value-org {
+    position: relative;
+}
+
+.ef-cond-node.has-scope-tabs .ef-cond-value-org .scope-tabs {
+    position: absolute;
+    left: 0;
+    bottom: 100%;
+    margin: 0 0 4px;
+    white-space: nowrap;
+    z-index: 1;
+}
+
+.ef-cond-node.has-scope-tabs .ef-cond-value-org .scope-tab {
+    padding: 2px 8px;
+    font-size: 11.5px;
+    line-height: 18px;
+    border-radius: 5px;
+}

@@ -16,6 +16,7 @@ class ViewVersionService
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly ViewPathResolver $pathResolver,
+        private readonly \App\Service\Organization\Option\ViewOptionBindingService $optionBindingService,
     ) {}
 
     /**
@@ -97,6 +98,13 @@ class ViewVersionService
 
         $this->em->persist($view);
         $this->em->flush();
+
+        // 发布冻结：将引用型字段锁定到当前字典版本 / freeze ref fields to the current dictionary version
+        try {
+            $this->optionBindingService->pinLatest((string) $view->getId());
+        } catch (\Throwable) {
+            // 选项绑定失败不应阻断版本创建 / option pinning must not break version creation
+        }
 
         return $version;
     }

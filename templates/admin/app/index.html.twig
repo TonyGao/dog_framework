@@ -1,0 +1,232 @@
+{% extends "admin/layout.html.twig" %}
+{% import 'ui/elements.html.twig' as el %}
+{% import 'ui/template/ui.html.twig' as ui %}
+
+{% macro appCard(item, memberCounts) %}
+	{% set count = memberCounts[item.id ~ ''] ?? 0 %}
+	<div class="fc-card" data-name="{{ item.name|lower }}" data-code="{{ item.code|lower }}" data-status="{{ item.status }}">
+		<input type="checkbox" class="fc-check" value="{{ item.id }}">
+		<div class="fc-card-main">
+			<span class="fc-card-icon"><i class="fa-solid {{ item.icon|default('fa-cube') }}"></i></span>
+			<a class="fc-card-name" href="{{ path('admin_app_design', { id: item.id }) }}" title="{{ item.name }}">{{ item.name }}</a>
+			<span class="fc-card-badge fc-badge-{{ item.status }}">{{ ("app.status." ~ item.status)|trans }}</span>
+		</div>
+		<div class="fc-card-foot">
+			<span class="fc-card-meta">
+				<span><i class="fa-regular fa-user"></i>{{ count > 0 ? count ~ ' ' ~ ("app.center.members"|trans) : ("app.center.allVisible"|trans) }}</span>
+				<span><i class="fa-regular fa-clock"></i>{{ item.updatedAt ? item.updatedAt|date('Y-m-d H:i') : '-' }}</span>
+			</span>
+			<span class="fc-card-actions">
+				<a class="fc-card-btn" href="{{ path('admin_app_design', { id: item.id }) }}" title="{{ "app.center.actionEdit"|trans }}"><i class="fa-solid fa-pen"></i></a>
+				<button type="button" class="fc-card-btn fc-copy" data-id="{{ item.id }}" title="{{ "app.center.actionCopy"|trans }}"><i class="fa-regular fa-copy"></i></button>
+				{% if item.status == 'published' %}
+					<button type="button" class="fc-card-btn fc-archive" data-id="{{ item.id }}" title="{{ "app.center.actionDisable"|trans }}"><i class="fa-solid fa-ban"></i></button>
+				{% else %}
+					<button type="button" class="fc-card-btn fc-enable" data-id="{{ item.id }}" title="{{ "app.center.actionEnable"|trans }}"><i class="fa-solid fa-circle-play"></i></button>
+					<button type="button" class="fc-card-btn fc-danger fc-delete" data-id="{{ item.id }}" title="{{ "app.center.actionDelete"|trans }}"><i class="fa-regular fa-trash-can"></i></button>
+				{% endif %}
+			</span>
+		</div>
+	</div>
+{% endmacro %}
+
+
+{% block stylesheets %}
+	{{ parent() }}
+	<link rel="stylesheet" type="text/css" href="{{ asset('app/app.css', 'admin') }}">
+{% endblock %}
+
+{% block javascripts %}
+	{{ parent() }}
+	<script src="{{ asset('app/app_index.js', 'admin') }}"></script>
+{% endblock %}
+
+{% block app_content_container %}
+	<div class="form-center">
+		<div class="form-center-top">
+			<h1>{{ "app.center.title"|trans }}</h1>
+			<div class="form-center-tools">
+				<input type="search" id="app-search" placeholder="{{ "app.center.search"|trans }}" autocomplete="off">
+				<label class="fc-switch">
+					{{ ui.switch('app-show-disabled', false, true) }}
+					<span>{{ "app.center.showDisabled"|trans }}</span>
+				</label>
+				<div class="fc-view-toggle" id="app-view-toggle">
+					<button type="button" class="fc-view-btn is-active" data-view="list" title="{{ "app.center.viewList"|trans }}"><i class="fa-solid fa-list"></i></button>
+					<button type="button" class="fc-view-btn" data-view="card" title="{{ "app.center.viewCard"|trans }}"><i class="fa-solid fa-table-cells-large"></i></button>
+				</div>
+				{{ el.button(type='outline', size='small', label="app.center.batchArchive"|trans, state='disabled', extraClass='js-app-archive') }}
+				{{ el.button(type='outline', size='small', label="app.center.categoryManage"|trans, icon='fa-solid fa-folder-open', extraClass='js-app-category') }}
+				{{ el.button(type='primary', size='medium', label="app.center.create"|trans, icon='fa-solid fa-plus', extraClass='js-app-create') }}
+			</div>
+		</div>
+
+		<div class="form-center-tabs-wrap">
+			<button type="button" class="fc-tabs-arrow" id="fc-tabs-prev" aria-label="prev"><i class="fa-solid fa-chevron-left"></i></button>
+			<div class="form-center-tabs" id="app-tabs">
+				<button class="fc-tab is-active" data-cat="">{{ "app.center.all"|trans }}</button>
+				{% for category in tabCategories %}
+					<button class="fc-tab" data-cat="{{ category }}">{{ category }}</button>
+				{% endfor %}
+			</div>
+			<button type="button" class="fc-tabs-arrow" id="fc-tabs-next" aria-label="next"><i class="fa-solid fa-chevron-right"></i></button>
+		</div>
+
+		<div class="form-center-body is-list" id="app-groups">
+			{% for group in groups %}
+				<section class="fc-group" data-cat="{{ group.category }}">
+					<header class="fc-group-head">
+						<button class="fc-collapse" type="button"><i class="fa-solid fa-chevron-down"></i></button>
+						<span class="fc-group-name">{{ group.category ?: "app.center.uncategorized"|trans }}</span>
+						<span class="fc-group-count">({{ group.apps|length }})</span>
+						<input type="checkbox" class="fc-check-all" title="{{ "app.center.selectAll"|trans }}">
+					</header>
+					<table class="fc-table">
+						<thead>
+							<tr>
+								<th class="fc-col-app">{{ "app.center.colApp"|trans }}</th>
+								<th class="fc-col-visible">{{ "app.center.colVisible"|trans }}</th>
+								<th class="fc-col-updated">{{ "app.center.colUpdated"|trans }}</th>
+								<th class="fc-col-actions">{{ "app.center.colActions"|trans }}</th>
+							</tr>
+						</thead>
+						<tbody>
+							{% for item in group.apps %}
+								<tr class="fc-row" data-name="{{ item.name|lower }}" data-code="{{ item.code|lower }}" data-status="{{ item.status }}">
+									<td class="fc-col-app">
+										<input type="checkbox" class="fc-check" value="{{ item.id }}">
+										<i class="fa-solid {{ item.icon|default('fa-cube') }} fc-app-icon"></i>
+										<a href="{{ path('admin_app_design', { id: item.id }) }}">{{ item.name }}</a>
+									</td>
+									<td class="fc-col-visible">
+										{% set count = memberCounts[item.id ~ ''] ?? 0 %}
+										{{ count > 0 ? count ~ ' ' ~ ("app.center.members"|trans) : ("app.center.allVisible"|trans) }}
+									</td>
+									<td class="fc-col-updated">{{ item.updatedAt ? item.updatedAt|date('Y-m-d H:i:s') : '-' }}</td>
+									<td class="fc-col-actions">
+										<a href="{{ path('admin_app_design', { id: item.id }) }}">{{ "app.center.actionEdit"|trans }}</a>
+										<button class="fc-link fc-copy" data-id="{{ item.id }}">{{ "app.center.actionCopy"|trans }}</button>
+										{% if item.status == 'published' %}
+											<button class="fc-link fc-archive" data-id="{{ item.id }}">{{ "app.center.actionDisable"|trans }}</button>
+										{% else %}
+											<button class="fc-link fc-enable" data-id="{{ item.id }}">{{ "app.center.actionEnable"|trans }}</button>
+											<button class="fc-link fc-danger fc-delete" data-id="{{ item.id }}">{{ "app.center.actionDelete"|trans }}</button>
+										{% endif %}
+									</td>
+								</tr>
+							{% endfor %}
+						</tbody>
+					</table>
+					<div class="fc-cards">
+						{% for item in group.apps %}{{ _self.appCard(item, memberCounts) }}{% endfor %}
+					</div>
+				</section>
+			{% endfor %}
+
+			{% if archived %}
+				<section class="fc-group fc-archived" data-cat="__archived__" data-status="archived">
+					<header class="fc-group-head">
+						<button class="fc-collapse" type="button"><i class="fa-solid fa-chevron-down"></i></button>
+						<span class="fc-group-name">{{ "app.status.archived"|trans }}</span>
+						<span class="fc-group-count">({{ archived|length }})</span>
+					</header>
+					<table class="fc-table">
+						<thead>
+							<tr>
+								<th class="fc-col-app">{{ "app.center.colApp"|trans }}</th>
+								<th class="fc-col-visible">{{ "app.center.colVisible"|trans }}</th>
+								<th class="fc-col-updated">{{ "app.center.colUpdated"|trans }}</th>
+								<th class="fc-col-actions">{{ "app.center.colActions"|trans }}</th>
+							</tr>
+						</thead>
+						<tbody>
+							{% for item in archived %}
+								<tr class="fc-row" data-name="{{ item.name|lower }}" data-code="{{ item.code|lower }}" data-status="archived">
+									<td class="fc-col-app">
+										<i class="fa-solid {{ item.icon|default('fa-cube') }} fc-app-icon"></i>
+										{{ item.name }}
+									</td>
+									<td class="fc-col-visible">{{ (memberCounts[item.id ~ ''] ?? 0) > 0 ? (memberCounts[item.id ~ ''] ?? 0) ~ ' ' ~ ("app.center.members"|trans) : ("app.center.allVisible"|trans) }}</td>
+									<td class="fc-col-updated">{{ item.updatedAt ? item.updatedAt|date('Y-m-d H:i:s') : '-' }}</td>
+									<td class="fc-col-actions">
+										<a href="{{ path('admin_app_design', { id: item.id }) }}">{{ "app.center.actionEdit"|trans }}</a>
+										<button class="fc-link fc-copy" data-id="{{ item.id }}">{{ "app.center.actionCopy"|trans }}</button>
+										<button class="fc-link fc-enable" data-id="{{ item.id }}">{{ "app.center.actionEnable"|trans }}</button>
+										<button class="fc-link fc-danger fc-delete" data-id="{{ item.id }}">{{ "app.center.actionDelete"|trans }}</button>
+									</td>
+								</tr>
+							{% endfor %}
+						</tbody>
+					</table>
+					<div class="fc-cards">
+						{% for item in archived %}{{ _self.appCard(item, memberCounts) }}{% endfor %}
+					</div>
+				</section>
+			{% endif %}
+
+			{% if groups is empty and archived is empty %}
+				<div class="app-empty">{{ "app.center.empty"|trans }}</div>
+			{% endif %}
+		</div>
+	</div>
+
+	<div class="app-modal-mask" id="app-modal" style="display:none;">
+		<div class="app-modal">
+			<h3>{{ "app.center.create"|trans }}</h3>
+			<label>
+				{{ "app.field.name"|trans }}
+				<input type="text" id="app-new-name" maxlength="64" autocomplete="off">
+			</label>
+			<label>
+				{{ "app.field.code"|trans }}
+				<input type="text" id="app-new-code" maxlength="64" placeholder="expense_claim" autocomplete="off">
+			</label>
+			<label>
+				{{ "app.field.category"|trans }}
+				<select id="app-new-category">
+					<option value="">{{ "app.center.uncategorized"|trans }}</option>
+					{% for category in categories %}
+						<option value="{{ category.name }}">{{ category.name }}</option>
+					{% endfor %}
+				</select>
+			</label>
+			<label>
+				{{ "app.field.description"|trans }}
+				<textarea id="app-new-desc" maxlength="500"></textarea>
+			</label>
+			<div class="app-modal-actions">
+				<button class="btn medium" id="app-new-cancel">{{ "app.js.cancel"|trans }}</button>
+				<button class="btn primary medium" id="app-new-submit">{{ "app.js.confirm"|trans }}</button>
+			</div>
+		</div>
+	</div>
+
+	<div class="ef-drawer-container" id="app-category-drawer" style="display:none; z-index: 1002;">
+		<div class="ef-drawer-mask" maskid="app-category-drawer"></div>
+		<div class="ef-drawer" style="right: 0px; width: 420px;">
+			<div class="ef-drawer-header">
+				<div class="ef-drawer-title">{{ "app.center.categoryManage"|trans }}</div>
+				<div tabindex="-1" role="button" aria-label="Close" class="ef-drawer-close-btn">
+					<span class="ef-icon-hover">
+						<svg viewbox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" class="ef-icon ef-icon-close" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter">
+							<path d="M9.857 9.858 24 24m0 0 14.142 14.142M24 24 38.142 9.858M24 24 9.857 38.142"></path>
+						</svg>
+					</span>
+				</div>
+			</div>
+			<div class="ef-drawer-body">
+				<div class="ef-drawer-content">
+					<div class="ef-cat-add">
+						<input type="text" id="app-category-new" maxlength="64" placeholder="{{ "app.category.newPlaceholder"|trans }}" autocomplete="off">
+						{{ el.button(type='primary', size='small', label="app.category.add"|trans, extraClass='js-cat-add') }}
+					</div>
+					<p class="ef-cat-hint">{{ "app.category.hint"|trans }}</p>
+					<div id="app-category-list" class="ef-cat-list"></div>
+				</div>
+			</div>
+			<div class="ef-drawer-footer">
+				{{ el.button(type='primary', size='medium', label="app.js.confirm"|trans, extraClass='js-cat-done') }}
+			</div>
+		</div>
+	</div>
+{% endblock %}

@@ -13,7 +13,7 @@ window.EFDate = window.EFDate || {};
 window.EFDate.getLocaleConfig = function(format = 'YYYY-MM-DD') {
   const lang = document.documentElement.lang || 'zh_CN';
   const isZh = lang === 'zh_CN';
-  
+
   const base = isZh ? {
     applyLabel: '确定',
     cancelLabel: '清除',
@@ -33,7 +33,7 @@ window.EFDate.getLocaleConfig = function(format = 'YYYY-MM-DD') {
     monthNames: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
     firstDay: 1
   };
-  
+
   return Object.assign({}, base, { format: format });
 };
 
@@ -53,94 +53,73 @@ window.EFDate.getDefaultOptions = function(format = 'YYYY-MM-DD') {
 };
 
 /**
- * 自动初始化类名为 .date-picker, .datetime-picker, .time-picker 的输入框
+ * 日期/时间选择器初始化。
+ * 覆盖类名：.date-picker .datetime-picker .time-picker .daterange-picker .datetimerange-picker。
+ * 输出格式取自输入框或最近的 .ef-form-widget 的 data-format，缺省回退到标准格式。
+ * Init date/time pickers; format read from data-format (input or its .ef-form-widget).
  */
-$(document).ready(function() {
-    if (typeof $.fn.daterangepicker === 'undefined') {
-        return;
-    }
+(function ($) {
+  if (!$) { return; }
 
-    // 1. Date Picker
-    $('.date-picker').each(function() {
-        if (!$(this).data('daterangepicker')) {
-            $(this).daterangepicker({
-                ...window.EFDate.getDefaultOptions('YYYY-MM-DD'),
-                singleDatePicker: true,
-                showDropdowns: true,
-                autoUpdateInput: false
-            }).on('show.daterangepicker', function(ev, picker) {
-                const val = $(this).val().trim();
-                if (val) {
-                    const m = moment(val, 'YYYY-MM-DD', true);
-                    if (m.isValid()) {
-                        picker.setStartDate(m);
-                        picker.setEndDate(m);
-                        picker.updateView();
-                    }
-                }
-            }).on('apply.daterangepicker', function(ev, picker) {
-                $(this).val(picker.startDate.format('YYYY-MM-DD'));
-            }).on('cancel.daterangepicker', function(ev, picker) {
-                $(this).val('');
-            });
-        }
-    });
+  function fieldFormat($input, def) {
+    return $input.attr('data-format') || $input.closest('.ef-form-widget').attr('data-format') || def;
+  }
 
-    // 2. DateTime Picker
-    $('.datetime-picker').each(function() {
-        if (!$(this).data('daterangepicker')) {
-            $(this).daterangepicker({
-                ...window.EFDate.getDefaultOptions('YYYY-MM-DD HH:mm'),
-                singleDatePicker: true,
-                showDropdowns: true,
-                timePicker: true,
-                timePicker24Hour: true,
-                autoUpdateInput: false
-            }).on('show.daterangepicker', function(ev, picker) {
-                const val = $(this).val().trim();
-                if (val) {
-                    const m = moment(val, 'YYYY-MM-DD HH:mm', true);
-                    if (m.isValid()) {
-                        picker.setStartDate(m);
-                        picker.setEndDate(m);
-                        picker.updateView();
-                    }
-                }
-            }).on('apply.daterangepicker', function(ev, picker) {
-                $(this).val(picker.startDate.format('YYYY-MM-DD HH:mm'));
-            }).on('cancel.daterangepicker', function(ev, picker) {
-                $(this).val('');
-            });
-        }
+  function initSingle($input, cls, def, opts) {
+    $input.filter(cls).each(function () {
+      if ($(this).data('daterangepicker')) { return; }
+      var fmt = fieldFormat($(this), def);
+      $(this).daterangepicker(Object.assign({}, window.EFDate.getDefaultOptions(fmt), opts, { autoUpdateInput: false }))
+        .on('show.daterangepicker', function (ev, picker) {
+          if (opts && opts.timePicker && !opts.showDropdowns) { picker.container.addClass('time-picker-only'); }
+          var val = ($(this).val() || '').trim();
+          if (val) {
+            var m = moment(val, fmt, true);
+            if (m.isValid()) { picker.setStartDate(m); picker.setEndDate(m); picker.updateView(); }
+          }
+        })
+        .on('hide.daterangepicker', function (ev, picker) {
+          picker.container.removeClass('time-picker-only');
+        })
+        .on('apply.daterangepicker', function (ev, picker) {
+          $(this).val(picker.startDate.format(fmt));
+        })
+        .on('cancel.daterangepicker', function () { $(this).val(''); });
     });
+  }
 
-    // 3. Time Picker (Hack using daterangepicker)
-    $('.time-picker').each(function() {
-        if (!$(this).data('daterangepicker')) {
-            $(this).daterangepicker({
-                ...window.EFDate.getDefaultOptions('HH:mm'),
-                singleDatePicker: true,
-                timePicker: true,
-                timePicker24Hour: true,
-                autoUpdateInput: false
-            }).on('show.daterangepicker', function (ev, picker) {
-                picker.container.addClass('time-picker-only');
-                const val = $(this).val().trim();
-                if (val) {
-                    const m = moment(val, 'HH:mm', true);
-                    if (m.isValid()) {
-                        picker.setStartDate(m);
-                        picker.setEndDate(m);
-                        picker.updateView();
-                    }
-                }
-            }).on('hide.daterangepicker', function (ev, picker) {
-                picker.container.removeClass('time-picker-only');
-            }).on('apply.daterangepicker', function(ev, picker) {
-                $(this).val(picker.startDate.format('HH:mm'));
-            }).on('cancel.daterangepicker', function(ev, picker) {
-                $(this).val('');
-            });
-        }
+  function initRange($input, cls, def, opts) {
+    $input.filter(cls).each(function () {
+      if ($(this).data('daterangepicker')) { return; }
+      var fmt = fieldFormat($(this), def);
+      $(this).daterangepicker(Object.assign({}, window.EFDate.getDefaultOptions(fmt), opts, { autoUpdateInput: false }))
+        .on('show.daterangepicker', function (ev, picker) {
+          var val = ($(this).val() || '').trim();
+          if (val && val.indexOf(' - ') !== -1) {
+            var parts = val.split(' - ');
+            var s = moment(parts[0], fmt, true), e = moment(parts[1], fmt, true);
+            if (s.isValid() && e.isValid()) { picker.setStartDate(s); picker.setEndDate(e); picker.updateView(); }
+          }
+        })
+        .on('apply.daterangepicker', function (ev, picker) {
+          $(this).val(picker.startDate.format(fmt) + ' - ' + picker.endDate.format(fmt));
+        })
+        .on('cancel.daterangepicker', function () { $(this).val(''); });
     });
-});
+  }
+
+  function initDatePickers() {
+    if (typeof $.fn.daterangepicker === 'undefined') { return; }
+    initSingle($('.date-picker'), '.date-picker', 'YYYY-MM-DD', { singleDatePicker: true, showDropdowns: true });
+    initSingle($('.datetime-picker'), '.datetime-picker', 'YYYY-MM-DD HH:mm', { singleDatePicker: true, showDropdowns: true, timePicker: true, timePicker24Hour: true });
+    initSingle($('.time-picker'), '.time-picker', 'HH:mm', { singleDatePicker: true, timePicker: true, timePicker24Hour: true });
+    initRange($('.daterange-picker'), '.daterange-picker', 'YYYY-MM-DD', { showDropdowns: true });
+    initRange($('.datetimerange-picker'), '.datetimerange-picker', 'YYYY-MM-DD HH:mm', { timePicker: true, timePicker24Hour: true });
+  }
+
+  window.EFInitDatePickers = initDatePickers;
+
+  $(document).ready(function () {
+    initDatePickers();
+  });
+})(window.jQuery);

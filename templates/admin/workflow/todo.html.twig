@@ -1,0 +1,30 @@
+{% extends "admin/layout.html.twig" %}
+
+{% block stylesheets %}
+	{{ parent() }}
+	<link rel="stylesheet" type="text/css" href="{{ asset('workflow/workflow.css', 'admin') }}">
+{% endblock %}
+
+{% block javascripts %}
+	{{ parent() }}
+	<script src="{{ asset('workflow/todo.js', 'admin') }}"></script>
+{% endblock %}
+
+{% block app_content_container %}
+	<div class="workflow-page">
+		<h1>{{ "app.workflow.todo.title"|trans }}</h1>
+		<table class="workflow-table">
+			<thead>
+				<tr>
+					<th>{{ "app.workflow.col.workflow"|trans }}</th>
+					<th>{{ "app.workflow.col.node"|trans }}</th>
+					<th>{{ "app.workflow.col.created"|trans }}</th>
+					<th>{{ "app.workflow.col.action"|trans }}</th>
+				</tr>
+			</thead>
+			<tbody id="workflow-todo-body">
+				<tr><td colspan="4" class="muted">{{ "app.workflow.todo.loading"|trans }}</td></tr>
+			</tbody>
+		</table>
+	</div>
+{% endblock %}

@@ -40,6 +40,8 @@ chmod +x frankenphp
 brew install frankenphp
 ```
 
+> **安全基线**：请使用 FrankenPHP **≥ 1.13.2**（内置 PHP **≥ 8.5.12**）。PHP 8.2.35 / 8.3.36 / 8.4.27 / 8.5.12 修复了 CVE-2026-109618 与 CVE-2026-109619 两个 PHP 自身的未认证远程代码执行漏洞。用 `php bin/console ef:php-security-check` 检查 Web 二进制、CLI 以及（若存在）php-fpm 三处运行时；评估与处置记录见 [`documents/security/2026-10-21-php-rce.md`](documents/security/2026-10-21-php-rce.md)。
+
 ### 初始化
 
 ```bash

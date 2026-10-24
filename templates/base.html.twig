@@ -23,7 +23,6 @@
     <meta name="view-editor-undo-steps" content="{{ app.request.server.get('VIEW_EDITOR_UNDO_STEPS', 50) }}">
     <meta name="view-editor-version" content="1.0">
     <meta name="mercure-hub-url" content="{{ mercure_public_url() }}">
-    <meta name="mercure-heartbeat-mode" content="{{ app.environment == 'dev' ? 'sse' : 'ajax' }}">
 		<title>
 			{% block title %}Welcome!{% endblock %}
 		</title>
@@ -38,10 +37,11 @@
                         <link rel="stylesheet" type="text/css" href="{{ asset('button.css', 'ui') }}">
 			<link rel="stylesheet" type="text/css" href="{{ asset('text-lighting.css', 'ui') }}">
 			<link rel="stylesheet" type="text/css" href="{{ asset('input-number.css', 'ui') }}">
-			<link rel="stylesheet" type="text/css" href="{{ asset('input.css', 'ui') }}">
+			<link rel="stylesheet" type="text/css" href="{{ asset('input.css', 'ui') }}?v=2">
 			<link rel="stylesheet" type="text/css" href="{{ asset('select.css', 'ui') }}">
-			<link rel="stylesheet" type="text/css" href="{{ asset('department.css', 'ui') }}">
-			<link rel="stylesheet" type="text/css" href="{{ asset('user.css', 'ui') }}">
+			<link rel="stylesheet" type="text/css" href="{{ asset('department.css', 'ui') }}?v=5">
+			<link rel="stylesheet" type="text/css" href="{{ asset('user.css', 'ui') }}?v=8">
+			<link rel="stylesheet" type="text/css" href="{{ asset('scope-selector.css', 'ui') }}?v=1">
 			<link rel="stylesheet" type="text/css" href="{{ asset('switch.css', 'ui') }}">
 			<link rel="stylesheet" type="text/css" href="{{ asset('radio.css', 'ui') }}">
 			<link rel="stylesheet" type="text/css" href="{{ asset('checkbox.css', 'ui') }}">
@@ -57,7 +57,7 @@
       <link rel="stylesheet" type="text/css" href="{{ asset('tabs.css', 'ui') }}">
 			<link rel="stylesheet" type="text/css" href="{{ asset('tree.css', 'ui') }}">
 			<link rel="stylesheet" type="text/css" href="{{ asset('table.css', 'ui') }}">
-			<link rel="stylesheet" type="text/css" href="{{ asset('drawer.css', 'ui') }}">
+			<link rel="stylesheet" type="text/css" href="{{ asset('drawer.css', 'ui') }}?v=1">
 			<link rel="stylesheet" type="text/css" href="{{ asset('label.css', 'ui') }}">
 			<link rel="stylesheet" type="text/css" href="{{ asset('alert.css', 'ui') }}">
       <link rel="stylesheet" type="text/css" href="{{ asset('datagrid.css', 'ui') }}">
@@ -68,8 +68,10 @@
   // 国际化：注入当前语言与前端文案字典（head 顶部，早于所有内联脚本）/ i18n: inject current locale & frontend dictionary (top of head, before all inline scripts)
   window.__LOCALE__ = '{{ app.request.locale }}';
   window.__I18N__ = {{ i18n_js()|json_encode|raw }};
+  // 当前登录用户：供「默认当前用户」等运行期回填使用 / current user, used by runtime prefill
+  window.__CURRENT_USER__ = {{ app.user ? {id: (app.user.id ~ ''), name: (app.user.name|default(''))}|json_encode|raw : 'null' }};
 			</script>
-			<script src="{{ asset('i18n/translator.js', 'admin') }}"></script>
+			<script src="{{ asset('i18n/translator.js', 'admin') }}?v=2"></script>
 			<script src="{{ asset('lib/jQuery/jquery-3.6.1.min.js', 'static') }}"></script>
 			<script src="{{ asset('lib/jquery-ui/jquery-ui.min.js', 'static') }}"></script>
 			<script src="{{ asset('lib/jquery-validation/jquery.validate.min.js', 'static') }}"></script>
@@ -78,11 +80,11 @@
       <script src="{{ asset('lib/localForage/localforage.min.js', 'static') }}"></script>
 			<script src="{{ asset('lib/ef/base/ajax.js') }}"></script>
 			<script src="{{ asset('lib/ef/base/route.js', 'static') }}"></script>
-			<script src="{{ asset('lib/ef/base/jqueryplus.js') }}"></script>
+			<script src="{{ asset('lib/ef/base/jqueryplus.js') }}?v=3"></script>
 			<script src="{{ asset('lib/ef/base/common.js') }}"></script>
 			<script src="{{ asset('lib/ef/base/str.js') }}"></script>
 			<script src="{{ asset('lib/ef/base/cache.js', 'static') }}"></script>
-			<script src="{{ asset('lib/ef/base/ef-mercure.js') }}"></script>
+			<script src="{{ asset('lib/ef/base/ef-mercure.js') }}?v=7"></script>
 			<script src="{{ asset('lib/pinyin/browser.js') }}"></script>
 			<script src="{{ asset('lib/leader-line/leader-line.min.js') }}"></script>
 			<script src="{{ asset('lib/sortablejs/Sortable.min.js') }}"></script>
@@ -97,8 +99,21 @@
 			<script src="{{ asset('filter-select.js', 'ui') }}"></script>
 			<script src="{{ asset('checkbox.js', 'ui') }}"></script>
 			<script src="{{ asset('radio.js', 'ui') }}"></script>
-			<script src="{{ asset('department.js', 'ui') }}"></script>
-			<script src="{{ asset('user.js', 'ui') }}"></script>
+			<script src="{{ asset('department.js', 'ui') }}?v=16"></script>
+			<script src="{{ asset('user.js', 'ui') }}?v=12"></script>
+			<script src="{{ asset('scope-selector.js', 'ui') }}?v=3"></script>
+			<link rel="stylesheet" type="text/css" href="{{ asset('condition_editor.css', 'ui') }}?v=16">
+			<script src="{{ asset('condition_editor.js', 'ui') }}?v=23"></script>
+			<script src="{{ asset('required_bg.js', 'ui') }}?v=1"></script>
+			<script src="{{ asset('default_value.js', 'ui') }}?v=5"></script>
+			<script src="{{ asset('condition.js', 'ui') }}?v=7"></script>
+			<script src="{{ asset('entity_link_drawer.js', 'ui') }}?v=3"></script>
+			<script src="{{ asset('option-tree.js', 'ui') }}"></script>
+			<script src="{{ asset('signature.js', 'ui') }}"></script>
+			<script src="{{ asset('tree-select.js', 'ui') }}"></script>
+			<script src="{{ asset('transfer.js', 'ui') }}"></script>
+			<script src="{{ asset('ai-fill.js', 'ui') }}"></script>
+			<script src="{{ asset('region-address.js', 'ui') }}?v=2"></script>
 			<script src="{{ asset('tree.js', 'ui') }}"></script>
       <script src="{{ asset('tabs.js', 'ui') }}"></script>
       <script src="{{ asset('components.js', 'uilib') }}"></script>
@@ -108,8 +123,8 @@
 			<script src="{{ asset('tip.js', 'ui') }}"></script>
       <script src="{{ asset('lib/daterangepicker/moment.min.js', 'static') }}"></script>
       <script src="{{ asset('lib/daterangepicker/daterangepicker.js', 'static') }}"></script>
-      <script src="{{ asset('date.js', 'ui') }}"></script>
-			<script src="{{ asset('sunui/admin/platform/undo_redo_manager.js') }}"></script>
+      <script src="{{ asset('date.js', 'ui') }}?v=2"></script>
+			<script src="{{ asset('sunui/admin/platform/undo_redo_manager.js') }}?v=2"></script>
 			<script>
 				$(document).ready(function() {
 					// 初始化 Mercure 实时通信 (仅限已登录用户)
@@ -141,7 +156,7 @@
             padding: 0 0 0 36px !important;
         }
     </style>
-    <link rel="stylesheet" type="text/css" href="{{ asset('ai_chat.css', 'admin') }}">
+    <link rel="stylesheet" type="text/css" href="{{ asset('ai_chat.css', 'admin') }}?v=2">
 		{% endblock %}
 	</head>
 	<body>

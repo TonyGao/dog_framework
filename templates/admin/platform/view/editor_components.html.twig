@@ -11,11 +11,12 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
     position: absolute;
     top: 0;
     right: 0;
-    width: 8px;
+    width: 10px;
     height: 100%;
     cursor: ew-resize;
-    z-index: 1002;
+    z-index: 1011;
     background: transparent;
+    pointer-events: auto;
     transition: background 0.15s;
   }
   .side-menu-resizer:hover,
@@ -24,17 +25,76 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
     content: '';
     position: absolute;
     top: 50%;
-    right: 3px;
+    right: 4px;
     width: 2px;
-    height: 44px;
+    height: 48px;
     transform: translateY(-50%);
-    background: rgba(100, 116, 139, 0.45);
+    background: rgba(100, 116, 139, 0.5);
     border-radius: 2px;
   }
+  /* 折叠按钮内移，避免与拖拽手柄重叠 / move the collapse tab in so it does not overlap the resizer */
+  .app-side-menu.editor-palette .side-scroll-btn { right: 12px; }
   .app-side-menu.resizing .admin-aside-outer,
   .app-side-menu.resizing .side-menu-two { transition: none !important; }
+
+  /* 设计器统一组件目录 / unified designer catalog */
+  .designer-palette .dp-group { margin-bottom: 16px; }
+  .designer-palette .dp-group-title {
+    font-size: 12px; font-weight: 600; color: #64748b;
+    margin: 0 0 8px; padding-bottom: 4px; border-bottom: 1px solid #eef2f7;
+  }
+  .designer-palette .dp-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+  }
+  .designer-palette .palette-item {
+    position: relative;
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 6px;
+    background: #fff; cursor: grab; user-select: none;
+    font-size: 12.5px; color: #334155; transition: border-color .15s, box-shadow .15s;
+  }
+  .designer-palette .palette-item:hover {
+    border-color: #3370ff; box-shadow: 0 2px 6px rgba(51,112,255,.12);
+  }
+  .designer-palette .palette-item:active { cursor: grabbing; }
+  .designer-palette .palette-item[data-kind="component"] { border-left: 3px solid #94a3b8; }
+  .designer-palette .dp-icon { color: #3370ff; width: 16px; text-align: center; flex: 0 0 16px; }
+  .designer-palette .dp-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* 组件库快速搜索 / component palette quick search */
+  .designer-palette-panel { position: relative; }
+  /* 搜索图标与首个分组标题“布局与结构”同一行右侧对齐 / align the icon with the first group title row */
+  .designer-palette-search-toggle {
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 24px;
+    width: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #64748b;
+    cursor: pointer;
+    border-radius: 4px;
+    z-index: 4;
+  }
+  .designer-palette-search-toggle:hover { color: #3370ff; background: #eef4ff; }
+  /* 搜索框绝对定位覆盖在面板顶部，不影响面板流式布局 / absolute overlay, no layout impact */
+  .designer-palette-search {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    z-index: 3;
+  }
+  .designer-palette.has-search { padding-top: 44px; }
+  .designer-palette-search .ef-input-wrapper { display: flex; width: 100%; box-sizing: border-box; color: #1f2329; }
+  .designer-palette-search .ef-input::placeholder { color: #94a3b8; }
+  .designer-palette-search .ef-input-suffix { color: #94a3b8; }
+  .designer-palette-search .designer-palette-search-close { cursor: pointer; }
+  .designer-palette-search .designer-palette-search-close:hover { color: #ef4444; }
+  .designer-palette .dp-empty { color: #94a3b8; font-size: 12.5px; padding: 8px 2px; }
 </style>
-<section class="app-side-menu">
+<section class="app-side-menu editor-palette">
   <div class="app-side-menu-scroll-btn" style="display: {{ scrollBtnDisplay }}">
     <i class="fa-solid fa-angle-right"></i>
   </div>
@@ -63,15 +123,32 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
           </div>
           <div class="tabs-panels" style="height: 100%;">
             <div class="panel panel-htop" liid="{{ tabId1 }}" style="padding: 16px;">
-              <div class="panel-body panel-body-noheader panel-body-noborder">
-                <div class="component-grid">
-                  {% for component in components %}
-                    <div class="component-item" draggable="true" componentType="{{ component.componentType }}">
-                      <div class="component-icon">
-                        <i class="{{ component.icon }}"></i>
+              <div class="panel-body panel-body-noheader panel-body-noborder designer-palette-panel">
+                <div class="designer-palette-search-toggle" role="button" tabindex="-1" title="{{ 'editorComponents.searchPlaceholder'|trans }}" aria-label="{{ 'editorComponents.searchPlaceholder'|trans }}">
+                  <i class="fa-solid fa-magnifying-glass"></i>
+                </div>
+                <div class="designer-palette-search" style="display: none;">
+                  <span class="ef-input-wrapper">
+                    <input type="text" class="ef-input ef-input-size-mini text" id="palette-search-input" placeholder="{{ 'editorComponents.searchPlaceholder'|trans }}" autocomplete="off">
+                    <span class="ef-input-suffix"><i class="fa-solid fa-magnifying-glass"></i></span>
+                    <span class="ef-input-suffix designer-palette-search-close" role="button" tabindex="-1" title="{{ 'editorComponents.searchCollapse'|trans }}" aria-label="{{ 'editorComponents.searchCollapse'|trans }}"><i class="fa-solid fa-xmark"></i></span>
+                  </span>
+                </div>
+                <div class="designer-palette">
+                  {% for group in palette|default([]) %}
+                  <div class="dp-group">
+                    <div class="dp-group-title">{{ ('formControl.group.' ~ group.key)|trans }}</div>
+                    <div class="dp-grid">
+                      {% for item in group['items'] %}
+                      <div class="palette-item" draggable="true" data-kind="{{ item.kind }}" data-id="{{ item.id }}"
+                        {%- if item.kind == 'component' %} componentType="{{ item.id }}"{% else %} data-field-type="{{ item.id }}"{% endif %}
+                        data-label="{{ item.label|trans }}" title="{{ item.label|trans }}">
+                        <span class="dp-icon"><i class="{{ item.icon }}"></i></span>
+                        <span class="dp-name">{{ item.label|trans }}</span>
                       </div>
-                      <div class="component-name">{{ component.name }}</div>
+                      {% endfor %}
                     </div>
+                  </div>
                   {% endfor %}
                 </div>
               </div>
@@ -117,11 +194,11 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
 (function () {
   var resizer = document.getElementById('side-menu-resizer');
   if (!resizer) return;
-  var aside = document.querySelector('.admin-aside-outer');
-  var sideTwo = document.querySelector('.side-menu-two');
-  var sideMenu = document.querySelector('.app-side-menu');
+  var aside = document.querySelector('.app-side-menu.editor-palette .admin-aside-outer');
+  var sideTwo = document.querySelector('.app-side-menu.editor-palette .side-menu-two');
+  var sideMenu = document.querySelector('.app-side-menu.editor-palette');
   var KEY = 'view_editor_sidebar_width';
-  var MIN = 180, MAX = 640;
+  var MIN = 160, MAX = 640;
 
   function clamp(w) { return Math.max(MIN, Math.min(MAX, Math.round(w))); }
 
@@ -137,7 +214,8 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
   }
 
   // 恢复缓存的宽度（不触发过渡动画，避免刷新时的缩放闪烁）
-  if (!isCollapsed()) {
+  function restoreWidth() {
+    if (isCollapsed()) return;
     var saved = parseInt(localStorage.getItem(KEY), 10);
     if (saved && saved >= MIN && saved <= MAX) {
       if (sideMenu) sideMenu.classList.add('resizing');
@@ -145,33 +223,152 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
       requestAnimationFrame(function () { if (sideMenu) sideMenu.classList.remove('resizing'); });
     }
   }
+  restoreWidth();
+  // 供 layout.js 在展开侧栏后回调，确保宽度恢复不被折叠态抢先跳过
+  // let layout.js re-apply the saved width after expanding the sidebar
+  window.efRestoreEditorSideWidth = restoreWidth;
 
+  // 拖拽调整宽度（pointer capture 防中断）/ resize with pointer capture
   var dragging = false, startX = 0, startW = 0;
-  resizer.addEventListener('mousedown', function (e) {
+  resizer.addEventListener('pointerdown', function (e) {
     if (isCollapsed()) return;
     dragging = true;
     startX = e.clientX;
     startW = aside ? aside.offsetWidth : 240;
     if (sideMenu) sideMenu.classList.add('resizing');
     resizer.classList.add('dragging');
+    try { resizer.setPointerCapture(e.pointerId); } catch (err) {}
     document.body.style.cursor = 'ew-resize';
     document.body.style.userSelect = 'none';
     e.preventDefault();
   });
 
-  document.addEventListener('mousemove', function (e) {
+  resizer.addEventListener('pointermove', function (e) {
     if (!dragging) return;
     applyWidth(startW + (e.clientX - startX));
   });
 
-  document.addEventListener('mouseup', function () {
+  function endDrag() {
     if (!dragging) return;
     dragging = false;
     if (sideMenu) sideMenu.classList.remove('resizing');
     resizer.classList.remove('dragging');
     document.body.style.cursor = '';
     document.body.style.userSelect = '';
-    localStorage.setItem(KEY, String(aside ? aside.offsetWidth : 240));
+    try { localStorage.setItem(KEY, String(aside ? aside.offsetWidth : 240)); } catch (err) {}
+  }
+  resizer.addEventListener('pointerup', endDrag);
+  resizer.addEventListener('pointercancel', endDrag);
+})();
+</script>
+
+<script>
+/* 组件库快速搜索：按名称/类型过滤组件，并隐藏空分组 / palette quick search */
+(function () {
+  var input = document.getElementById('palette-search-input');
+  if (!input) { return; }
+  var palette = document.querySelector('.designer-palette');
+  if (!palette) { return; }
+
+  function itemText(it) {
+    return [
+      it.getAttribute('data-label') || '',
+      it.getAttribute('data-id') || '',
+      it.getAttribute('data-field-type') || '',
+      it.getAttribute('componenttype') || ''
+    ].join(' ').toLowerCase();
+  }
+
+  function apply() {
+    var q = (input.value || '').trim().toLowerCase();
+    var totalVisible = 0;
+    var groups = palette.querySelectorAll('.dp-group');
+    Array.prototype.forEach.call(groups, function (g) {
+      var visible = 0;
+      var items = g.querySelectorAll('.palette-item');
+      Array.prototype.forEach.call(items, function (it) {
+        var match = !q || itemText(it).indexOf(q) !== -1;
+        it.style.display = match ? '' : 'none';
+        if (match) { visible++; }
+      });
+      g.style.display = visible ? '' : 'none';
+      totalVisible += visible;
+    });
+
+    var empty = palette.querySelector('.dp-empty');
+    if (q && totalVisible === 0) {
+      if (!empty) {
+        empty = document.createElement('div');
+        empty.className = 'dp-empty';
+        palette.appendChild(empty);
+      }
+      empty.textContent = (typeof window.t === 'function') ? window.t('editorComponents.searchEmpty') : 'No matching components';
+      empty.style.display = '';
+    } else if (empty) {
+      empty.style.display = 'none';
+    }
+  }
+
+  input.addEventListener('input', apply);
+  input.addEventListener('keyup', apply);
+  input.addEventListener('search', apply);
+  input.addEventListener('change', apply);
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { closeSearch(true); }
   });
+  // 点击输入框容器空白处聚焦输入 / clicking the wrapper focuses the input
+  var wrapper = input.closest('.ef-input-wrapper');
+  if (wrapper) {
+    wrapper.addEventListener('click', function (e) {
+      if (e.target === wrapper) { input.focus(); }
+    });
+  }
+
+  // 默认隐藏搜索框，仅显示搜索图标；点击图标显示并聚焦 / hidden by default, toggled by the icon
+  var searchBox = document.querySelector('.designer-palette-search');
+  var toggle = document.querySelector('.designer-palette-search-toggle');
+  function isOpen() { return !!searchBox && searchBox.style.display !== 'none'; }
+  function openSearch() {
+    if (!searchBox) { return; }
+    searchBox.style.display = '';
+    if (toggle) { toggle.style.display = 'none'; }
+    palette.classList.add('has-search');
+    setTimeout(function () {
+      try { input.focus({ preventScroll: true }); } catch (e) { try { input.focus(); } catch (e2) { /* ignore */ } }
+    }, 0);
+  }
+  function closeSearch(clear) {
+    if (searchBox) { searchBox.style.display = 'none'; }
+    if (toggle) { toggle.style.display = ''; }
+    palette.classList.remove('has-search');
+    if (clear) { input.value = ''; apply(); }
+  }
+  var suppressClose = false;
+  if (toggle) {
+    toggle.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      suppressClose = true;
+      openSearch();
+      setTimeout(function () { suppressClose = false; }, 250);
+    });
+  }
+  // 收起按钮 / collapse button
+  var closeBtn = searchBox ? searchBox.querySelector('.designer-palette-search-close') : null;
+  if (closeBtn) {
+    closeBtn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      closeSearch(true);
+    });
+  }
+  // 点击搜索框以外区域收起 / clicking outside the search box collapses it
+  document.addEventListener('click', function (e) {
+    if (!isOpen() || suppressClose) { return; }
+    if (e.target && e.target.closest && (e.target.closest('.designer-palette-search') || e.target.closest('.designer-palette-search-toggle'))) { return; }
+    closeSearch(true);
+  });
+  window.efOpenPaletteSearch = openSearch;
+  window.efClosePaletteSearch = closeSearch;
 })();
 </script>

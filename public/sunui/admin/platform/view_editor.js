@@ -39,55 +39,10 @@ $(document).ready(function () {
       // 标记当前单元格为活动状态
       $currentCell.attr('data-cell-active', 'true');
       
-      // 如果是合并单元格，还需要标记被合并隐藏的单元格
-      const colspan = parseInt($currentCell.attr('colspan')) || 1;
-      const rowspan = parseInt($currentCell.attr('rowspan')) || 1;
-      
-      if (colspan > 1 || rowspan > 1) {
-        const $currentRow = $currentCell.parent();
-        const currentRowIndex = $currentRow.index();
-        
-        // 计算当前单元格的逻辑列起始位置
-        let currentLogicalCol = 0;
-        $currentRow.find('td, th').each(function() {
-          if (this === $currentCell[0]) {
-            return false; // 找到当前单元格，停止计算
-          }
-          const cellColspan = parseInt($(this).attr('colspan')) || 1;
-          currentLogicalCol += cellColspan;
-        });
-        
-        // 遍历合并单元格覆盖的所有行
-        for (let r = 0; r < rowspan; r++) {
-          const $targetRow = $table.find('tr').eq(currentRowIndex + r);
-          if ($targetRow.length) {
-            let logicalColIndex = 0;
-            $targetRow.find('td, th').each(function() {
-              const $cell = $(this);
-              const cellColspan = parseInt($cell.attr('colspan')) || 1;
-              const cellRowspan = parseInt($cell.attr('rowspan')) || 1;
-              
-              // 检查当前单元格的逻辑列范围是否与合并单元格重叠
-              const cellStartCol = logicalColIndex;
-              const cellEndCol = logicalColIndex + cellColspan - 1;
-              const mergedStartCol = currentLogicalCol;
-              const mergedEndCol = currentLogicalCol + colspan - 1;
-              
-              // 如果单元格在合并区域内
-              if (cellStartCol <= mergedEndCol && cellEndCol >= mergedStartCol) {
-                // 如果是隐藏的合并单元格或者在合并区域内的单元格，标记为活动状态
-                if ($cell.attr('data-merged') || $cell.css('display') === 'none' || 
-                    (cellStartCol >= mergedStartCol && cellEndCol <= mergedEndCol && r > 0)) {
-                  $cell.attr('data-cell-active', 'true');
-                }
-              }
-              
-              logicalColIndex += cellColspan;
-            });
-          }
-        }
-      }
-      
+      // 只把被点击的可见单元格加入选中集；隐藏的合并占位单元格不是独立逻辑列，
+      // 其可视区域已由所在可见单元格的矩形覆盖，不得单独进入选中集。
+      // Only the clicked visible cell joins the selection; hidden merged placeholders are not
+      // independent logical columns and are covered by the visible cell's own rectangle.
       showSelectionBorder($currentCell);
     });
     
@@ -113,19 +68,22 @@ $(document).ready(function () {
     function getCellIndex(cell) {
       const $cell = $(cell);
       const $row = $cell.parent();
-      
-      // 计算逻辑列索引，考虑合并单元格
+
+      // 逻辑列索引 = 该行中该单元格之前“可见单元格”的数量（隐藏的合并占位单元格不占逻辑列）
+      // Logical column index = number of visible cells before it (hidden merged placeholders don't count).
       let logicalColIndex = 0;
-      $row.find('td, th').each(function(index) {
+      $row.find('td, th').each(function() {
         if (this === cell) {
           return false; // 找到目标单元格，停止循环
         }
-        
+
         const $currentCell = $(this);
-        const colspan = parseInt($currentCell.attr('colspan')) || 1;
-        logicalColIndex += colspan;
+        if ($currentCell.attr('data-merged') || $currentCell.css('display') === 'none') {
+          return; // 隐藏占位不占逻辑列
+        }
+        logicalColIndex += 1;
       });
-      
+
       return {
         row: $row.index(),
         col: logicalColIndex,
@@ -156,13 +114,17 @@ $(document).ready(function () {
             const $cell = $(this);
             const colspan = parseInt($cell.attr('colspan')) || 1;
             const rowspan = parseInt($cell.attr('rowspan')) || 1;
-            
-            // 检查当前单元格的逻辑列范围是否与选择范围重叠
+            const isHiddenCol = $cell.attr('data-merged') || $cell.css('display') === 'none';
+
+            // 隐藏的合并占位单元格不占逻辑列 / hidden merged placeholders don't occupy a logical column
+            if (isHiddenCol) { return; }
+
+            // 每个可见单元格 = 1 逻辑列 / each visible cell is one logical column
             const cellStartCol = logicalColIndex;
-            const cellEndCol = logicalColIndex + colspan - 1;
-            
-            // 只选择实际可见的单元格，跳过被合并隐藏的单元格
-            if (cellStartCol <= maxCol && cellEndCol >= minCol && !$cell.attr('data-merged')) {
+            const cellEndCol = logicalColIndex;
+
+            // 检查当前单元格的逻辑列是否在选择范围内
+            if (cellStartCol >= minCol && cellStartCol <= maxCol) {
               // 只清除没有手动设置边框的单元格
               if (!$cell.attr('data-custom-border')) {
                 $cell.css({
@@ -176,49 +138,35 @@ $(document).ready(function () {
               $cell.attr('data-cell-active', 'true');
               selectedCells.push($cell[0]);
               
-              // 如果是合并单元格，立即处理其覆盖的隐藏单元格
-              if (colspan > 1 || rowspan > 1) {
-                // 遍历合并单元格覆盖的所有行
-                for (let r = 0; r < rowspan; r++) {
-                  const targetRowIndex = rowIndex + r;
-                  if (targetRowIndex <= maxRow) {
-                    const $targetRow = $component.find('tr').eq(targetRowIndex);
-                    if ($targetRow.length) {
-                      let targetLogicalColIndex = 0;
-                      $targetRow.find('td, th').each(function() {
-                        const $targetCell = $(this);
-                        const targetColspan = parseInt($targetCell.attr('colspan')) || 1;
-                        
-                        // 检查目标单元格的逻辑列范围是否在合并单元格覆盖范围内
-                        const targetCellStartCol = targetLogicalColIndex;
-                        const targetCellEndCol = targetLogicalColIndex + targetColspan - 1;
-                        
-                        // 如果目标单元格在合并单元格覆盖的范围内
-                        if (targetCellStartCol >= cellStartCol && targetCellEndCol <= cellEndCol) {
-                          // 如果是隐藏的合并单元格或在合并区域内的其他行
-                          if ($targetCell.attr('data-merged') || $targetCell.css('display') === 'none' || r > 0) {
-                            if (!$targetCell.attr('data-custom-border')) {
-                              $targetCell.css({
-                                'border': '1px dashed #d5d8dc',
-                                'border-width': '1px',
-                                'border-style': 'dashed',
-                                'border-color': '#d5d8dc'
-                              });
-                            }
-                            $targetCell.attr('data-cell-active', 'true');
-                            selectedCells.push($targetCell[0]);
-                          }
-                        }
-                        
-                        targetLogicalColIndex += targetColspan;
-                      });
+              // rowspan：在覆盖的其它行、相同“可见列”处补选（隐藏占位不选）
+              // rowspan: also select the same visible column in covered rows (hidden placeholders excluded).
+              if (rowspan > 1) {
+                for (let r = 1; r < rowspan; r++) {
+                  const $targetRow = $component.find('tr').eq(rowIndex + r);
+                  if (!$targetRow.length) { continue; }
+                  let tCol = 0;
+                  $targetRow.find('td, th').each(function () {
+                    const $tc = $(this);
+                    if ($tc.attr('data-merged') || $tc.css('display') === 'none') { return; }
+                    if (tCol === logicalColIndex) {
+                      if (!$tc.attr('data-custom-border')) {
+                        $tc.css({
+                          'border': '1px dashed #d5d8dc',
+                          'border-width': '1px',
+                          'border-style': 'dashed',
+                          'border-color': '#d5d8dc'
+                        });
+                      }
+                      $tc.attr('data-cell-active', 'true');
+                      selectedCells.push($tc[0]);
                     }
-                  }
+                    tCol += 1;
+                  });
                 }
               }
             }
             
-            logicalColIndex += colspan;
+            logicalColIndex += 1;
           });
         }
       });
@@ -226,6 +174,7 @@ $(document).ready(function () {
       // 对整个选中区域显示选择边框
       if (selectedCells.length > 0) {
         showSelectionBorder(selectedCells);
+        $(document).trigger('cell-selection-changed');
       }
     }
     
@@ -325,56 +274,6 @@ $(document).ready(function () {
         
         const $currentCell = $(this);
         $currentCell.attr('data-cell-active', 'true');
-        
-        // 如果是合并单元格，还需要标记被合并隐藏的单元格
-        const colspan = parseInt($currentCell.attr('colspan')) || 1;
-        const rowspan = parseInt($currentCell.attr('rowspan')) || 1;
-        
-        if (colspan > 1 || rowspan > 1) {
-          const $currentRow = $currentCell.parent();
-          const currentRowIndex = $currentRow.index();
-          const $table = $currentCell.closest('table');
-          
-          // 计算当前单元格的逻辑列起始位置
-          let currentLogicalCol = 0;
-          $currentRow.find('td, th').each(function() {
-            if (this === $currentCell[0]) {
-              return false; // 找到当前单元格，停止计算
-            }
-            const cellColspan = parseInt($(this).attr('colspan')) || 1;
-            currentLogicalCol += cellColspan;
-          });
-          
-          // 遍历合并单元格覆盖的所有行
-          for (let r = 0; r < rowspan; r++) {
-            const $targetRow = $table.find('tr').eq(currentRowIndex + r);
-            if ($targetRow.length) {
-              let logicalColIndex = 0;
-              $targetRow.find('td, th').each(function() {
-                const $cell = $(this);
-                const cellColspan = parseInt($cell.attr('colspan')) || 1;
-                const cellRowspan = parseInt($cell.attr('rowspan')) || 1;
-                
-                // 检查当前单元格的逻辑列范围是否与合并单元格重叠
-                const cellStartCol = logicalColIndex;
-                const cellEndCol = logicalColIndex + cellColspan - 1;
-                const mergedStartCol = currentLogicalCol;
-                const mergedEndCol = currentLogicalCol + colspan - 1;
-                
-                // 如果单元格在合并区域内
-                if (cellStartCol <= mergedEndCol && cellEndCol >= mergedStartCol) {
-                  // 如果是隐藏的合并单元格或者在合并区域内的单元格，标记为活动状态
-                  if ($cell.attr('data-merged') || $cell.css('display') === 'none' || 
-                      (cellStartCol >= mergedStartCol && cellEndCol <= mergedEndCol && r > 0)) {
-                    $cell.attr('data-cell-active', 'true');
-                  }
-                }
-                
-                logicalColIndex += cellColspan;
-              });
-            }
-          }
-        }
         
         showSelectionBorder($currentCell);
       }
@@ -490,38 +389,6 @@ $(document).ready(function () {
 
     // 标记当前单元格为活动状态
     $currentCell.attr('data-cell-active', 'true');
-    
-    // 如果是合并单元格，还需要标记被合并隐藏的单元格
-    const colspan = parseInt($currentCell.attr('colspan')) || 1;
-    const rowspan = parseInt($currentCell.attr('rowspan')) || 1;
-    
-    if (colspan > 1 || rowspan > 1) {
-      const $currentRow = $currentCell.parent();
-      const currentRowIndex = $currentRow.index();
-      const currentColIndex = $currentCell.index();
-      
-      // 遍历合并单元格覆盖的所有逻辑位置
-      for (let r = 0; r < rowspan; r++) {
-        const $targetRow = $table.find('tr').eq(currentRowIndex + r);
-        if ($targetRow.length) {
-          let logicalColIndex = 0;
-          $targetRow.find('td, th').each(function() {
-            const $cell = $(this);
-            const cellColspan = parseInt($cell.attr('colspan')) || 1;
-            
-            // 检查当前单元格的逻辑列范围是否与合并单元格重叠
-            if (logicalColIndex >= currentColIndex && logicalColIndex < currentColIndex + colspan) {
-              // 如果是隐藏的合并单元格，标记为活动状态
-              if ($cell.attr('data-merged') || $cell.css('display') === 'none') {
-                $cell.attr('data-cell-active', 'true');
-              }
-            }
-            
-            logicalColIndex += cellColspan;
-          });
-        }
-      }
-    }
     
     showSelectionBorder($currentCell);
     $currentCell.focus();

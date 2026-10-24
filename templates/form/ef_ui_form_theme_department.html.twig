@@ -21,7 +21,7 @@
                         {% if department is not empty %}
                             <li class="ef-department-selection-li">
                                 <div class="ef-department-selection-li-content">
-                                    <a href="link" class="ef-link" id="{{ department.id }}">{{ department.path }}</a>
+                                    <a href="link" class="ef-link" id="{{ department.id }}" data-name="{{ department.name }}" data-path="{{ department_display_path(department) }}">{{ department_display_name(department) }}</a>
                                     <span class="ef-department-view-suffix close-chose-department" style="display: none;">
                                         <span class="ef-department-view-icon">
                                             <i class="fa-regular fa-circle-xmark"></i>

@@ -94,6 +94,7 @@
         dataType: "html",
         success: function(data) {
           $(".right-content").html(data);
+          placeDisplayPathRow();
         }
       })
     })
@@ -113,6 +114,7 @@
         dataType: "html",
         success: function(response) {
           $(".right-content").html(response); // 更新页面内容
+          placeDisplayPathRow();
         },
         error: (xhr, _, msg) => {
           $.alert.error(`修改失败: ${msg}`);
@@ -180,6 +182,7 @@
                 } else {
                     // HTML response (validation errors)
                     $('.right-content').html(response);
+                    placeDisplayPathRow();
                 }
             },
             error: function() {
@@ -187,7 +190,79 @@
             }
         });
     });
+
+    // 将「选择器中显示全路径」作为表单属性行，移到提交按钮之前。
+    // Place the display-path switch as a form property row right before the submit buttons.
+    function placeDisplayPathRow() {
+      var $block = $('.right-content .ef-display-path-config');
+      if (!$block.length) { return; }
+      var $submitRow = $('.right-content form button[type="submit"]').closest('.ef-form-item');
+      if ($submitRow.length) {
+        $block.insertBefore($submitRow);
+      }
+    }
+
+    // 使用事件委托，保证 AJAX 重新渲染表单后开关仍可操作。
+    // Delegated events keep the switch working after the form is re-rendered.
+    $(document).off('click.deptDisplayPath').on('click.deptDisplayPath', '#deptDisplayFullPathSwitch', function () {
+      var $block = $(this).closest('.ef-display-path-config');
+      var deptId = $block.data('department-id');
+      if (!deptId) { return; }
+      var next = $block.attr('data-effective') !== '1';
+      $block.attr('data-effective', next ? '1' : '0').attr('data-override', next ? 'on' : 'off');
+      $.ajax({
+        url: '/api/admin/org/department/' + encodeURIComponent(deptId) + '/display-path',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({ fullPath: next })
+      }).done(function () {
+        $block.find('.ef-display-path-hint').text(t(next ? 'deptEdit.fullPath' : 'deptEdit.nameOnly'));
+        $block.find('.ef-display-path-reset').show();
+      }).fail(function (xhr) {
+        alert(window.apiMsg ? window.apiMsg(xhr) : t('deptEdit.saveFailed'));
+      });
+    });
+
+    $(document).off('click.deptDisplayPathReset').on('click.deptDisplayPathReset', '.ef-display-path-reset', function () {
+      var $block = $(this).closest('.ef-display-path-config');
+      var deptId = $block.data('department-id');
+      if (!deptId) { return; }
+      $.ajax({
+        url: '/api/admin/org/department/' + encodeURIComponent(deptId) + '/display-path',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({ fullPath: null })
+      }).done(function () { location.reload(); })
+        .fail(function (xhr) { alert(window.apiMsg ? window.apiMsg(xhr) : t('deptEdit.saveFailed')); });
+    });
   })
+  </script>
+  <script>
+  $(function () {
+    $('#displayPathConfig').on('click', function () {
+      $.get('/api/admin/org/department/display-path').done(function (res) {
+        var val = res && res.data ? res.data.fullPath : true;
+        $('#globalFullPathSwitch')
+          .attr('aria-checked', val ? 'true' : 'false')
+          .toggleClass('ef-switch-checked', !!val);
+        openModal('displayPathModal');
+      });
+    });
+    $('#displayPathSave').on('click', function () {
+      var val = $('#globalFullPathSwitch').attr('aria-checked') === 'true';
+      $.ajax({
+        url: '/api/admin/org/department/display-path',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({ fullPath: val })
+      }).done(function () {
+        closeModal('displayPathModal');
+        location.reload();
+      }).fail(function (xhr) {
+        alert(window.apiMsg ? window.apiMsg(xhr) : t('deptList.saveFailed'));
+      });
+    });
+  });
   </script>
 {% endblock %}
 
@@ -206,6 +281,7 @@
 					{'type': 'create', 'text': 'btn.create', 'id': 'create'},
 					{'type': 'modify', 'text': 'btn.modify', 'id': 'modify'},
           {'type':'disable', 'text': 'btn.disable', 'id':'disable'},
+          {'type': 'config', 'text': 'deptList.displayPath', 'id': 'displayPathConfig', 'icon': 'fa-solid fa-gear'},
 			]) }}
 			<div class="inside-wrapper">
 				<div class="left-tree visible" id="leftTree">
@@ -231,4 +307,17 @@
 			</div>
 		</div>
 	</div>
+
+	{% set displayPathBody %}
+		<div style="display: flex; align-items: center; gap: 10px;">
+			<span style="font-size: 13.5px; color: #475569;">{{ "deptList.showFullPath"|trans }}</span>
+			{{ ui.switch('globalFullPathSwitch', true) }}
+		</div>
+		<p style="margin: 10px 0 0; font-size: 12px; color: #94a3b8;">{{ "deptList.showFullPathHint"|trans }}</p>
+	{% endset %}
+	{% set displayPathFooter %}
+		<button type="button" class="btn secondary medium" onclick="closeModal('displayPathModal')">{{ "deptList.cancel"|trans }}</button>
+		<button type="button" class="btn primary medium" id="displayPathSave">{{ "deptList.save"|trans }}</button>
+	{% endset %}
+	{{ ui.modal('displayPathModal', "deptList.displayPathTitle"|trans, displayPathBody, displayPathFooter, { width: '420px', onClose: "closeModal('displayPathModal')" }) }}
 {% endblock %}

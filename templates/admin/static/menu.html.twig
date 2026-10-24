@@ -1,9 +1,14 @@
 {% set sideDisplay = sideMenuState == 'shrunk' ? 'none' : 'flex' %} {% set
 scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
-<section class="app-side-menu">
+<section class="app-side-menu system-menu">
   <div class="app-side-menu-scroll-btn" style="display: {{ scrollBtnDisplay }}">
     <i class="fa-solid fa-angle-right"></i>
   </div>
+  <div
+    class="side-menu-resizer"
+    id="system-menu-resizer"
+    title="{{ 'editorComponents.1'|trans }}"
+  ></div>
   <aside class="admin-aside-outer" style="display: {{ sideDisplay }};">
     <div class="side-menu-one">
       <div class="side-menu-two">
@@ -19,7 +24,7 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
               <i class="fa-solid fa-house"></i>
             </div>
             <div class="link-text">
-              <div class="link-text-content" style="max-width: 83%">{{ "staticMenu.1"|trans }}</div>
+              <div class="link-text-content" style="max-width: 83%">首页</div>
             </div>
           </a>
 
@@ -30,7 +35,7 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
               </div>
               <div class="link-text">
                 <div class="link-text-content" style="max-width: 83%">
-                  {{ "staticMenu.2"|trans }}
+                  组织架构
                 </div>
                 <i
                   class="fa-solid fa-chevron-down"
@@ -51,7 +56,7 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
                 </div>
                 <div class="link-text">
                   <div class="link-text-content" style="max-width: 83%">
-                    {{ "staticMenu.3"|trans }}
+                    公司架构
                   </div>
                 </div>
               </a>
@@ -65,7 +70,7 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
                 </div>
                 <div class="link-text">
                   <div class="link-text-content" style="max-width: 83%">
-                    {{ "staticMenu.4"|trans }}
+                    部门管理
                   </div>
                 </div>
               </a>
@@ -79,7 +84,7 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
                 </div>
                 <div class="link-text">
                   <div class="link-text-content" style="max-width: 83%">
-                    {{ "staticMenu.5"|trans }}
+                    岗位管理
                   </div>
                 </div>
               </a>
@@ -93,7 +98,7 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
                 </div>
                 <div class="link-text">
                   <div class="link-text-content" style="max-width: 83%">
-                    {{ "staticMenu.6"|trans }}
+                    职级管理
                   </div>
                 </div>
               </a>
@@ -105,7 +110,7 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
                   </div>
                   <div class="link-text">
                     <div class="link-text-content" style="max-width: 83%">
-                      {{ "staticMenu.7"|trans }}
+                      人员管理
                     </div>
                     <i
                       class="fa-solid fa-chevron-down"
@@ -126,7 +131,7 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
                     </div>
                     <div class="link-text">
                       <div class="link-text-content" style="max-width: 83%">
-                        {{ "staticMenu.8"|trans }}
+                        花名册
                       </div>
                     </div>
                   </a>
@@ -142,7 +147,7 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
               </div>
               <div class="link-text">
                 <div class="link-text-content" style="max-width: 83%">
-                  {{ "staticMenu.9"|trans }}
+                  模型和接口
                 </div>
                 <i
                   class="fa-solid fa-chevron-down"
@@ -163,7 +168,7 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
                 </div>
                 <div class="link-text">
                   <div class="link-text-content" style="max-width: 83%">
-                    {{ "staticMenu.10"|trans }}
+                    模型管理
                   </div>
                 </div>
               </a>
@@ -177,7 +182,21 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
                 </div>
                 <div class="link-text">
                   <div class="link-text-content" style="max-width: 83%">
-                    {{ "staticMenu.11"|trans }}
+                    接口管理
+                  </div>
+                </div>
+              </a>
+
+              <a
+                class=" link item-menu-content {{'/admin/platform/llm-config'== app.request.requestUri ? 'current' : '' }}"
+                href="/admin/platform/llm-config"
+              >
+                <div class="link-icon">
+                  <i class="fa-solid fa-robot"></i>
+                </div>
+                <div class="link-text">
+                  <div class="link-text-content" style="max-width: 83%">
+                    LLM配置
                   </div>
                 </div>
               </a>
@@ -191,7 +210,7 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
               </div>
               <div class="link-text">
                 <div class="link-text-content" style="max-width: 83%">
-                  {{ "staticMenu.12"|trans }}
+                  应用程序构建器
                 </div>
                 <i
                   class="fa-solid fa-chevron-down"
@@ -212,7 +231,49 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
                 </div>
                 <div class="link-text">
                   <div class="link-text-content" style="max-width: 83%">
-                    {{ "staticMenu.13"|trans }}
+                    视图设计器
+                  </div>
+                </div>
+              </a>
+
+              <a
+                class=" link item-menu-content {{'/admin/app/index'== app.request.requestUri ? 'current' : '' }}"
+                href="/admin/app/index"
+              >
+                <div class="link-icon">
+                  <i class="fa-solid fa-cubes"></i>
+                </div>
+                <div class="link-text">
+                  <div class="link-text-content" style="max-width: 83%">
+                    应用中心
+                  </div>
+                </div>
+              </a>
+
+              <a
+                class=" link item-menu-content {{'/admin/workflow/todo'== app.request.requestUri ? 'current' : '' }}"
+                href="/admin/workflow/todo"
+              >
+                <div class="link-icon">
+                  <i class="fa-solid fa-list-check"></i>
+                </div>
+                <div class="link-text">
+                  <div class="link-text-content" style="max-width: 83%">
+                    待办中心
+                  </div>
+                </div>
+              </a>
+
+              <a
+                class=" link item-menu-content {{'/admin/workbench'== app.request.requestUri ? 'current' : '' }}"
+                href="/admin/workbench"
+              >
+                <div class="link-icon">
+                  <i class="fa-solid fa-table-columns"></i>
+                </div>
+                <div class="link-text">
+                  <div class="link-text-content" style="max-width: 83%">
+                    工作台
                   </div>
                 </div>
               </a>
@@ -228,7 +289,7 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
             </div>
             <div class="link-text">
               <div class="link-text-content" style="max-width: 83%">
-                {{ "staticMenu.14"|trans }}
+                菜单管理
               </div>
             </div>
           </a>
@@ -240,7 +301,7 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
               </div>
               <div class="link-text">
                 <div class="link-text-content" style="max-width: 83%">
-                  {{ "staticMenu.15"|trans }}
+                  系统设置
                 </div>
                 <i
                   class="fa-solid fa-chevron-down"
@@ -261,7 +322,7 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
                 </div>
                 <div class="link-text">
                   <div class="link-text-content" style="max-width: 83%">
-                    {{ "staticMenu.16"|trans }}
+                    存储配置
                   </div>
                 </div>
               </a>
@@ -275,7 +336,7 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
                 </div>
                 <div class="link-text">
                   <div class="link-text-content" style="max-width: 83%">
-                    {{ "staticMenu.17"|trans }}
+                    安全配置
                   </div>
                 </div>
               </a>
@@ -289,7 +350,7 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
                 </div>
                 <div class="link-text">
                   <div class="link-text-content" style="max-width: 83%">
-                    {{ "staticMenu.18"|trans }}
+                    邮件配置
                   </div>
                 </div>
               </a>
@@ -303,7 +364,7 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
                 </div>
                 <div class="link-text">
                   <div class="link-text-content" style="max-width: 83%">
-                    {{ "staticMenu.19"|trans }}
+                    定时任务
                   </div>
                 </div>
               </a>
@@ -317,21 +378,7 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
                 </div>
                 <div class="link-text">
                   <div class="link-text-content" style="max-width: 83%">
-                    {{ "staticMenu.20"|trans }}
-                  </div>
-                </div>
-              </a>
-
-              <a
-                class=" link item-menu-content {{'/admin/platform/llm-config' in app.request.requestUri ? 'current' : '' }}"
-                href="/admin/platform/llm-config"
-              >
-                <div class="link-icon">
-                  <i class="fa-solid fa-brain"></i>
-                </div>
-                <div class="link-text">
-                  <div class="link-text-content" style="max-width: 83%">
-                    {{ "staticMenu.21"|trans }}
+                    系统日历
                   </div>
                 </div>
               </a>
@@ -345,7 +392,21 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
                 </div>
                 <div class="link-text">
                   <div class="link-text-content" style="max-width: 83%">
-                    {{ "staticMenu.22"|trans }}
+                    系统管理员管理
+                  </div>
+                </div>
+              </a>
+
+              <a
+                class=" link item-menu-content {{'/admin/system/option'== app.request.requestUri ? 'current' : '' }}"
+                href="/admin/system/option"
+              >
+                <div class="link-icon">
+                  <i class="fa-solid fa-list-ul"></i>
+                </div>
+                <div class="link-text">
+                  <div class="link-text-content" style="max-width: 83%">
+                    选项与枚举
                   </div>
                 </div>
               </a>

@@ -155,7 +155,7 @@
         </div>
         <div class="ef-drawer-footer">
             <button class="cancelDrawer ef-drawer-btn ef-drawer-btn-secondary" type="button">{{ "posViewDrawer.22"|trans }}</button>
-            <button type="button" class="ef-drawer-btn ef-drawer-btn-primary edit-button" onclick="openPositionEditDrawer({{ position.id }})">
+            <button type="button" class="ef-drawer-btn ef-drawer-btn-primary edit-button" onclick="openPositionEditDrawer('{{ position.id }}')">
                     <i class="fa-solid fa-edit"></i>
                     {{ "posViewDrawer.23"|trans }}
                 </button>
@@ -199,45 +199,4 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 });
-
-function openPositionEditDrawer(positionId) {
-    // 关闭当前drawer
-    const currentDrawer = document.querySelector('.ef-drawer-container[style*="display: block"], .ef-drawer-container:not([style*="display: none"])');
-    if (currentDrawer) {
-        removeDrawerOpenClass();
-        $().hideDrawer(currentDrawer.id);
-    }
-    
-    // 打开编辑drawer
-    fetch('/admin/org/position/drawer', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest'
-        },
-        body: JSON.stringify({
-            positionId: positionId,
-            action: 'edit'
-        })
-    })
-    .then(response => response.text())
-    .then(html => {
-        // 移除已存在的drawer
-        const existingDrawer = document.getElementById('position-drawer-' + positionId);
-        if (existingDrawer) {
-            existingDrawer.remove();
-        }
-        
-        // 添加新的drawer到页面
-        document.body.insertAdjacentHTML('beforeend', html);
-        
-        // 显示drawer并添加body类
-        $().showDrawer('position-drawer-' + positionId);
-        addDrawerOpenClass();
-    })
-    .catch(error => {
-        console.error('Error loading position edit drawer:', error);
-        alert(t('posViewDrawer.js1'));
-    });
-}
 </script>

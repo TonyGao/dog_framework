@@ -654,10 +654,16 @@ class EntityService extends BaseService
 
     // 创建类
     $base = $this->params->get('entity_gen_stuff.base');
+    // 使用实体自身的表名（缺失时按实体名推导），避免写入占位表名 /
+    // use the entity's own table name (fallback derived from name) instead of a placeholder
+    $tableName = (string) $entity->getDataTableName();
+    if ($tableName === '') {
+      $tableName = Str::tableize(Str::removeExtension((string) $entity->getName()));
+    }
     $class = new ClassType($entity->getClassName());
     $class->addComment($entity->getDescription() ?? '')
-      ->addAttribute($base['entity'], ['repositoryClass' => 'App\Repository\HelloWorldRepository'])
-      ->addAttribute($base['table'], ['name' => 'app_entity_organization_hello_world'])
+      ->addAttribute($base['entity'])
+      ->addAttribute($base['table'], ['name' => $tableName])
       ->addAttribute($base['lifecircle'])
       ->addTrait($base['commonTrait']);
 

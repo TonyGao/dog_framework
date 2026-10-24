@@ -140,7 +140,8 @@ class TestController extends AbstractController
   public function searchDepartments(
     Request $request,
     EntityManagerInterface $em,
-    SerializerInterface $serializer
+    SerializerInterface $serializer,
+    \App\Service\Organization\DepartmentDisplayService $display
   ): ApiResponse {
     $payload = $request->toArray();
     $repo = $em->getRepository(Department::class);
@@ -182,27 +183,28 @@ class TestController extends AbstractController
 
     $data = $qb->getQuery()->getResult();
 
+    // 演示开关可用 fullPath 覆盖：1=强制全路径，0=强制仅名称，缺省走全局/部门配置。
+    // Demo switch may override via fullPath: 1=force full path, 0=force name only, absent=use global/department config.
+    $override = null;
+    if (array_key_exists('fullPath', $payload) && '' !== (string) $payload['fullPath']) {
+      $override = 1 === (int) $payload['fullPath'];
+    }
+    // 同时返回 name 与 path，供前端在「全路径 / 仅名称」之间即时切换（含已选部门）。
+    // Return both name and path so the client can switch labels instantly, including selected departments.
+    $items = [];
     foreach ($data as $item) {
-      $name = '';
-      $path = $repo->getPath($item);
-      // If parent is 'department' type, no need to concatenate non-department types
-      $type = $item?->getParent()?->getType();
-      foreach ($path as $pathItem) {
-        // If group/company type, use alias; if department type, use name
-        $itemType = $pathItem->getType();
-        if ($itemType == 'corperations' || $itemType == 'company') {
-          $name .= $pathItem->getAlias() . '/';
-        }
-        if ($pathItem->getType() == 'department') {
-          $name .= $pathItem->getName() . '/';
-        }
-      }
-      $name = rtrim($name, "/");
-      $item->setDisplayName($name);
+      $name = (string) $item->getName();
+      $path = $display->fullPath($item);
+      $label = null === $override ? $display->displayName($item) : ($override ? $path : $name);
+      $items[] = [
+        'id' => (string) $item->getId(),
+        'name' => $name,
+        'path' => $path,
+        'displayName' => $label,
+      ];
     }
 
-    $content = $serializer->serialize($data, 'json', ['groups' => ['api']]);
-    return ApiResponse::success($content, '200', 'success');
+    return ApiResponse::success(json_encode($items), '200', 'success');
   }
 
   #[Route('/test/api/department/singleSelect', methods: ['GET'], name: 'test_department_single_select')]

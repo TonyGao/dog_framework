@@ -20,7 +20,7 @@
     function bindCanvasClick() {
         var canvasEl = $('#canvas')[0];
         canvasEl.addEventListener('click', function(e) {
-            if ($(e.target).closest('.section-header, .section-controls, .add-section-button, .guide-lines, #css-selection-overlay').length) return;
+            if ($(e.target).closest('.section-header, .section-controls, .add-section-button, .guide-lines, #css-selection-overlay, .ef-table-controls').length) return;
             selectElement(e.target);
         }, true);
 
@@ -63,15 +63,33 @@
         $('#canvas').on('scroll', function() {
             if (selectedEl) updateOverlay();
         });
+
+        // 表格自身（.ef-table-component 等）横/纵滚动时 scroll 事件不会冒泡到 #canvas，
+        // 用捕获阶段监听整个文档的 scroll，保证拾取框始终跟随被滚动的内容。
+        // A table scrolls inside itself; scroll does not bubble to #canvas. Capture scroll on the
+        // document so the CSS pick overlay keeps following the scrolled content.
+        document.addEventListener('scroll', function() {
+            if (selectedEl) updateOverlay();
+        }, true);
+    }
+
+    function isFormFieldEl(el) {
+        return el && $(el).closest('.ef-form-widget, .ef-form-label, .editor-field-row').length > 0;
+    }
+
+    // 表格子树（table/tr/td/th）：由表格自身的单元格选中表达，避免与 CSS 拾取框重复叠加蓝框
+    function isTableEl(el) {
+        return el && $(el).closest('table, .ef-table-component').length > 0;
     }
 
     function selectElement(el) {
         if (el && el.id === 'canvas') { clearSelection(); return; }
-        if (el && $(el).closest('.section-header, .section-controls, .add-section-button').length) return;
-        // 表单控件（字段行/标签/控件）单击优先显示"组件"面板：不切到 CSS tab，也不叠加 CSS 选择框
-        var isFormField = el && $(el).closest('.ef-form-widget, .ef-form-label, .editor-field-row').length > 0;
+        if (el && $(el).closest('.section-header, .section-controls, .add-section-button, .ef-table-controls').length) return;
+        // 表单控件 / 表格单元格：优先各自的选中面板，不叠加 CSS 选择框、不切到 CSS tab
+        var isFormField = isFormFieldEl(el);
+        var isTable = isTableEl(el);
         selectedEl = el;
-        if (isFormField) {
+        if (isFormField || isTable) {
             if (selectionOverlay) selectionOverlay.hide();
             updateCssPanel();
             dispatchEvent('cssElementSelected', { element: el });
@@ -87,7 +105,7 @@
         var elements = [];
         $('#canvas').find('*').each(function() {
             var $el = $(this);
-            if ($el.is('.section-header, .section-controls, .add-section-button, .guide-lines, #css-selection-overlay, #css-drag-rect')) return;
+            if ($el.is('.section-header, .section-controls, .add-section-button, .guide-lines, #css-selection-overlay, #css-drag-rect, .ef-table-controls')) return;
             var offset = $el.offset();
             if (!offset) return;
             var elRect = {
@@ -101,9 +119,10 @@
             }
         });
         if (elements.length > 0) {
-            var isFormField = $(elements[0]).closest('.ef-form-widget, .ef-form-label, .editor-field-row').length > 0;
+            var isFormField = isFormFieldEl(elements[0]);
+            var isTable = isTableEl(elements[0]);
             selectedEl = elements[0];
-            if (isFormField) {
+            if (isFormField || isTable) {
                 if (selectionOverlay) selectionOverlay.hide();
                 updateCssPanel();
                 dispatchEvent('cssElementSelected', { element: selectedEl, elements: elements });

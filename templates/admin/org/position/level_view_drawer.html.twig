@@ -53,6 +53,12 @@
                         </div>
                         <div class="ef-detail-row-group">
                             <div class="ef-detail-item">
+                                <div class="ef-detail-label">{{ "posLevelIndex.headcount"|trans }}</div>
+                                <div class="ef-detail-value">{{ employeeCount }}</div>
+                            </div>
+                        </div>
+                        <div class="ef-detail-row-group">
+                            <div class="ef-detail-item">
                                 <div class="ef-detail-label">{{ "posLevelView.9"|trans }}</div>
                                 <div class="ef-detail-value">{{ positionLevel.salaryMin ? positionLevel.salaryMin|number_format(2) : '未设置' }}</div>
                             </div>
@@ -81,7 +87,7 @@
         </div>
         <div class="ef-drawer-footer">
             <button class="cancelDrawer ef-drawer-btn ef-drawer-btn-secondary" type="button">{{ "posLevelView.12"|trans }}</button>
-            <button type="button" class="ef-drawer-btn ef-drawer-btn-primary edit-button" onclick="openPositionLevelEditDrawer({{ positionLevel.id }})">
+            <button type="button" class="ef-drawer-btn ef-drawer-btn-primary edit-button" onclick="openPositionLevelEditDrawer('{{ positionLevel.id }}')">
                     <i class="fa-solid fa-edit"></i>
                     {{ "posLevelView.13"|trans }}
             </button>

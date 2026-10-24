@@ -264,7 +264,7 @@ $(document).ready(function () {
                   <div class="ef-row ef-row-align-start ef-row-justify-start ef-row-vertical-center">
                       <div class="ef-col-6" style="padding-left: 12px; padding-right: 12px;">
                           <div class="ud__col ud__form__item__label">
-                              <label class="ud__form__item-required" title=t('entityJs.js8')>' + t('entityJs.fieldLength') + '<div class="ud__form__item__required-mark">*</div></label>
+                              <label class="ud__form__item-required" title="${t('entityJs.js8')}">${t('entityJs.fieldLength')}<div class="ud__form__item__required-mark">*</div></label>
                           </div>
                           <div class="ef-field-control-wrapper">
                               <span class="ef-input-wrapper" style="max-width: 320px;">
@@ -274,7 +274,7 @@ $(document).ready(function () {
                       </div>
                       <div class="ef-col-6" style="padding-left: 12px; padding-right: 12px;">
                           <div class="ud__col ud__form__item__label">
-                              <label class="ud__form__item-required" title=t('entityJs.js9')>${t('entityJs.m65')}</label>
+                              <label class="ud__form__item-required" title="${t('entityJs.js9')}">${t('entityJs.m65')}</label>
                           </div>
                           <div class="ef-field-control-wrapper">
                               <span class="ef-input-wrapper" style="max-width: 320px;">
@@ -284,7 +284,7 @@ $(document).ready(function () {
                       </div>
                       <div class="ef-col-3" style="padding-left: 12px; padding-right: 12px;">
                           <div class="ud__col ud__form__item__label">
-                              <label class="ud__form__item-required" title=t('entityJs.js10')>${t('entityJs.m66')}</label>
+                              <label class="ud__form__item-required" title="${t('entityJs.js10')}">${t('entityJs.m66')}</label>
                           </div>
                           <div class="ef-field-control-wrapper">
                               <label aria-disabled="false" class="ef-checkbox ef-checkbox-checked">
@@ -299,7 +299,7 @@ $(document).ready(function () {
                       </div>
                       <div class="ef-col-3" style="padding-left: 12px; padding-right: 12px;">
                           <div class="ud__col ud__form__item__label">
-                              <label class="ud__form__item-required" title=t('entityJs.js11')>${t('entityJs.m67')}</label>
+                              <label class="ud__form__item-required" title="${t('entityJs.js11')}">${t('entityJs.m67')}</label>
                           </div>
                           <div class="ef-field-control-wrapper">
                               <label aria-disabled="false" class="ef-checkbox">

@@ -484,16 +484,26 @@
         },
         // 删除单元格内容
         deleteContent: () => {
-          // 检查当前是否有单元格处于编辑状态
-          const $editingCell = $table.find('td[contenteditable="true"]');
-          if ($editingCell.length > 0) {
-            // 如果有单元格处于编辑状态，不拦截Backspace事件，让浏览器默认行为生效
+          // 正在编辑文本时不拦截 Backspace：活动元素可编辑，或单元格内容区处于编辑态。
+          // 兼容两种结构：contenteditable 在 td 上，或在单元格内的 .cell-content 上。
+          // Don't hijack Backspace while editing text: activeElement is editable, or the cell's
+          // content area is in edit mode (contenteditable may live on the td or on .cell-content).
+          const ae = document.activeElement;
+          const activeEditable = !!(ae && (ae.isContentEditable ||
+            (ae.closest && ae.closest('[contenteditable="true"]'))));
+          // 普通输入框/文本域：不拦截 Backspace，让浏览器正常删字（如属性面板里的输入框）
+          // Plain inputs/textareas: don't hijack Backspace so the browser deletes normally.
+          const activeTextField = !!(ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA'));
+          const $editingCell = $table.find('td[contenteditable="true"], th[contenteditable="true"], .cell-content[contenteditable="true"]');
+          if (activeEditable || activeTextField || $editingCell.length > 0) {
+            // 处于编辑状态，不拦截 Backspace，让浏览器默认行为生效
             return false;
           }
-          
+
           const $activeCell = $table.find('td[data-cell-active="true"]');
           if ($activeCell.length) {
-            $activeCell.text('');
+            const $content = $activeCell.find('.cell-content');
+            if ($content.length) { $content.empty(); } else { $activeCell.text(''); }
           }
           return true;
         }

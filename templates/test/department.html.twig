@@ -11,6 +11,36 @@
 
 {% block javascripts %}
 	{{ parent() }}
+	<script>
+		$(function () {
+			var $sw = $('#deptFullPathSwitch');
+			function applyFullPath(full) {
+				var val = full ? 'true' : 'false';
+				$('.demo-container .ef-department-view-single.ef-department').each(function () {
+					var $el = $(this);
+					$el.attr('data-full-path', val);
+					// 已有搜索词时立即按新模式重新搜索，演示效果；不清空已选部门。
+					// Re-run the active search under the new mode without clearing selections.
+					var $input = $el.find('.ef-department-view-input');
+					if ($.trim($input.val())) {
+						$input.trigger('input');
+					}
+				});
+				// 已选部门同步切换全路径 / 仅名称。
+				// Relabel already-selected departments as well.
+				if (window.efDepartmentRelabelSelections) {
+					window.efDepartmentRelabelSelections(full);
+				}
+			}
+			$sw.on('click', function () {
+				var self = this;
+				setTimeout(function () {
+					applyFullPath($(self).attr('aria-checked') === 'true');
+				}, 0);
+			});
+			applyFullPath(true);
+		});
+	</script>
 {% endblock %}
 
 {% block stylesheets %}
@@ -95,6 +125,10 @@
   <div class="demo-header">
     <h1 class="demo-title">Department 部门选择器</h1>
     <p class="demo-desc">用于选择部门数据。支持 <strong>标准直角样式</strong> 和 <strong>专用圆角样式</strong>。</p>
+    <div style="margin-top: 16px; display: flex; align-items: center; gap: 10px;">
+      <span style="font-size: 13px; color: #4b5563;">显示全路径</span>
+      {{ ui.switch('deptFullPathSwitch', true) }}
+    </div>
   </div>
 
   <!-- 公司-部门联动示例 -->
@@ -173,15 +207,15 @@
       <div class="demo-item">
         <span class="demo-label">基础圆角部门选择器</span>
         <div class="ef-deparment-element">
-			<span class="ef-department-view-single ef-department ef-department-view ef-department-view-size-medium ef-department-view-search ef-input-rounded" style="width: 100%;" chosen="false" id="{{ departmentInputId3 }}" contentid="{{ departmentContentId3 }}">
+			<span class="ef-department-view-single ef-department ef-department-view ef-department-view-size-medium ef-department-view-search ef-input-rounded" style="width: 100%;" chosen="false" id="{{ departmentInputId3 }}" contentid="{{ departmentContentId3 }}" data-search-url="/test/api/department/search" data-modal-url="/test/api/department/singleSelect">
 			  <div class="ef-department-selection-container">
 					<div class="ef-department-selection">
 						<span class="ef-department-selection-span">
 							<ul>
 								<li class="ef-department-selection-li">
 									<div class="ef-department-selection-li-content">
-										<a href="link" class="ef-link" id="21">集团简称/公司简称/行业解决方案部三</a>
-										<span class="ef-department-view-suffix" style="display: none;">
+										<a href="link" class="ef-link" id="21" data-name="行业解决方案部三" data-path="集团简称/公司简称/行业解决方案部三">集团简称/公司简称/行业解决方案部三</a>
+										<span class="ef-department-view-suffix close-chose-department" style="display: none;">
 											<span class="ef-department-view-icon">
 												<i class="fa-regular fa-circle-xmark"></i>
 											</span>
@@ -203,6 +237,19 @@
 				</span>
 			</span>
 		</div>
+		<div class="ef-trigger-popup ef-trigger-position-bl" trigger-placement="bl" style="z-index: 1001; pointer-events: auto; min-width: 260px; width: fit-content" id="{{ departmentContentId3 }}" parentid="{{ departmentInputId3 }}">
+			<div class="ef-trigger-popup-wrapper" style="transform-origin: 0px 0px;">
+				<div class="ef-trigger-content">
+					<div class="ef-department-dropdown">
+						<div class="ef-scrollbar ef-scrollbar-type-embed" style="">
+							<div class="ef-scrollbar-container ef-department-dropdown-list-wrapper">
+								<ul class="ef-department-dropdown-list"></ul>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
       </div>
     </div>
   </div>
@@ -216,15 +263,15 @@
       <div class="demo-item">
         <span class="demo-label">单部门选择器（UI静态）</span>
 		<div class="ef-deparment-element">
-			<span class="ef-department-view-single ef-department ef-department-view ef-department-view-size-medium ef-department-view-search" style="width: 100%;" chosen="false" id="{{ departmentInputId }}" contentid="{{ departmentContentId }}">
+			<span class="ef-department-view-single ef-department ef-department-view ef-department-view-size-medium ef-department-view-search" style="width: 100%;" chosen="false" id="{{ departmentInputId }}" contentid="{{ departmentContentId }}" data-search-url="/test/api/department/search" data-modal-url="/test/api/department/singleSelect">
 			  <div class="ef-department-selection-container">
 					<div class="ef-department-selection">
 						<span class="ef-department-selection-span">
 							<ul>
 								<li class="ef-department-selection-li">
 									<div class="ef-department-selection-li-content">
-										<a href="link" class="ef-link" id="21">集团简称/公司简称/行业解决方案部三</a>
-										<span class="ef-department-view-suffix" style="display: none;">
+										<a href="link" class="ef-link" id="21" data-name="行业解决方案部三" data-path="集团简称/公司简称/行业解决方案部三">集团简称/公司简称/行业解决方案部三</a>
+										<span class="ef-department-view-suffix close-chose-department" style="display: none;">
 											<span class="ef-department-view-icon">
 												<i class="fa-regular fa-circle-xmark"></i>
 											</span>
@@ -266,26 +313,28 @@
       <div class="demo-item">
         <span class="demo-label">多部门选择器</span>
 		<div class="ef-deparment-element">
-			<div class="ef-department-selection">
-				<span class="ef-department-selection-span">
-					<ul>
-						<li class="ef-department-selection-li">
-							<div class="ef-department-selection-li-content">
-								<a href="link" class="ef-link" id="123">北京子公司/高性能研发部/高性能前端设计部1</a>
-								<span class="ef-department-view-suffix">
-									<span class="ef-department-view-icon">
-										<i class="fa-regular fa-circle-xmark"></i>
-									</span>
-								</span>
-							</div>
-						</li>
-					</ul>
-				</span>
-			</div>
-			<span class="ef-department-view-single ef-department ef-department-view ef-department-view-size-medium ef-department-view-search" style="width: 100%;" chosen="false" id="{{ departmentInputId2 }}" contentid="{{ departmentContentId2 }}">
-				<input class="ef-department-view-input" placeholder="请输入部门名称 ..." mode="multiple" chose="false">
+			<span class="ef-department-view-single ef-department ef-department-view ef-department-view-size-medium ef-department-view-search ef-department-view-token" style="width: 100%;" chosen="false" id="{{ departmentInputId2 }}" contentid="{{ departmentContentId2 }}" data-search-url="/test/api/department/search" data-modal-url="/test/api/department/singleSelect">
+				<div class="ef-department-selection-container">
+					<div class="ef-department-selection">
+						<span class="ef-department-selection-span">
+							<ul>
+								<li class="ef-department-selection-li">
+									<div class="ef-department-selection-li-content">
+										<a href="link" class="ef-link" id="123" data-name="高性能前端设计部1" data-path="北京子公司/高性能研发部/高性能前端设计部1">北京子公司/高性能研发部/高性能前端设计部1</a>
+										<span class="ef-department-view-suffix close-chose-department" style="display: none;">
+											<span class="ef-department-view-icon">
+												<i class="fa-regular fa-circle-xmark"></i>
+											</span>
+										</span>
+									</div>
+								</li>
+							</ul>
+						</span>
+					</div>
+					<input class="ef-department-view-input" placeholder="请输入部门名称 ..." mode="multiple" chose="false">
+				</div>
 				<span class="ef-department-view-value ef-department-view-value-hidden"></span>
-				<span class="ef-department-view-suffix">
+				<span class="ef-department-view-suffix show-department-modal">
 					<span class="ef-department-view-icon">
 						<svg viewbox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" class="ef-icon ef-icon-search" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter">
 							<path d="M33.072 33.071c6.248-6.248 6.248-16.379 0-22.627-6.249-6.249-16.38-6.249-22.628 0-6.248 6.248-6.248 16.379 0 22.627 6.248 6.248 16.38 6.248 22.628 0Zm0 0 8.485 8.485"></path>

@@ -1,0 +1,8 @@
+{%- block region_address_widget -%}
+<div class="ef-region-address"
+     data-target="{{ id }}"
+     data-options="{{ tree|default([])|json_encode|e('html_attr') }}"
+     data-postal="{{ postal|default(false) ? '1' : '0' }}"
+     data-placeholder="{{ attr.placeholder|default('')|e('html_attr') }}"></div>
+<input type="hidden" id="{{ id }}" name="{{ full_name }}" value="{{ value|default('')|e('html_attr') }}">
+{%- endblock region_address_widget -%}

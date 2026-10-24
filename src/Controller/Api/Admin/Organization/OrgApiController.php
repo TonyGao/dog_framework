@@ -74,6 +74,89 @@ class OrgApiController extends AbstractController
     return new JsonResponse($data);
   }
 
+  /**
+   * 新建公司（可作为子/孙公司）/ Create a company, optionally under a parent.
+   */
+  #[Route('/api/admin/org/company/create', name: 'api_org_company_create', methods: ['POST'])]
+  public function createCompany(Request $request, EntityManagerInterface $em): ApiResponse
+  {
+    $payload = $request->toArray();
+    $name = trim((string) ($payload['name'] ?? ''));
+    if ($name === '') {
+      return ApiResponse::error('', 'msg.org.company_name_required');
+    }
+
+    $repo = $em->getRepository(Company::class);
+    $parent = !empty($payload['parentId']) ? $repo->find((string) $payload['parentId']) : null;
+    if ($parent === null) {
+      $parent = $repo->findOneBy(['lvl' => 0]);
+    }
+
+    $company = new Company();
+    $company->setName($name)
+      ->setAlias((string) ($payload['alias'] ?? $name))
+      ->setOwnerCompany($company)
+      ->setParent($parent);
+    if (isset($payload['code'])) {
+      $company->setCode((string) $payload['code']);
+    }
+    $em->persist($company);
+    $em->flush();
+
+    // 同步部门节点 / mirror a department node of type "company"
+    $depRepo = $em->getRepository(Department::class);
+    $depRoot = $depRepo->findOneBy(['lvl' => 0]);
+    $department = new Department();
+    $department->setName($name)
+      ->setAlias($company->getAlias())
+      ->setCompany($company)
+      ->setType('company')
+      ->setParent($depRoot)
+      ->setOwnerCompany($company);
+    $em->persist($department);
+    $em->flush();
+
+    return ApiResponse::success(json_encode(['id' => (string) $company->getId()]), 200, 'msg.org.company_created');
+  }
+
+  /**
+   * 删除公司（仅限无子公司）/ Delete a company (leaf only).
+   */
+  #[Route('/api/admin/org/company/delete', name: 'api_org_company_delete', methods: ['POST'])]
+  public function deleteCompany(Request $request, EntityManagerInterface $em): ApiResponse
+  {
+    $id = (string) ($request->toArray()['id'] ?? '');
+    $repo = $em->getRepository(Company::class);
+    $company = $repo->find($id);
+    if ($company === null) {
+      return ApiResponse::error('', 'msg.org.company_not_found');
+    }
+    if ($repo->childCount($company, true) > 0) {
+      return ApiResponse::error('', 'msg.org.company_has_children');
+    }
+
+    $em->beginTransaction();
+    try {
+      // 解除并软删除引用该公司的部门节点 / detach and soft-delete referencing departments
+      foreach ($em->getRepository(Department::class)->findBy(['company' => $company]) as $department) {
+        $department->setCompany(null);
+        $em->remove($department);
+      }
+      $em->flush();
+
+      $repo->removeFromTree($company);
+      $em->remove($company);
+      $em->flush();
+      $em->commit();
+    } catch (\Throwable $e) {
+      $em->rollback();
+
+      return ApiResponse::error('', 'msg.org.company_delete_failed');
+    }
+
+    return ApiResponse::success();
+  }
+
   #[Route(
     '/api/admin/org/department/searchByKey',
     name: 'api_org_department_searchByKey',
@@ -82,7 +165,9 @@ class OrgApiController extends AbstractController
   public function searchByKey(
     Request $request,
     EntityManagerInterface $em,
-    SerializerInterface $serializer
+    SerializerInterface $serializer,
+    \App\Service\Organization\DepartmentDisplayService $display,
+    \App\Service\Organization\OrgScopeFilter $scopeFilter
   ): ApiResponse {
     $payload = $request->toArray();
     $repo = $em->getRepository(Department::class);
@@ -100,30 +185,73 @@ class OrgApiController extends AbstractController
       $qb->andWhere('d.company = :companyId')
          ->setParameter('companyId', $payload['companyId']);
     }
+
+    // 可选范围限制 / optional scope restriction
+    $scope = $scopeFilter->resolve((string) ($payload['scope'] ?? ''));
+    if (!empty($scope['companyIds'])) {
+      $qb->andWhere('d.company IN (:scopeCompanies)')->setParameter('scopeCompanies', $scope['companyIds']);
+    }
+    if (!empty($scope['departmentIds'])) {
+      $qb->andWhere('d.id IN (:scopeDepartments)')->setParameter('scopeDepartments', $scope['departmentIds']);
+    }
+    if ($scopeFilter->resolvesToNothing($scope)) {
+      $qb->andWhere('1 = 0');
+    }
     
     $data = $qb->getQuery()->getResult();
 
     foreach ($data as $item) {
-      $name = '';
-      $path = $repo->getPath($item);
-      // 如果父级是'department'类型，那就不用再继续拼接非部门(集团、公司)的类型
-      $type = $item?->getParent()?->getType();
-      foreach ($path as $pathItem) {
-        // 如果是集团、公司类型就用简称拼写，如果是部门就用名称拼写
-        $itemType = $pathItem->getType();
-        if ($itemType == 'corperations' || $itemType == 'company') {
-          $name .= $pathItem->getAlias() . '/';
-        }
-        if ($pathItem->getType() == 'department') {
-          $name .= $pathItem->getName() . '/';
-        }
-      }
-      $name = rtrim($name, "/");
-      $item->setDisplayName($name);
+      // 依据全局/部门配置决定显示全路径或部门名称 / honor global and per-department config
+      $item->setDisplayName($display->displayName($item));
     }
 
     $content = $serializer->serialize($data, 'json', ['groups' => ['api']]);
     return ApiResponse::success($content, '200', 'success');
+  }
+
+  /**
+   * 读取全局「显示全路径」配置 / Read the global full-path setting.
+   */
+  #[Route('/api/admin/org/department/display-path', name: 'api_org_department_display_path', methods: ['GET'])]
+  public function getDepartmentDisplayPath(\App\Service\Organization\DepartmentDisplayService $display): ApiResponse
+  {
+    return ApiResponse::success(json_encode(['fullPath' => $display->isGlobalFullPath()]));
+  }
+
+  /**
+   * 保存全局「显示全路径」配置 / Save the global full-path setting.
+   */
+  #[Route('/api/admin/org/department/display-path', name: 'api_org_department_display_path_save', methods: ['POST'])]
+  public function saveDepartmentDisplayPath(
+    Request $request,
+    \App\Service\Organization\DepartmentDisplayService $display
+  ): ApiResponse {
+    $payload = $request->toArray();
+    $display->setGlobalFullPath((bool) ($payload['fullPath'] ?? true));
+
+    return ApiResponse::success(json_encode(['fullPath' => $display->isGlobalFullPath()]));
+  }
+
+  /**
+   * 保存单个部门的「显示全路径」覆盖值（null 恢复继承全局）。
+   * Save a department's full-path override (null inherits the global setting).
+   */
+  #[Route('/api/admin/org/department/{id}/display-path', name: 'api_org_department_display_path_dept', methods: ['POST'])]
+  public function saveDepartmentFullPath(
+    string $id,
+    Request $request,
+    EntityManagerInterface $em
+  ): ApiResponse {
+    $department = $em->getRepository(Department::class)->find($id);
+    if (!$department) {
+      return ApiResponse::error('', 'msg.org.department_not_found');
+    }
+    $payload = $request->toArray();
+    $value = $payload['fullPath'] ?? null;
+    $department->setShowFullPath(null === $value ? null : (bool) $value);
+    $em->flush();
+
+    return ApiResponse::success(json_encode(['showFullPath' => $department->getShowFullPath()]));
   }
 
   #[Route(
@@ -204,7 +332,7 @@ class OrgApiController extends AbstractController
   }
 
   #[Route('/api/admin/org/position-level/list', name: 'api_org_position_level_list', methods: ['GET'])]
-  public function positionLevelList(Request $request, DataGridService $dataGridService): JsonResponse
+  public function positionLevelList(Request $request, DataGridService $dataGridService, EntityManagerInterface $em, TranslatorInterface $translator): JsonResponse
   {
     $page = $request->query->getInt('page', 1);
     $pageSize = $request->query->getInt('pageSize', 20);
@@ -221,6 +349,62 @@ class OrgApiController extends AbstractController
       ],
       empty($filters) ? 'cached 1 hour' : null
     );
+
+    // 统计每个职级的在职人数（随人员管理的职级配置动态变化）。
+    // Count active employees per level (reflects employees' level configuration live).
+    $counts = [];
+    $countRows = $em->createQueryBuilder()
+      ->select('IDENTITY(p.level) AS levelId', 'COUNT(e.id) AS cnt')
+      ->from(Employee::class, 'e')
+      ->join('e.position', 'p')
+      ->where('e.deletedAt IS NULL')
+      ->andWhere('e.isSystem = false')
+      ->andWhere('e.employmentStatus = :status')
+      ->andWhere('p.level IS NOT NULL')
+      ->setParameter('status', 'active')
+      ->groupBy('p.level')
+      ->getQuery()
+      ->getArrayResult();
+    foreach ($countRows as $r) {
+      $counts[(string) $r['levelId']] = (int) $r['cnt'];
+    }
+
+    if (isset($result['data']) && is_array($result['data'])) {
+      foreach ($result['data'] as &$row) {
+        $row['employeeCount'] = $counts[(string) ($row['id'] ?? '')] ?? 0;
+      }
+      unset($row);
+    }
+
+    // 注入「人数」列（位于操作列之前）。 / Inject the headcount column before the actions column.
+    if (isset($result['gridConfig']['columns']) && is_array($result['gridConfig']['columns'])) {
+      $columns = $result['gridConfig']['columns'];
+      $hasColumn = false;
+      foreach ($columns as $c) {
+        if (($c['field'] ?? '') === 'employeeCount') {
+          $hasColumn = true;
+          break;
+        }
+      }
+      if (!$hasColumn) {
+        $headcountColumn = [
+          'field' => 'employeeCount',
+          'label' => $translator->trans('posLevelIndex.headcount'),
+          'visible' => true,
+          'width' => 90,
+          'sortable' => false,
+        ];
+        $insertAt = count($columns);
+        foreach ($columns as $i => $c) {
+          if (($c['field'] ?? '') === 'actions') {
+            $insertAt = $i;
+            break;
+          }
+        }
+        array_splice($columns, $insertAt, 0, [$headcountColumn]);
+        $result['gridConfig']['columns'] = $columns;
+      }
+    }
 
     return $this->json($result);
   }
@@ -397,7 +581,8 @@ class OrgApiController extends AbstractController
   )]
   public function searchUserByKey(
     Request $request,
-    EntityManagerInterface $em
+    EntityManagerInterface $em,
+    \App\Service\Organization\OrgScopeFilter $scopeFilter
   ): ApiResponse {
     $payload = $request->toArray();
     $key = $payload['key'] ?? '';
@@ -420,6 +605,18 @@ class OrgApiController extends AbstractController
     if ($companyId) {
       $qb->andWhere('e.company = :companyId')
          ->setParameter('companyId', $companyId);
+    }
+
+    // 可选范围限制 / optional scope restriction
+    $scope = $scopeFilter->resolve((string) ($payload['scope'] ?? ''));
+    if (!empty($scope['companyIds'])) {
+      $qb->andWhere('e.company IN (:scopeCompanies)')->setParameter('scopeCompanies', $scope['companyIds']);
+    }
+    if (!empty($scope['departmentIds'])) {
+      $qb->andWhere('e.department IN (:scopeDepartments)')->setParameter('scopeDepartments', $scope['departmentIds']);
+    }
+    if ($scopeFilter->resolvesToNothing($scope)) {
+      $qb->andWhere('1 = 0');
     }
 
     // 搜索：姓名 / 工号模糊匹配
@@ -476,5 +673,156 @@ class OrgApiController extends AbstractController
     }
 
     return ApiResponse::success(json_encode($result), '200', 'success');
+  }
+
+  /**
+   * 解析组织对象的关联属性（用于表单控件“数据关联/自动带入”）。
+   * Resolve an org object's related attributes (for control data-linking / auto-fill).
+   *
+   * GET /api/admin/org/relations?type=user|department|company&id=<uuid>
+   * 返回 / returns: { company: {id,name}|null, department: {id,name,path}|null }
+   */
+  #[Route('/api/admin/org/relations', name: 'api_org_relations', methods: ['GET'])]
+  public function relations(Request $request, EntityManagerInterface $em, \App\Service\Organization\DepartmentDisplayService $display): Response
+  {
+    $type = (string) $request->query->get('type', '');
+    $id = (string) $request->query->get('id', '');
+
+    $company = null;
+    $department = null;
+    $employee = null;
+
+    if ($id !== '') {
+      if ($type === 'user') {
+        $employee = $em->getRepository(Employee::class)->find($id);
+        if ($employee) {
+          $company = $employee->getCompany();
+          $department = $employee->getDepartment();
+        }
+      } elseif ($type === 'department') {
+        $dept = $em->getRepository(Department::class)->find($id);
+        if ($dept) {
+          $company = $dept->getCompany();
+        }
+      } elseif ($type === 'company') {
+        $company = $em->getRepository(Company::class)->find($id);
+      }
+    }
+
+    $data = [
+      'company' => ($company && $company->getId())
+        ? ['id' => (string) $company->getId(), 'name' => (string) ($company->getName() ?: $company->getAlias())]
+        : null,
+      'department' => ($department && $department->getId())
+        ? [
+          'id' => (string) $department->getId(),
+          'name' => (string) ($department->getName() ?: $department->getAlias()),
+          'path' => $display->displayName($department),
+        ]
+        : null,
+    ];
+
+    // 人员扩展属性：供「显示信息」（选中人员后额外展示的对象属性）
+    // Extra user attributes for the "display fields" feature.
+    if ($employee) {
+      $position = $employee->getPosition();
+      $level = $position ? $position->getLevel() : null;
+      $data['employeeNo'] = (string) ($employee->getEmployeeNo() ?: '');
+      $data['position'] = ($position && $position->getId())
+        ? ['id' => (string) $position->getId(), 'name' => (string) $position->getName()]
+        : null;
+      $data['positionLevel'] = ($level && $level->getId())
+        ? ['id' => (string) $level->getId(), 'name' => (string) $level->getName()]
+        : null;
+    }
+
+    return ApiResponse::success(json_encode($data), '200', 'success');
+  }
+
+  /**
+   * 组织实体详情（用于人员/部门/公司控件已选值的链接抽屉）
+   * Org entity detail for the link drawer of selected user/department/company values.
+   *
+   * GET /api/admin/org/entity-detail?type=user|department|company&id=<uuid>
+   * 返回 / returns: { type, title, subtitle, fields: [{ labelKey, value }] }
+   */
+  #[Route('/api/admin/org/entity-detail', name: 'api_org_entity_detail', methods: ['GET'])]
+  public function entityDetail(Request $request, EntityManagerInterface $em, \App\Service\Organization\DepartmentDisplayService $display): Response
+  {
+    $type = (string) $request->query->get('type', '');
+    $id = (string) $request->query->get('id', '');
+
+    $fields = [];
+    // 安全调用 getter：部分 getter 声明了 string 返回类型但字段可能为 null，会抛错。
+    // Safe getter call: some getters declare a string return type but may return null.
+    $val = static function (callable $fn) {
+      try { return $fn(); } catch (\Throwable $e) { return null; }
+    };
+    $add = static function (array &$fields, string $labelKey, $value): void {
+      if (is_string($value)) { $value = trim($value); }
+      if ($value === null || $value === '') { return; }
+      $fields[] = ['labelKey' => $labelKey, 'value' => (string) $value];
+    };
+
+    $title = '';
+    $subtitle = '';
+
+    if ($type === 'user') {
+      $emp = $em->getRepository(Employee::class)->find($id);
+      if (!$emp) { return ApiResponse::error('', 'orgDetail.notFound'); }
+      $title = (string) $val(fn () => $emp->getName());
+      $subtitle = (string) $val(fn () => $emp->getEmployeeNo());
+      $add($fields, 'orgDetail.employeeNo', $val(fn () => $emp->getEmployeeNo()));
+      $add($fields, 'orgDetail.englishName', $val(fn () => $emp->getEnglishName()));
+      $dept = $val(fn () => $emp->getDepartment());
+      if ($dept) { $add($fields, 'orgDetail.department', $display->displayName($dept)); }
+      $company = $val(fn () => $emp->getCompany());
+      if ($company) { $add($fields, 'orgDetail.company', $company->getName() ?: $company->getAlias()); }
+      $position = $val(fn () => $emp->getPosition());
+      if ($position) { $add($fields, 'orgDetail.position', $val(fn () => $position->getName())); }
+      $add($fields, 'orgDetail.username', $val(fn () => $emp->getUsername()));
+      $add($fields, 'orgDetail.mobile', $val(fn () => $emp->getMobile()));
+      $add($fields, 'orgDetail.email', $val(fn () => $emp->getEmail()));
+      $hire = $val(fn () => $emp->getHireDate());
+      if ($hire) { $add($fields, 'orgDetail.hireDate', $hire->format('Y-m-d')); }
+      $add($fields, 'orgDetail.status', $val(fn () => $emp->getWorkStatus()) ?: $val(fn () => $emp->getEmploymentStatus()));
+    } elseif ($type === 'department') {
+      $dept = $em->getRepository(Department::class)->find($id);
+      if (!$dept) { return ApiResponse::error('', 'orgDetail.notFound'); }
+      $title = (string) ($val(fn () => $dept->getName()) ?: $val(fn () => $dept->getAlias()));
+      $subtitle = $display->displayName($dept);
+      $add($fields, 'orgDetail.name', $val(fn () => $dept->getName()));
+      $add($fields, 'orgDetail.alias', $val(fn () => $dept->getAlias()));
+      $company = $val(fn () => $dept->getCompany());
+      if ($company) { $add($fields, 'orgDetail.company', $company->getName() ?: $company->getAlias()); }
+      $parent = $val(fn () => $dept->getParent());
+      if ($parent && $val(fn () => $parent->getType()) !== 'corperations') {
+        $add($fields, 'orgDetail.parent', $parent->getName() ?: $parent->getAlias());
+      }
+      $add($fields, 'orgDetail.code', $val(fn () => $dept->getCode()));
+      $add($fields, 'orgDetail.manager', $val(fn () => $dept->getBuMenJingLi()));
+    } elseif ($type === 'company') {
+      $company = $em->getRepository(Company::class)->find($id);
+      if (!$company) { return ApiResponse::error('', 'orgDetail.notFound'); }
+      $title = (string) ($val(fn () => $company->getName()) ?: $val(fn () => $company->getAlias()));
+      $subtitle = (string) $val(fn () => $company->getAlias());
+      $add($fields, 'orgDetail.name', $val(fn () => $company->getName()));
+      $add($fields, 'orgDetail.alias', $val(fn () => $company->getAlias()));
+      $add($fields, 'orgDetail.code', $val(fn () => $company->getCode()));
+      $parent = $val(fn () => $company->getParent());
+      if ($parent) { $add($fields, 'orgDetail.parent', $parent->getName() ?: $parent->getAlias()); }
+      $add($fields, 'orgDetail.phone', $val(fn () => $company->getPhone()));
+      $add($fields, 'orgDetail.email', $val(fn () => $company->getEmail()));
+      $add($fields, 'orgDetail.address', $val(fn () => $company->getAddress()));
+    } else {
+      return ApiResponse::error('', 'orgDetail.badType');
+    }
+
+    return ApiResponse::success(json_encode([
+      'type' => $type,
+      'title' => $title,
+      'subtitle' => $subtitle,
+      'fields' => $fields,
+    ]), '200', 'success');
   }
 }

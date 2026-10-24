@@ -37,8 +37,8 @@ class AgentManager
     }
 
     // Facade methods
-    public function parseQuery(string $text, string $entity, array $currentFilters = []): array
+    public function parseQuery(string $text, string $entity, array $currentFilters = [], ?array $fields = null): array
     {
-        return $this->queryAgent->parseQuery($text, $entity, $currentFilters);
+        return $this->queryAgent->parseQuery($text, $entity, $currentFilters, $fields);
     }
 }

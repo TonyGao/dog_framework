@@ -10,6 +10,9 @@ parameters:
     - 'App\Entity\Organization\Position'
     - 'App\Entity\Organization\Department'
     - 'App\Entity\Organization\Company'
+    - 'App\Entity\Platform\OptionSet'
+    - 'App\Entity\Platform\OptionItem'
+    - 'App\Entity\Platform\OptionSetVersion'
     # 可以继续添加其他需要监听的实体
   entity_gen_stuff:
     use_imports:
@@ -46,10 +49,25 @@ services:
   _instanceof:
     App\Service\AI\Orchestrator\SubAgent\ViewSubAgentInterface:
       tags: ['app.view_sub_agent']
+    App\Service\App\Build\BuildStepInterface:
+      tags: ['app.build_step']
+
+  # 应用构建执行器：注入所有构建步骤 / inject all build steps
+  App\Service\App\Build\BuildPlanExecutor:
+    arguments:
+      $steps: !tagged_iterator app.build_step
 
   App\Service\AI\Orchestrator\ViewEnhanceAgentOrchestrator:
     arguments:
       $subAgents: !tagged_iterator app.view_sub_agent
+
+  # 部门显示路径配置需要项目根目录 / department display config needs the project dir
+  App\Service\Organization\DepartmentDisplayService:
+    arguments:
+      $projectDir: '%kernel.project_dir%'
+  App\Service\Organization\Option\OptionConfig:
+    arguments:
+      $projectDir: '%kernel.project_dir%'
 
   # Register Generic ModelCatalog with specific models
   Symfony\AI\Platform\Bridge\Generic\ModelCatalog:
@@ -124,6 +142,10 @@ services:
   App\Service\AI\Tool\ChromeDevToolsToolProvider: ~
 
   App\Service\AI\Context\ViewEditorAiContext:
+    tags:
+      - { name: 'app.ai_context' }
+
+  App\Service\AI\Context\AppBuilderAiContext:
     tags:
       - { name: 'app.ai_context' }
 

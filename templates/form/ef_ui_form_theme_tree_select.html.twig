@@ -1,0 +1,21 @@
+{%- macro tree_nodes(nodes, level) -%}
+    {%- for node in nodes -%}
+        <li class="ef-tree-select-node" data-value="{{ node.value }}" data-level="{{ level }}">
+            <span class="ef-tree-select-label" style="padding-left: {{ level * 16 }}px;">{{ node.label }}</span>
+            {%- if node.children is defined and node.children|length -%}
+                <ul class="ef-tree-select-children">{{ _self.tree_nodes(node.children, level + 1) }}</ul>
+            {%- endif -%}
+        </li>
+    {%- endfor -%}
+{%- endmacro -%}
+
+{%- block tree_select_widget -%}
+<div class="ef-tree-select"
+     data-multiple="{{ multiple|default(false) ? '1' : '0' }}"
+     data-target="{{ id }}">
+    <ul class="ef-tree-select-list" style="list-style: none; margin: 0; padding: 8px; border: 1px solid #e2e8f0; border-radius: 6px; max-height: 260px; overflow: auto;">
+        {{ _self.tree_nodes(tree|default([]), 0) }}
+    </ul>
+</div>
+<input type="hidden" id="{{ id }}" name="{{ full_name }}" value="{{ value|default('')|e('html_attr') }}">
+{%- endblock tree_select_widget -%}

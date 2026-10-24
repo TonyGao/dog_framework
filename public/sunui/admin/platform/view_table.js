@@ -5,6 +5,22 @@ $(document).ready(function() {
   // 初始化表格调整大小功能
   initTableResize();
 
+  // 单元格宽高被调整后，刷新选择框（拖拽中实时 + 释放后），避免 selection-border 停留在旧尺寸。
+  // Refresh the selection border after a cell is resized (live during drag + on release), so the
+  // border does not keep the previous width/height.
+  function efRefreshSelectionBorder() {
+    var $active = $('.ef-table-component td[data-cell-active="true"], .ef-table-component th[data-cell-active="true"], .ef-table td[data-cell-active="true"], .ef-table th[data-cell-active="true"]');
+    if (!$active.length || !window.viewEditor || typeof window.viewEditor.showSelectionBorder !== 'function') return;
+    try { window.viewEditor.showSelectionBorder($active); } catch (e) { /* ignore */ }
+  }
+  $(document).on('mousemove', function () {
+    if ($('.ef-table-component.resizing').length) { efRefreshSelectionBorder(); }
+  });
+  $(document).on('mouseup', function () {
+    // 尺寸在 mouseup 才真正应用，延后一帧再刷新 / size is applied on mouseup, refresh next tick
+    setTimeout(efRefreshSelectionBorder, 0);
+  });
+
   // 启动观察器，监听 ef-table 的插入
   const observer = new MutationObserver(function(mutationsList) {
     for (const mutation of mutationsList) {

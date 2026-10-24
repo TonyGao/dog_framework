@@ -6,6 +6,12 @@ twig:
         - 'form/ef_ui_form_theme.html.twig'
         - 'form/ef_ui_form_theme_department.html.twig'
         - 'form/ef_ui_form_theme_user.html.twig'
+        - 'form/ef_ui_form_theme_org_selector.html.twig'
+        - 'form/ef_ui_form_theme_option_tree.html.twig'
+        - 'form/ef_ui_form_theme_signature.html.twig'
+        - 'form/ef_ui_form_theme_tree_select.html.twig'
+        - 'form/ef_ui_form_theme_transfer.html.twig'
+        - 'form/ef_ui_form_theme_region_address.html.twig'
     # extensions:
     #     - App\Twig\TwigExtension
 

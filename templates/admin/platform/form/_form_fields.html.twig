@@ -141,6 +141,48 @@ form.edit-form {
   {% for field in fields %}
     {% set fieldName = field.fieldName %}
     {% set colSpan = field.config.colSpan|default(1) %}
+    {% if field.fieldType == 'divider' %}
+    <div class="editor-field-row ef-layout-field" data-field-name="{{ fieldName }}" style="width: 100%; display: block;">
+      <div class="ef-component ef-form-label" data-field-name="{{ fieldName }}" data-field-type="divider" style="display: none;"><label class="ef-form-item-label">{{ field.fieldLabel }}</label></div>
+      <div class="ef-component ef-form-widget" data-field-name="{{ fieldName }}" data-field-type="divider" style="width: 100%;">
+        <hr style="border: none; border-top: {{ field.config.dashed|default(false) ? '1px dashed' : '1px solid' }} #cbd5e1; margin: 10px 0;">
+      </div>
+    </div>
+    {% elseif field.fieldType == 'section' %}
+    <div class="editor-field-row ef-layout-field" data-field-name="{{ fieldName }}" style="width: 100%; display: block;">
+      <div class="ef-component ef-form-label" data-field-name="{{ fieldName }}" data-field-type="section" style="display: none;"><label class="ef-form-item-label">{{ field.fieldLabel }}</label></div>
+      <div class="ef-component ef-form-widget" data-field-name="{{ fieldName }}" data-field-type="section" style="width: 100%; text-align: {{ field.config.sectionAlign|default('left') }};">
+        <div style="font-weight: 600; color: #1e293b; font-size: 15px; padding: 4px 0;">{{ field.config.sectionTitle|default(field.fieldLabel) }}</div>
+        {% if field.config.sectionDivider|default(true) %}<div style="height: 1px; background: #e2e8f0; margin: 6px 0;"></div>{% endif %}
+      </div>
+    </div>
+    {% elseif field.fieldType == 'descriptionText' %}
+    <div class="editor-field-row ef-layout-field" data-field-name="{{ fieldName }}" style="width: 100%; display: block;">
+      <div class="ef-component ef-form-widget" data-field-name="{{ fieldName }}" data-field-type="descriptionText" style="width: 100%;"><span style="color: #334155; font-size: 13px;">{{ field.fieldLabel }}</span></div>
+    </div>
+    {% elseif field.fieldType == 'link' %}
+    <div class="editor-field-row ef-layout-field" data-field-name="{{ fieldName }}" style="width: 100%; display: block;">
+      <div class="ef-component ef-form-widget" data-field-name="{{ fieldName }}" data-field-type="link" style="width: 100%;"><a href="javascript:void(0)" class="ef-link">{{ field.fieldLabel }}</a></div>
+    </div>
+    {% elseif field.fieldType == 'staticText' %}
+    <div class="editor-field-row ef-layout-field" data-field-name="{{ fieldName }}" style="width: 100%; display: block;">
+      <div class="ef-component ef-form-widget" data-field-name="{{ fieldName }}" data-field-type="staticText" style="width: 100%;"><span style="color: #334155; font-size: 13px;">{{ field.fieldLabel }}</span></div>
+    </div>
+    {% elseif field.fieldType == 'badge' %}
+    <div class="editor-field-row ef-layout-field" data-field-name="{{ fieldName }}" style="width: 100%; display: block;">
+      <div class="ef-component ef-form-widget" data-field-name="{{ fieldName }}" data-field-type="badge" style="width: 100%;"><span class="ef-label ef-label-primary">{{ field.fieldLabel }}</span></div>
+    </div>
+    {% elseif field.fieldType == 'progress' %}
+    <div class="editor-field-row ef-layout-field" data-field-name="{{ fieldName }}" style="width: 100%; display: block;">
+      <div class="ef-component ef-form-widget" data-field-name="{{ fieldName }}" data-field-type="progress" style="width: 100%;"><div style="height: 8px; border-radius: 4px; background: #e2e8f0; overflow: hidden;"><div style="width: {{ field.config.progress|default(60) }}%; height: 100%; background: #3370ff;"></div></div></div>
+    </div>
+    {% elseif field.fieldType == 'aiFill' %}
+    <div class="editor-field-row ef-layout-field" data-field-name="{{ fieldName }}" style="width: 100%; display: block;">
+      <div class="ef-component ef-form-widget" data-field-name="{{ fieldName }}" data-field-type="aiFill" style="width: 100%;">
+        <button type="button" class="btn primary small ef-ai-fill-btn" data-ai-prompt="{{ field.config.aiPrompt|default('') }}" data-ai-role="{{ field.config.aiRole|default('lightweight') }}" disabled><i class="fa-solid fa-wand-magic-sparkles" style="margin-right: 4px;"></i>{{ field.fieldLabel }}</button>
+      </div>
+    </div>
+    {% else %}
     {% if field.config.sectionDivider is defined and field.config.sectionDivider %}
     <div class="form-section-divider"></div>
     {% endif %}
@@ -202,10 +244,33 @@ form.edit-form {
       </div>
     </div>
     {% endif %}
+    {% endif %}
   {% endfor %}
 {% else %}
   {% for field in fields %}
     {% set fieldName = field.fieldName %}
+    {% if field.fieldType == 'divider' %}
+    <div class="form-layout-divider" style="grid-column: 1 / -1;"><hr style="border: none; border-top: {{ field.config.dashed|default(false) ? '1px dashed' : '1px solid' }} #cbd5e1; margin: 10px 0;"></div>
+    {% elseif field.fieldType == 'section' %}
+    <div class="form-section-header" style="grid-column: 1 / -1; text-align: {{ field.config.sectionAlign|default('left') }};">
+      <h4 style="margin: 0; font-size: 16px; font-weight: 600; color: #1e293b;">{{ field.config.sectionTitle|default(field.fieldLabel)|trans }}</h4>
+      {% if field.config.sectionDivider|default(true) %}<div style="height: 1px; background: #f1f5f9; margin: 8px 0;"></div>{% endif %}
+    </div>
+    {% elseif field.fieldType == 'descriptionText' %}
+    <div class="form-layout-desc" style="grid-column: 1 / -1; color: #334155; font-size: 13px;">{{ field.fieldLabel|trans }}</div>
+    {% elseif field.fieldType == 'link' %}
+    <div class="form-layout-link" style="grid-column: 1 / -1;"><a href="{{ field.config.linkUrl|default('#') }}" class="ef-link">{{ field.fieldLabel|trans }}</a></div>
+    {% elseif field.fieldType == 'staticText' %}
+    <div class="form-layout-desc" style="grid-column: 1 / -1; color: #334155; font-size: 13px;">{{ field.fieldLabel|trans }}</div>
+    {% elseif field.fieldType == 'badge' %}
+    <div style="grid-column: 1 / -1;"><span class="ef-label ef-label-primary">{{ field.fieldLabel|trans }}</span></div>
+    {% elseif field.fieldType == 'progress' %}
+    <div style="grid-column: 1 / -1;"><div style="height: 8px; border-radius: 4px; background: #e2e8f0; overflow: hidden;"><div style="width: {{ field.config.progress|default(60) }}%; height: 100%; background: #3370ff;"></div></div></div>
+    {% elseif field.fieldType == 'aiFill' %}
+    <div style="grid-column: 1 / -1;">
+      <button type="button" class="btn primary small ef-ai-fill-btn" data-ai-prompt="{{ field.config.aiPrompt|default('') }}" data-ai-role="{{ field.config.aiRole|default('lightweight') }}"><i class="fa-solid fa-wand-magic-sparkles" style="margin-right: 4px;"></i>{{ field.fieldLabel|trans }}</button>
+    </div>
+    {% else %}
     {% if field.config.sectionDivider is defined and field.config.sectionDivider %}
     <div class="form-section-divider"></div>
     {% endif %}
@@ -227,7 +292,7 @@ form.edit-form {
       {% set _widgetAttr = _widgetAttr|merge({'data-required-bg': _requiredBg}) %}
     {% endif %}
     {% if _fieldLayout == 'vertical' %}
-    <div class="form-group-vertical">
+    <div class="form-group-vertical" data-field-name="{{ fieldName }}"{% if field.config.showCondition is defined and field.config.showCondition %} data-condition='{{ field.config.showCondition|json_encode|e('html_attr') }}'{% endif %}>
       <label class="form-label">{{ form_label(attribute(form, fieldName)) }}</label>
       <div>
         {% if _widgetAttr is not empty %}
@@ -239,7 +304,7 @@ form.edit-form {
       </div>
     </div>
     {% else %}
-    <div class="ef-row ef-row-align-start ef-row-justify-start ef-form-item ef-form-item-layout-horizontal">
+    <div class="ef-row ef-row-align-start ef-row-justify-start ef-form-item ef-form-item-layout-horizontal" data-field-name="{{ fieldName }}"{% if field.config.showCondition is defined and field.config.showCondition %} data-condition='{{ field.config.showCondition|json_encode|e('html_attr') }}'{% endif %}>
       {% set labelCol = field.config.labelCol|default(8) %}
       {% set widgetCol = 24 - labelCol %}
       <div class="ef-col ef-col-{{ labelCol }} ef-form-item-label-col">
@@ -258,6 +323,7 @@ form.edit-form {
         </div>
       </div>
     </div>
+    {% endif %}
     {% endif %}
   {% endfor %}
 {% endif %}
@@ -355,6 +421,174 @@ form.edit-form {
       var self = this;
       setTimeout(function() { toggleSwitchBg(self); }, 0);
     });
+  }
+
+  // 计算时长：按起止日期在前端计算 / computed duration from start/end dates
+  function efParseDate(v) {
+    if (!v) { return null; }
+    var d = new Date(String(v).replace(' ', 'T'));
+    return isNaN(d.getTime()) ? null : d;
+  }
+  function efFindFieldInput(name) {
+    if (!name) { return null; }
+    return document.querySelector('input[name$="[' + name + ']"]') || document.querySelector('[data-field-name="' + name + '"]');
+  }
+  var durations = document.querySelectorAll('input[data-duration="1"]');
+  for (var k = 0; k < durations.length; k++) {
+    (function(el) {
+      var fromName = el.getAttribute('data-from') || '';
+      var toName = el.getAttribute('data-to') || '';
+      var unit = el.getAttribute('data-unit') || 'day';
+      var scale = parseInt(el.getAttribute('data-scale') || '0', 10) || 0;
+      function calc() {
+        var f = efFindFieldInput(fromName), t = efFindFieldInput(toName);
+        if (!f || !t) { return; }
+        var df = efParseDate(f.value), dt = efParseDate(t.value);
+        if (!df || !dt) { return; }
+        var ms = dt.getTime() - df.getTime();
+        var val;
+        if (unit === 'hour') { val = ms / 3600000; }
+        else if (unit === 'minute') { val = ms / 60000; }
+        else if (unit === 'day') { val = ms / 86400000; }
+        else { val = ms / 1000; }
+        el.value = scale > 0 ? val.toFixed(scale) : String(Math.round(val));
+      }
+      var fEl = efFindFieldInput(fromName), tEl = efFindFieldInput(toName);
+      if (fEl) { fEl.addEventListener('change', calc); fEl.addEventListener('input', calc); }
+      if (tEl) { tEl.addEventListener('change', calc); tEl.addEventListener('input', calc); }
+      calc();
+    })(durations[k]);
+  }
+
+  // 金额大写展示 / amount in Chinese uppercase
+  function efAmountUpper(num) {
+    if (isNaN(num) || num === '' || num === null) { return ''; }
+    var n = Math.abs(Number(num));
+    var fraction = ['角', '分'];
+    var digit = ['零', '壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖'];
+    var unit = [['元', '万', '亿'], ['', '拾', '佰', '仟']];
+    var head = Number(num) < 0 ? '负' : '';
+    var s = '';
+    for (var i = 0; i < fraction.length; i++) {
+      s += (digit[Math.floor(n * 10 * Math.pow(10, i)) % 10] + fraction[i]).replace(/零./, '');
+    }
+    s = s || '整';
+    n = Math.floor(n);
+    for (var u = 0; u < unit[0].length && n > 0; u++) {
+      var p = '';
+      for (var j = 0; j < unit[1].length && n > 0; j++) {
+        p = digit[n % 10] + unit[1][j] + p;
+        n = Math.floor(n / 10);
+      }
+      s = p.replace(/(零.)*零$/, '').replace(/^$/, '零') + unit[0][u] + s;
+    }
+    return head + s.replace(/(零.)*零元/, '元').replace(/(零.)+/g, '零').replace(/^整$/, '零元整');
+  }
+  var upperInputs = document.querySelectorAll('input[data-uppercase="1"]');
+  for (var u = 0; u < upperInputs.length; u++) {
+    (function(el) {
+      var tip = document.createElement('div');
+      tip.className = 'ef-amount-upper';
+      tip.style.cssText = 'font-size:12px;color:#64748b;margin-top:4px;';
+      el.parentNode && el.parentNode.appendChild(tip);
+      function refresh() { tip.textContent = el.value === '' ? '' : efAmountUpper(el.value); }
+      el.addEventListener('input', refresh);
+      el.addEventListener('change', refresh);
+      refresh();
+    })(upperInputs[u]);
+  }
+
+  // 条件显示：按 showCondition 切换字段可见性 / condition visibility
+  function efGetFieldValue(name) {
+    var nodes = document.querySelectorAll('[name$="[' + name + ']"], [name$="[' + name + '][]"]');
+    if (!nodes.length) { return ''; }
+    var first = nodes[0];
+    if (first.type === 'radio') {
+      var checked = document.querySelector('[name$="[' + name + ']"]:checked');
+      return checked ? checked.value : '';
+    }
+    if (first.type === 'checkbox') {
+      var vals = [];
+      for (var i = 0; i < nodes.length; i++) { if (nodes[i].checked) { vals.push(nodes[i].value); } }
+      return vals;
+    }
+    return first.value;
+  }
+  function efEvalCondition(cond) {
+    if (!cond || !cond.rules || !cond.rules.length) { return true; }
+    var results = cond.rules.map(function(r) {
+      var v = efGetFieldValue(r.field);
+      var vs = Object.prototype.toString.call(v) === '[object Array]' ? v.map(String) : [String(v)];
+      var val = (r.value == null) ? '' : String(r.value);
+      switch (r.op) {
+        case 'eq': return vs.indexOf(val) !== -1;
+        case 'ne': return vs.indexOf(val) === -1;
+        case 'contains': return vs.some(function(x) { return x.indexOf(val) !== -1; });
+        case 'gt': return parseFloat(vs[0]) > parseFloat(val);
+        case 'ge': return parseFloat(vs[0]) >= parseFloat(val);
+        case 'lt': return parseFloat(vs[0]) < parseFloat(val);
+        case 'le': return parseFloat(vs[0]) <= parseFloat(val);
+        case 'empty': return !vs[0];
+        case 'notEmpty': return !!vs[0];
+        case 'true': return vs[0] === '1' || vs[0] === 'true';
+        case 'false': return !(vs[0] === '1' || vs[0] === 'true');
+        default: return true;
+      }
+    });
+    return cond.join === 'or' ? results.some(Boolean) : results.every(Boolean);
+  }
+  function efApplyConditions() {
+    var rows = document.querySelectorAll('[data-condition]');
+    for (var i = 0; i < rows.length; i++) {
+      var raw = rows[i].getAttribute('data-condition');
+      if (!raw) { continue; }
+      var cond;
+      try { cond = JSON.parse(raw); } catch (e) { continue; }
+      rows[i].style.display = efEvalCondition(cond) ? '' : 'none';
+    }
+  }
+  document.addEventListener('input', efApplyConditions);
+  document.addEventListener('change', efApplyConditions);
+  efApplyConditions();
+
+  // 计算公式客户端预览 / formula client-side preview
+  var formulaInputs = document.querySelectorAll('input[data-formula="1"]');
+  for (var fi = 0; fi < formulaInputs.length; fi++) {
+    (function(el) {
+      var expr = el.getAttribute('data-expr') || '';
+      var scale = parseInt(el.getAttribute('data-scale') || '2', 10);
+      if (!expr) { return; }
+      function calc() {
+        if (!/^[A-Za-z0-9_.+\-*/()\s]+$/.test(expr)) { return; }
+        var replaced = expr.replace(/[A-Za-z_][A-Za-z0-9_]*/g, function(name) {
+          var v = efGetFieldValue(name);
+          var num = parseFloat(Object.prototype.toString.call(v) === '[object Array]' ? v[0] : v);
+          return isNaN(num) ? '0' : String(num);
+        });
+        try {
+          var r = Function('return (' + replaced + ')')();
+          if (typeof r === 'number' && isFinite(r)) { el.value = r.toFixed(scale); }
+        } catch (e) {}
+      }
+      document.addEventListener('input', calc);
+      document.addEventListener('change', calc);
+      calc();
+    })(formulaInputs[fi]);
+  }
+
+  // 定位：请求浏览器定位填入坐标 / location: fill coordinates from browser geolocation
+  var locationInputs = document.querySelectorAll('input[data-location="1"]');
+  for (var li = 0; li < locationInputs.length; li++) {
+    (function(el) {
+      function locate() {
+        if (!navigator.geolocation) { return; }
+        navigator.geolocation.getCurrentPosition(function(pos) {
+          el.value = pos.coords.latitude.toFixed(6) + ',' + pos.coords.longitude.toFixed(6);
+        });
+      }
+      el.addEventListener('click', locate);
+      el.addEventListener('focus', locate);
+    })(locationInputs[li]);
   }
 })();
 </script>

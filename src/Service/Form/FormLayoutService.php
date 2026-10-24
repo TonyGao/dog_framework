@@ -277,7 +277,9 @@ class FormLayoutService
             $sc = $view->getSectionConfig() ?? [];
             if (($sc['contentWidth'] ?? null) === 'boxed' && !empty($sc['width'])) {
                 $unit = $sc['unit'] ?? 'px';
-                $html = '<div class="ef-view-boxed" style="width:' . ((float) $sc['width']) . $unit . ';max-width:100%;margin:0 auto;box-sizing:border-box;">' . $html . '</div>';
+                // 左对齐（而非 margin:0 auto 居中）：宽屏下贴近左侧菜单，避免表单漂到远处 /
+                // left-aligned (not centered with margin:0 auto): stays near the left menu on wide screens
+                $html = '<div class="ef-view-boxed" style="width:' . ((float) $sc['width']) . $unit . ';max-width:100%;margin:0;box-sizing:border-box;">' . $html . '</div>';
             }
 
             return $html;
@@ -422,6 +424,21 @@ class FormLayoutService
     }
 
     /**
+     * 清除设计 HTML 中固化的“选中态”痕迹（动态选择边框、活动单元格、删除控件按钮）。
+     * 这些仅编辑器运行期存在；历史保存曾把它们写入 design.twig，渲染前必须剥离，
+     * 否则排版/预览会出现游离的蓝色选择框与“已选”单元格。
+     * Strip transient editor-only selection artifacts that older saves persisted into the design.
+     */
+    private function stripTransientSelectionState(string $html): string
+    {
+        $html = (string) preg_replace('/<div\s+class="[^"]*selection-border[^"]*"[^>]*>\s*<\/div>/s', '', $html);
+        $html = (string) preg_replace('/\s+data-cell-active="[^"]*"/', '', $html);
+        $html = (string) preg_replace('/<span\s+class="[^"]*ef-widget-delete-btn[^"]*"[^>]*>.*?<\/span>/s', '', $html);
+
+        return $html;
+    }
+
+    /**
      * 渲染整页（page 形态）：读设计文件 → 提取页面壳 → 替换 data-view-form 占位为表单片段。
      */
     public function renderPage(View $view, object $data, array $options = []): string
@@ -432,7 +449,7 @@ class FormLayoutService
             return '<div style="padding:24px;color:#94a3b8;">该视图暂无页面内容</div>';
         }
 
-        $design = (string) file_get_contents($designFile);
+        $design = $this->stripTransientSelectionState((string) file_get_contents($designFile));
 
         // 自定义 Twig 表单设计：设计本身就是完整页面，直接渲染（含 form + CSRF），控件为框架标准控件
         $this->ensureSession();
@@ -454,16 +471,93 @@ class FormLayoutService
             return (string) preg_replace('/<div\s+data-view-form="[^"]*"[^>]*><\/div>/', $fragment, $shell);
         }
 
-        // 无占位：若设计本质是表单字段区，则渲染生产态完整表单（form_start/CSRF 实时生成）
-        $isFormContent = str_contains($shell, 'data-field-name')
-            || str_contains($shell, 'ef-form-label')
-            || str_contains($shell, 'editor-field-row');
-        if ($isFormContent) {
+        // 字段行式设计（无自定义布局）才渲染生产态完整表单；
+        // 自定义布局（如表格内嵌控件）保留设计本身，避免布局被丢弃。
+        // Only a plain field-row design renders the production form; a custom layout (e.g. controls
+        // embedded in a table) keeps the authored design so the layout is preserved.
+        $isFieldRowDesign = str_contains($shell, 'editor-field-row') || str_contains($shell, 'ef-form-label');
+        if ($isFieldRowDesign && !str_contains($shell, 'ef-table')) {
             return $this->renderFragment($view, $data, $options);
         }
 
-        // 纯静态页面壳（无表单）
-        return $shell;
+        // 自定义布局：去除编辑器专用元素/属性后返回
+        // custom layout: strip editor-only elements/attributes
+        return $this->stripEditorChrome($shell);
+    }
+
+    /**
+     * 去除设计里的编辑器专用元素与属性（Table 标签、调整手柄、快捷按钮、选中态等），
+     * 使运行/预览页面与最终表单一致。
+     * Remove editor-only elements and attributes (Table labels, resize handles, quick controls,
+     * selection state) so the rendered page matches the final form.
+     */
+    private function stripEditorChrome(string $html): string
+    {
+        if (trim($html) === '') {
+            return $html;
+        }
+
+        $useErrors = libxml_use_internal_errors(true);
+        $dom = new \DOMDocument();
+        $dom->loadHTML('<?xml encoding="UTF-8">' . $html, LIBXML_NOWARNING | LIBXML_NOERROR);
+        libxml_use_internal_errors($useErrors);
+
+        $xpath = new \DOMXPath($dom);
+        $removeQueries = [
+            '//*[contains(concat(" ", normalize-space(@class), " "), " ef-component-labels ")]',
+            '//*[contains(concat(" ", normalize-space(@class), " "), " td-handle ")]',
+            '//*[contains(concat(" ", normalize-space(@class), " "), " ef-table-controls ")]',
+            '//*[contains(concat(" ", normalize-space(@class), " "), " section-controls ")]',
+            '//*[@id="css-selection-overlay"]',
+            '//*[@id="css-drag-rect"]',
+        ];
+        foreach ($removeQueries as $query) {
+            foreach (iterator_to_array($xpath->query($query)) as $node) {
+                if ($node->parentNode) {
+                    $node->parentNode->removeChild($node);
+                }
+            }
+        }
+
+        $stripAttrs = ['contenteditable', 'data-cell-active', 'key-press', 'key-event', 'key-scope', 'data-merged', 'tabindex', 'data-shortcuts-disabled'];
+        foreach (iterator_to_array($xpath->query('//*')) as $el) {
+            if ($el instanceof \DOMElement) {
+                foreach ($stripAttrs as $attr) {
+                    $el->removeAttribute($attr);
+                }
+            }
+        }
+
+        // 表格单元格默认的虚线边框（颜色 #d5d8dc / rgb(213,216,220)）只是编辑器里的布局参考，
+        // 运行/预览页不应显示；仅把该“参考色”替换为透明，用户自定义的边框颜色保留。
+        // The default dashed cell borders (color #d5d8dc / rgb(213,216,220)) are editor-only layout
+        // guides; make just that guide color transparent while keeping user custom border colors.
+        foreach (iterator_to_array($xpath->query('//td|//th')) as $cell) {
+            if (!$cell instanceof \DOMElement) {
+                continue;
+            }
+            $style = $cell->getAttribute('style');
+            if ($style === '' || stripos($style, 'border') === false) {
+                continue;
+            }
+            $clean = preg_replace('/rgb\(\s*213\s*,\s*216\s*,\s*220\s*\)/i', 'transparent', $style);
+            $clean = preg_replace('/#d5d8dc/i', 'transparent', (string) $clean);
+            if ($clean !== $style) {
+                $cell->setAttribute('style', (string) $clean);
+            }
+        }
+
+        $body = $dom->getElementsByTagName('body')->item(0);
+        if (!$body) {
+            return $html;
+        }
+
+        $out = '';
+        foreach ($body->childNodes as $child) {
+            $out .= $dom->saveHTML($child);
+        }
+
+        return $out;
     }
 
     private function extractSectionContentInnerHtml(string $html): string

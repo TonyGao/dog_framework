@@ -762,35 +762,40 @@ body {
   position: relative;
   z-index: 1001;
   flex: none;
-  width: 15px;
+  width: 0;
+  min-width: 0;
   transition: width 0.3s ease-in-out;
 }
 
-/* 展开按钮样式 */
+/* 展开按钮样式（收起后可见，不占宽度） */
 .app-side-menu-scroll-btn {
   display: none; /* 默认不显示 */
   justify-content: center;
   align-items: center;
-  width: 15px;
-  height: 48px; /* 设置按钮高度 */
-  background-color: #3b82f6; /* 设置蓝色背景 */
-  color: #fff; /* 设置字体颜色 */
+  width: 16px;
+  height: 46px;
+  background-color: #3b82f6;
+  color: #fff;
   cursor: pointer;
-  transition: all 0.3s ease-in-out;
+  transition: background-color 0.2s ease-in-out;
   position: absolute;
   left: 0;
-  top: 50%; /* 垂直居中 */
+  top: 50%;
   transform: translateY(-50%);
-  z-index: 1000;
-
-  /* 使用 clip-path 创建梯形效果 */
-  clip-path: polygon(0 0, 100% 15%, 100% 85%, 0 100%);
+  z-index: 1002;
+  clip-path: polygon(0 0, 100% 12%, 100% 88%, 0 100%);
 }
 
 .app-side-menu-scroll-btn i {
-  color: #fff; /* 图标颜色 */
-  font-size: 18px;
+  color: #fff;
+  font-size: 14px;
 }
+
+/* 系统菜单（蓝）与编辑器组件库（绿）区分：颜色 + 上下错开 */
+.app-side-menu.system-menu .app-side-menu-scroll-btn { background-color: #3b82f6; top: 34%; }
+.app-side-menu.editor-palette .app-side-menu-scroll-btn { background-color: #10b981; top: 66%; }
+.app-side-menu.system-menu .side-scroll-btn { background-color: #3b82f6; }
+.app-side-menu.editor-palette .side-scroll-btn { background-color: #10b981; }
 
 .side-menu-one {
   overflow-x: hidden;
@@ -809,23 +814,27 @@ body {
 }
 
 .side-scroll-btn {
-  transition: all 0.4s cubic-bezier(0.25, 0.1, 0.05, 1);
-  -webkit-transition: all 0.4s cubic-bezier(0.25, 0.1, 0.05, 1);
+  transition: background-color 0.2s ease-in-out;
   display: flex;
   position: absolute;
-  right: 0;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
   justify-content: center;
   align-items: center;
-  width: 48px;
-  height: 48px;
-  font-size: medium;
+  width: 16px;
+  height: 46px;
+  color: #fff;
+  cursor: pointer;
+  z-index: 1002;
+  clip-path: polygon(100% 0, 0 12%, 0 88%, 100% 100%);
 }
 
 .side-scroll-btn i {
   z-index: 100;
-  width: 24px;
-  height: 24px;
   cursor: pointer;
+  font-size: 14px;
+  color: #fff;
 }
 
 .side-home {
@@ -1025,3 +1034,39 @@ body {
   width: fit-content;
   align-self: center;
 }
+
+/* 系统菜单右缘拖拽调整宽度 / system menu width resizer */
+.app-side-menu { position: relative; }
+.app-side-menu.system-menu .side-menu-resizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 10px;
+  height: 100%;
+  cursor: ew-resize;
+  z-index: 1011;
+  background: transparent;
+}
+.app-side-menu.system-menu .side-menu-resizer:hover,
+.app-side-menu.system-menu .side-menu-resizer.dragging { background: rgba(59, 130, 246, 0.25); }
+.app-side-menu.system-menu .side-menu-resizer::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 3px;
+  width: 2px;
+  height: 44px;
+  transform: translateY(-50%);
+  background: rgba(100, 116, 139, 0.45);
+  border-radius: 2px;
+}
+.app-side-menu.system-menu.resizing .admin-aside-outer,
+.app-side-menu.system-menu.resizing .side-menu-two { transition: none !important; }
+.app-side-menu.system-menu .item-menu-content,
+.app-side-menu.system-menu .side-home.link { width: 100%; box-sizing: border-box; }
+
+/* 允许系统菜单收窄到小于内容最小宽度并截断文本 / allow the menu to shrink and truncate text */
+.app-side-menu.system-menu .admin-aside-outer,
+.app-side-menu.system-menu .side-menu-two { min-width: 0; }
+.app-side-menu.system-menu .item-menu-content { overflow: hidden; }
+.app-side-menu.system-menu .item-menu-content .link-text-content { overflow: hidden; text-overflow: ellipsis; }

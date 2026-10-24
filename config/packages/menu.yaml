@@ -33,7 +33,11 @@ parameters:
         '/admin/platform/restful/index',
         '模型和接口',
       ]
+    - ['LLM配置', 'fa-solid fa-robot', '/admin/platform/llm-config', '模型和接口']
     - ['应用程序构建器', 'fa-solid fa-compass-drafting', '#', 'root']
+    - ['应用中心', 'fa-solid fa-cubes', '/admin/app/index', '应用程序构建器']
+    - ['工作台', 'fa-solid fa-table-columns', '/admin/workbench', '应用程序构建器']
+    - ['待办中心', 'fa-solid fa-list-check', '/admin/workflow/todo', '应用程序构建器']
     - [
         '视图设计器',
         'fa-solid fa-eye',
@@ -53,6 +57,7 @@ parameters:
         'root',
       ]
     - ['系统设置', 'fa-solid fa-gears', '#', 'root']
+    - ['选项与枚举', 'fa-solid fa-list-ul', '/admin/system/option', '系统设置']
     - ['存储配置', 'fa-solid fa-server', '/admin/storage', '系统设置']
     - ['安全配置', 'fa-solid fa-shield', '/admin/security', '系统设置']
     - ['邮件配置', 'fa-solid fa-envelope', '/admin/email', '系统设置']

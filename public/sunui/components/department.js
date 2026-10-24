@@ -1,4 +1,108 @@
 $(document).ready(function () {
+  // 转义属性值 / Escape attribute values.
+  function escAttr(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  // 依据控件的 data-full-path（或服务端返回值）选择标签文案。
+  // Pick the label per the control's data-full-path (or the server-resolved value).
+  function departmentDisplayLabel(container, fallback, name, path) {
+    var mode = container.attr('data-full-path');
+    if (mode === 'false') { return name || fallback; }
+    if (mode === 'true') { return path || fallback; }
+    return fallback;
+  }
+
+  // 切换所有已选部门的标签（全路径 <-> 仅名称）。
+  // Relabel all selected departments (full path <-> name only).
+  function relabelSelections(full) {
+    $('.ef-department-selection-li .ef-link').each(function () {
+      var $a = $(this);
+      var name = $a.attr('data-name');
+      var path = $a.attr('data-path');
+      if (!name && !path) { return; }
+      $a.text(full ? (path || name) : (name || path));
+    });
+  }
+  window.efDepartmentRelabelSelections = relabelSelections;
+
+  // 显示并聚焦输入框：延后聚焦，避免点击链接等默认行为把焦点抢回。
+  // Reveal and focus the input, deferred so the click default focus doesn't override it.
+  function revealDepartmentInput(input) {
+    if (!input || !input.length) { return; }
+    input.show();
+    setTimeout(function () {
+      try { input[0].focus(); } catch (e) { /* ignore */ }
+    }, 0);
+  }
+
+  // ===== 多选部门：一键清空已选 / multiple-select department: one-click clear-all =====
+  function deptClearLabel() {
+    return (typeof window.t === 'function') ? window.t('formControl.clearDepartments') : 'Clear departments';
+  }
+
+  // 为多选部门控件追加“清空已选”按钮 / append the clear-all button to multiple-select controls
+  function ensureDeptClearAll($ctrl) {
+    if (!$ctrl || !$ctrl.length) { return; }
+    var mode = $ctrl.find('.ef-department-view-input').attr('mode') || 'single';
+    var $btn = $ctrl.children('.ef-department-view-clear-btn');
+    if (mode !== 'multiple') { $btn.remove(); return; }
+    if (!$btn.length) {
+      var label = escAttr(deptClearLabel());
+      $ctrl.append('<span class="ef-department-view-suffix ef-department-view-clear-btn" role="button" tabindex="-1" title="' + label + '" aria-label="' + label + '">'
+        + '<span class="ef-department-view-icon"><i class="fa-solid fa-circle-xmark"></i></span></span>');
+      $btn = $ctrl.children('.ef-department-view-clear-btn');
+    }
+    refreshDeptClearAll($ctrl);
+  }
+
+  // 有已选项时显示按钮 / show the button only when something is selected
+  function refreshDeptClearAll($ctrl) {
+    var $btn = $ctrl.children('.ef-department-view-clear-btn');
+    if (!$btn.length) { return; }
+    var n = $ctrl.find('.ef-department-selection-span ul li').length;
+    $btn.toggleClass('is-visible', n > 0);
+  }
+
+  function clearDepartmentSelection($ctrl) {
+    if (!$ctrl || !$ctrl.length) { return; }
+    $ctrl.find('.ef-department-selection-span ul').first().empty();
+    var $input = $ctrl.find('.ef-department-view-input');
+    $input.attr('chose', 'false').val('');
+    $ctrl.attr('chosen', 'false');
+    var $hidden = $ctrl.find('input[type="hidden"]').last();
+    if ($hidden.length) { $hidden.val(''); }
+    refreshDeptClearAll($ctrl);
+  }
+
+  function setupDeptClearAll($ctrl) {
+    if (!$ctrl || !$ctrl.length) { return; }
+    ensureDeptClearAll($ctrl);
+    var input = $ctrl.find('.ef-department-view-input')[0];
+    if (input && !$ctrl.data('efClearModeObs')) {
+      $ctrl.data('efClearModeObs', true);
+      if (typeof MutationObserver !== 'undefined') {
+        new MutationObserver(function () { ensureDeptClearAll($ctrl); }).observe(input, { attributes: true, attributeFilter: ['mode'] });
+      }
+    }
+    var ul = $ctrl.find('.ef-department-selection-span ul')[0];
+    if (ul && !$ctrl.data('efClearUlObs')) {
+      $ctrl.data('efClearUlObs', true);
+      if (typeof MutationObserver !== 'undefined') {
+        new MutationObserver(function () { refreshDeptClearAll($ctrl); }).observe(ul, { childList: true, subtree: true });
+      }
+    }
+  }
+
+  function setupAllDeptClearAll() {
+    $('.ef-department-view-single').each(function () { setupDeptClearAll($(this)); });
+  }
+  window.efSetupDeptClearAll = setupAllDeptClearAll;
+
   function getDepartmentInfoFromNode(node) {
     const text = (node.text() || '').trim();
     const path = node.attr('path') || '';
@@ -72,6 +176,22 @@ $(document).ready(function () {
     renderDepartmentInfo(modal, getDepartmentInfoFromNode(content));
   }
 
+  // 将控件当前已选部门回填为弹窗内的高亮行（多选，点“确定”时以此为准）。
+  // Reflect the control's current selection as highlighted rows in the modal (multiple mode).
+  function applyChosenFromControl(modal, departmentInput) {
+    const chosen = {};
+    departmentInput.find('.ef-department-selection-span ul a.ef-link').each(function () {
+      chosen[String(this.id)] = true;
+    });
+    modal.find('.department-tree-wrapper .item-content').each(function () {
+      const $row = $(this);
+      const $c = $row.find('.org-text-content.department[type="department"]').first();
+      const on = $c.length > 0 && !!chosen[String($c.attr('id'))];
+      $row.toggleClass('is-chosen', on);
+      $row.find('.ef-radio-target').prop('checked', on);
+    });
+  }
+
   function normalizePathWithCompanyScope(path, companyScope) {
     if (!path || !companyScope) {
       return path || '';
@@ -126,24 +246,39 @@ $(document).ready(function () {
         let v = $(this).val();
         let departmentInput;
         let contentId;
-        // 避免重复或空值执行
-        if (window[departmentVar] != v && v != '') {
+        let parentInput = $(this).parents('.ef-department-view-single.ef-department');
+        let displayMode = parentInput.attr('data-full-path') || '';
+        // 避免重复或空值执行；显示模式变化时也需重新搜索。
+        // Skip duplicate/empty queries; re-search when the display mode changes.
+        if (window[departmentVar] != (v + '|' + displayMode) && v != '') {
           let mode = $(this).attr('mode'); // 模式分为单选 single，和多选 mutiple
-          departmentInput = $(this).parents(
-            '.ef-department-view-single.ef-department'
-          );
+          departmentInput = parentInput;
           contentId = departmentInput.attr('contentid');
           let companyId = departmentInput.attr('data-company-id');
           // Support custom API URL from data attribute, fallback to default
           let searchUrl = departmentInput.attr('data-search-url') || '/api/admin/org/department/searchByKey';
 
-          window[departmentVar] = v;
+          window[departmentVar] = v + '|' + displayMode;
           let payload = {
             key: $(this).val(),
           };
 
           if (companyId) {
             payload.companyId = companyId;
+          }
+          // 可选范围限制 / optional scope restriction
+          let scope = departmentInput.attr('data-scope');
+          if (scope) {
+            payload.scope = scope;
+          }
+
+          // 可选：强制显示全路径/仅名称（data-full-path="true|false"），覆盖全局与部门配置。
+          // Optional: force full path / name only via data-full-path, overriding global & department config.
+          let fullPath = departmentInput.attr('data-full-path');
+          if (fullPath === 'true') {
+            payload.fullPath = 1;
+          } else if (fullPath === 'false') {
+            payload.fullPath = 0;
           }
 
           $.ajax({
@@ -183,7 +318,7 @@ $(document).ready(function () {
 
                   // 如果已经选中了，就忽略，如果没选中过添加
                   if (!selectionIds.includes(randomId.toString())) {
-                    let liTemplate = `<li id = "${randomId}" class="ef-department-option"><span class="ef-department-option-content">${item.displayName}</span></li>`;
+                    let liTemplate = `<li id = "${randomId}" class="ef-department-option" data-name="${escAttr(item.name)}" data-path="${escAttr(item.path || item.displayName)}"><span class="ef-department-option-content">${item.displayName}</span></li>`;
                     liHtml += liTemplate;
                     num += 1;
                   }
@@ -211,14 +346,13 @@ $(document).ready(function () {
                     let content = $(this)
                       .children('.ef-department-option-content')
                       .text();
+                    let itemName = $(this).attr('data-name') || content;
+                    let itemPath = $(this).attr('data-path') || content;
+                    let label = departmentDisplayLabel(departmentInput, content, itemName, itemPath);
                     let template = `<li class="ef-department-selection-li">
                                   <div class="ef-department-selection-li-content">
-                                    <a href="link" class="ef-link" id="${id}">${content}</a>
-                                    <span class="ef-department-view-suffix close-chose-department" style="display: none;">
-                                      <span class="ef-department-view-icon">
-                                        <i class="fa-regular fa-circle-xmark"></i>
-                                      </span>
-                                    </span>
+                                    <a href="link" class="ef-link" id="${id}" data-name="${escAttr(itemName)}" data-path="${escAttr(itemPath)}">${label}</a>
+                                    <i class="fa-solid fa-xmark close-chose-department"></i>
                                   </div>
                                 </li>`;
 
@@ -319,15 +453,9 @@ $(document).ready(function () {
     }
   });
 
-  function refreshSelectionHover() {
-    $('body').on('mouseenter', '.ef-department-selection-li', function () {
-      $(this).find('.close-chose-department').css('display', 'inline-flex');
-    });
-
-    $('body').on('mouseleave', '.ef-department-selection-li', function () {
-      $(this).find('.close-chose-department').css('display', 'none');
-    });
-  }
+  // 悬浮显示删除按钮改由 CSS 处理（始终预留空间，避免最后一项换行）。
+  // Hover reveal is handled by CSS, which reserves space so the last token doesn't wrap.
+  function refreshSelectionHover() {}
 
   refreshSelectionHover();
 
@@ -340,13 +468,43 @@ $(document).ready(function () {
   );
 
   $('body').on('click', '.department-tree-wrapper .ef-radio', function (event) {
-    // 获取部门id值
+    // 说明：label 会把点击转发给内部 radio input，导致同一行触发两次点击；
+    // 忽略转发事件，并对同一行的快速重复事件去重，避免多选被切换两次（选中又取消）。
+    // The <label> forwards its click to the inner radio input (a second event); ignore it and
+    // dedupe rapid duplicates on the same row so the multiple-selection toggle isn't applied twice.
+    if ($(event.target).is('.ef-radio-target')) {
+      event.stopPropagation();
+      return;
+    }
     let line = $(this).parent();
     let content = line
       .children()
       .find('.org-text-content.department[type="department"]');
     let id = content.attr('id');
     let path = content.attr('path');
+    const now = Date.now();
+    if (this._efRow === id && now - (this._efRowT || 0) < 80) {
+      event.stopPropagation();
+      return;
+    }
+    this._efRow = id;
+    this._efRowT = now;
+
+    const modal = $(this).closest('.ef-modal-container');
+    const mode = modal.find('.confirmDepartment[type="button"]').attr('mode');
+    if (mode === 'multiple') {
+      // 多选：仅在弹窗内高亮暂存，点“确定”后再写入控件（避免未确认就触发公司联动）。
+      // Multiple: only highlight inside the modal; commit to the control on 确定, so the
+      // data-link (company auto-fill) fires after confirmation, not while browsing.
+      const $row = line.closest('.item-content');
+      $row.toggleClass('is-chosen');
+      // 同步单选圈为选中态 / reflect the chosen state on the radio input
+      $row.find('.ef-radio-target').prop('checked', $row.hasClass('is-chosen'));
+      updateDetailBySelection(line);
+      event.stopPropagation();
+      return;
+    }
+
     // 给确定按钮赋值选中的部门id
     let button = line
       .parents('.ef-modal')
@@ -378,6 +536,21 @@ $(document).ready(function () {
     let inputid = $(this).attr('inputid');
     $(".ef-modal-container[inputid='" + inputid + "']").hide();
   });
+
+  /**
+   * 选择弹窗层级：必须高于宿主容器，否则会被「显示条件」抽屉（z-index 1210）盖住。
+   * Modal stacking: keep the modal above its host container (the condition drawer sits at 1210).
+   */
+  function deptModalZIndex($host) {
+    let z = 1001;
+    try {
+      $host.parents().each(function () {
+        let v = parseInt($(this).css('z-index'), 10);
+        if (!isNaN(v) && v >= 1000 && v + 10 > z) { z = v + 10; }
+      });
+    } catch (e) { /* ignore */ }
+    return z;
+  }
 
   // 显示部门弹窗
   $('body').on('click', '.show-department-modal', async function () {
@@ -434,6 +607,7 @@ $(document).ready(function () {
         badge.remove();
       }
 
+      modal.css('z-index', deptModalZIndex(departmentInput));
       modal.show();
       renderDepartmentPlaceholder(modal);
 
@@ -442,12 +616,13 @@ $(document).ready(function () {
         let requestUrl = departmentInput.attr('data-modal-url') || '/admin/org/department/singleSelect';
         let requestData = companyId ? { companyId: companyId } : {};
         let cacheKey = companyId
-          ? 'org.singleDepartment.v4.' + companyId
-          : 'org.singleDepartment.v4';
+          ? 'org.singleDepartment.v7.' + companyId
+          : 'org.singleDepartment.v7';
         modal.find('.department-tree-wrapper').html('');
         const cached = await Common.getCache(cacheKey);
         if (cached !== null) {
           modal.find('.department-tree-wrapper').html(cached);
+          applyChosenFromControl(modal, departmentInput);
         } else {
           $.ajax({
             url: requestUrl,
@@ -457,6 +632,7 @@ $(document).ready(function () {
             success: async function (data) {
               await Common.setCache(cacheKey, data);
               modal.find('.department-tree-wrapper').html(data);
+              applyChosenFromControl(modal, departmentInput);
             },
           });
         }
@@ -570,13 +746,14 @@ $(document).ready(function () {
       let modal = $(".ef-modal-container[inputid='" + inputid + "']");
       modal.attr('data-company-scope', companyName);
       modal.attr('data-company-id-scope', companyId || '');
+      modal.css('z-index', deptModalZIndex(departmentInput));
       modal.show();
       renderDepartmentPlaceholder(modal);
 
       // 构建缓存key和请求URL，考虑companyId
       let cacheKey = companyId
-        ? 'org.singleDepartment.v4.' + companyId
-        : 'org.singleDepartment.v4';
+        ? 'org.singleDepartment.v7.' + companyId
+        : 'org.singleDepartment.v7';
       // Support custom modal URL from data attribute, fallback to default
       let requestUrl = departmentInput.attr('data-modal-url') || '/admin/org/department/singleSelect';
       let requestData = companyId ? { companyId: companyId } : {};
@@ -593,12 +770,21 @@ $(document).ready(function () {
             await Common.setCache(cacheKey, data);
             modal.find('.department-tree-wrapper').html(data);
             hydrateRightPanel(modal, departmentInput);
+            applyChosenFromControl(modal, departmentInput);
           },
         });
       } else {
         modal.children().find('.department-tree-wrapper').html(singleDepCache);
         hydrateRightPanel(modal, departmentInput);
+        applyChosenFromControl(modal, departmentInput);
       }
+    }
+
+    // 用控件当前已选回填弹窗高亮（多选），点“确定”时以此为准。
+    // Reflect the control's current selection as modal highlights (multiple mode).
+    const $modal = $(".ef-modal-container[inputid='" + inputid + "']");
+    if (mode === 'multiple' && $modal.length) {
+      applyChosenFromControl($modal, departmentInput);
     }
   });
 
@@ -619,22 +805,24 @@ $(document).ready(function () {
     const companyScope = (modal.attr('data-company-scope') || '').trim();
     const displayPath = normalizePathWithCompanyScope(path, companyScope);
     let departmentInput = $('#' + inputid);
-    let selectionUl = departmentInput
-      .children()
-      .find('.ef-department-selection-span ul');
+    if (!departmentInput.length) {
+      // 兜底：按 inputid 找不到时，用弹窗记录的控件容器 / fallback when the id lookup fails
+      departmentInput = $('.ef-department-view-single[id="' + inputid + '"]');
+    }
+    let selectionUl = departmentInput.find('.ef-department-selection-span ul').first();
+    const pathSegments = (displayPath || '').split('/');
+    const itemName = pathSegments[pathSegments.length - 1] || displayPath;
+    let label = departmentDisplayLabel(departmentInput, displayPath, itemName, displayPath);
     let template = `<li class="ef-department-selection-li">
     <div class="ef-department-selection-li-content">
-      <a href="link" class="ef-link" id="${choseId}">${displayPath}</a>
-      <span class="ef-department-view-suffix close-chose-department" style="display: none;">
-        <span class="ef-department-view-icon">
-          <i class="fa-regular fa-circle-xmark"></i>
-        </span>
-      </span>
+      <a href="link" class="ef-link" id="${choseId}" data-name="${escAttr(itemName)}" data-path="${escAttr(displayPath)}">${label}</a>
+      <i class="fa-solid fa-xmark close-chose-department"></i>
     </div>
     </li>`;
 
     if (mode === 'single') {
       selectionUl.html(template);
+      departmentInput.attr('chosen', 'true');
       modal.hide();
       let input = departmentInput.find(
         '.ef-department-selection-container input'
@@ -644,7 +832,35 @@ $(document).ready(function () {
       input.hide();
     }
 
-    refreshSelectionHover();
+    if (mode === 'multiple') {
+      // 以弹窗内高亮的部门为准写入控件（点“确定”才写入，随后才触发公司联动）。
+      // Commit the departments highlighted in the modal on 确定; the data-link fires afterwards.
+      let html = '';
+      modal
+        .find('.department-tree-wrapper .item-content.is-chosen .org-text-content.department[type="department"]')
+        .each(function () {
+          const pid = $(this).attr('id');
+          const p = $(this).attr('path') || '';
+          const n = $(this).text().trim();
+          const itemLabel = departmentDisplayLabel(departmentInput, p, n, p);
+          html += '<li class="ef-department-selection-li">'
+            + '<div class="ef-department-selection-li-content">'
+            + '<a href="link" class="ef-link" id="' + pid + '" data-name="' + escAttr(n) + '" data-path="' + escAttr(p) + '">' + itemLabel + '</a>'
+            + '<i class="fa-solid fa-xmark close-chose-department"></i>'
+            + '</div></li>';
+        });
+      selectionUl.html(html);
+      // 关键：与输入框自动补齐路径一致，标记控件已选（否则表单取值/校验视为空）
+      // Key: mirror the autocomplete path by flagging the control as chosen.
+      departmentInput.attr('chosen', html ? 'true' : 'false');
+      const $multiInput = departmentInput.find('.ef-department-selection-container input.ef-department-view-input');
+      if (html) {
+        $multiInput.attr('chose', 'true').val('').hide();
+      }
+      modal.hide();
+      refreshSelectionHover();
+      return;
+    }
   });
 
   $('body').on(
@@ -655,7 +871,7 @@ $(document).ready(function () {
       let input = $(this)
         .parents('.ef-department-selection-container')
         .find('input');
-      input.show().focus();
+      revealDepartmentInput(input);
     }
   );
 
@@ -666,9 +882,50 @@ $(document).ready(function () {
       .parents('.ef-department-selection-container')
       .find('input');
     input.attr('chose', 'false');
-    input.show();
-    input.focus();
+    revealDepartmentInput(input);
     $(this).parents('.ef-department-selection-li').remove();
+    // 同步控件已选标记（删空后置 false）/ keep the "chosen" flag in sync
+    const $ctrl = $(this).closest('.ef-department-view-single');
+    if ($ctrl.length) {
+      const remain = $ctrl.find('.ef-department-selection-span ul li').length;
+      $ctrl.attr('chosen', remain > 0 ? 'true' : 'false');
+    }
+  });
+
+  // 多选部门：一键清空已选 / multiple-select department: one-click clear-all
+  $('body').on('click', '.ef-department-view-clear-btn', function (event) {
+    event.stopPropagation();
+    clearDepartmentSelection($(this).closest('.ef-department-view-single'));
+  });
+
+  // 选中部门后，点击控件空白处重新显示输入框，允许再次输入关键字。
+  // After selecting, clicking the blank area of the control reveals the search input again.
+  $('body').on('click', '.ef-department-view-single.ef-department', function (event) {
+    if ($(event.target).closest('.show-department-modal, .close-chose-department, .ef-department-view-input').length) {
+      return;
+    }
+    let $input = $(this).find('.ef-department-view-input');
+    if ($input.length && $input.is(':hidden')) {
+      revealDepartmentInput($input);
+    }
+    event.stopPropagation();
+  });
+
+  // 点击控件外部（表单空白处）时，收起仍展开的“选择部门”输入框，恢复控件正常高度。
+  // Clicking outside the control (blank form area) collapses a still-open search input so the
+  // control returns to its normal height.
+  $(document).on('click', function (event) {
+    if ($(event.target).closest('.ef-department-view-single, .ef-modal-container, .ef-trigger-popup').length) {
+      return;
+    }
+    $('.ef-department-view-single.ef-department').each(function () {
+      const $ctrl = $(this);
+      const $input = $ctrl.find('.ef-department-view-input');
+      if (!$input.length || $input.is(':hidden')) { return; }
+      if ($ctrl.find('.ef-department-selection-span ul li').length > 0) {
+        $input.val('').hide();
+      }
+    });
   });
 
   // Auto-bind company→department linkage.
@@ -707,5 +964,11 @@ $(document).ready(function () {
       $deptSpan.find('.ef-department-view-input').attr('chose', 'false').show().val('');
       $deptSpan.closest('.ef-deparment-element').find('input[type="hidden"]').val('');
     });
+  });
+
+  // 初始化多选部门的“一键清空”按钮 / initialize the clear-all button for multiple-select controls
+  $(document).ready(function () {
+    setupAllDeptClearAll();
+    setTimeout(setupAllDeptClearAll, 400);
   });
 });

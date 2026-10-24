@@ -123,6 +123,73 @@ input {
   outline: transparent;
 }
 
+/* 输入控件右侧图标按钮：与公司控件放大镜一致（位置/尺寸/hover）
+   Input suffix icon button: same position/size/hover as the company magnifier. */
+.ef-input-wrapper.ef-input-with-icon {
+  position: relative;
+}
+.ef-input-wrapper.ef-input-with-icon input.ef-input {
+  padding-right: 32px;
+}
+.ef-input-icon-btn {
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: #98a2b3;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.ef-input-icon-btn:hover {
+  background: #eef4ff;
+  color: #155eef;
+}
+.ef-input-icon-btn.is-static {
+  pointer-events: none;
+  cursor: default;
+}
+.ef-input-icon-btn.is-static:hover {
+  background: transparent;
+  color: #98a2b3;
+}
+
+/* 日期类控件：右侧图标统一定位（兼容旧的负 margin 标记）
+   Date-like controls: pin the suffix icon to the right (also covers legacy negative-margin markup). */
+.ef-form-widget .ef-input-wrapper {
+  position: relative;
+}
+.ef-form-widget .ef-input-wrapper > i {
+  position: absolute;
+  right: 0px;
+  top: 50%;
+  transform: translateY(-50%);
+  margin-left: 0 !important;
+  padding: 0;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: #98a2b3;
+  font-size: 12.5px;
+  pointer-events: none;
+}
+.ef-form-widget .ef-input-wrapper:has(> i) input.ef-input {
+  padding-right: 32px;
+}
+
+/* 时间选择器：仅保留时间区域 / time-only picker: hide the calendar table */
+.time-picker-only .calendar-table {
+  display: none !important;
+}
+
 .ef-input-wrapper .ef-input.ef-input-size-mini {
   padding-top: 1px;
   padding-bottom: 1px;

@@ -1,0 +1,275 @@
+{% extends "admin/layout.html.twig" %}
+{% import 'ui/elements.html.twig' as el %}
+
+{% block stylesheets %}
+	{{ parent() }}
+	<link rel="stylesheet" type="text/css" href="{{ asset('option/option.css', 'admin') }}">
+{% endblock %}
+
+{% block javascripts %}
+	{{ parent() }}
+	<script src="{{ asset('option/option.js', 'admin') }}"></script>
+{% endblock %}
+
+{% block app_content_container %}
+<div class="opt-layout" id="opt-app"
+	data-list-url="{{ path('api_option_sets') }}"
+	data-items-url="/api/admin/option/sets/__ID__/items"
+	data-save-url="/api/admin/option/sets/__ID__/items/save"
+	data-publish-url="/api/admin/option/sets/__ID__/publish"
+	data-versions-url="/api/admin/option/sets/__ID__/versions"
+	data-diff-url="/api/admin/option/sets/__ID__/diff"
+	data-export-url="/api/admin/option/sets/__CODE__/export">
+
+	{# 命名空间分组 / namespace groups #}
+	<aside class="opt-ns">
+		<div class="opt-ns-head">{{ "optionMgmt.ns.title"|trans }}</div>
+		<div class="opt-ns-search">
+			<i class="fa-solid fa-magnifying-glass"></i>
+			<input type="search" id="opt-ns-q" placeholder="{{ "optionMgmt.ns.search"|trans }}" autocomplete="off">
+		</div>
+		<div class="opt-ns-body" id="opt-ns-body">
+			{% set nsOrder = ['sys','org','app','form'] %}
+			{% set nsLabels = {'sys':'optionMgmt.ns.sys','org':'optionMgmt.ns.org','app':'optionMgmt.ns.app','form':'optionMgmt.ns.form'} %}
+			{% for ns in nsOrder %}
+				{% set list = groups[ns]|default([]) %}
+				<div class="opt-ns-group" data-ns="{{ ns }}">
+					<div class="opt-ns-group-head">
+						<i class="fa-solid {{ ns == 'sys' ? 'fa-microchip' : (ns == 'org' ? 'fa-sitemap' : (ns == 'app' ? 'fa-cubes' : 'fa-scroll')) }}"></i>
+						<span>{{ nsLabels[ns]|trans }}</span>
+						<em>{{ list|length }}</em>
+					</div>
+					<ul class="opt-ns-list">
+						{% for s in list %}
+							<li class="opt-ns-item" data-id="{{ s.id }}" data-name="{{ s.name }}" data-code="{{ s.code }}">
+								<i class="fa-regular fa-folder"></i>
+								<span>{{ s.name }}</span>
+								<em>{{ s.itemCount }}</em>
+							</li>
+						{% endfor %}
+					</ul>
+				</div>
+			{% endfor %}
+		</div>
+	</aside>
+
+	{# 选项集列表 / option sets #}
+	<main class="opt-main">
+		<div class="opt-main-head">
+			<h1>{{ "optionMgmt.title"|trans }}</h1>
+			{{ el.button(type='outline', size='medium', label="optionMgmt.fields.button"|trans, icon='fa-solid fa-link', extraClass='js-opt-fields') }}
+			{{ el.button(type='primary', size='medium', label="optionMgmt.create"|trans, icon='fa-solid fa-plus', extraClass='js-opt-create') }}
+		</div>
+		<div class="opt-toolbar">
+			<input type="search" id="opt-set-q" placeholder="{{ "optionMgmt.search"|trans }}" autocomplete="off">
+			<select id="opt-set-ns">
+				<option value="">{{ "optionMgmt.ns.all"|trans }}</option>
+				<option value="sys">{{ "optionMgmt.ns.sys"|trans }}</option>
+				<option value="org">{{ "optionMgmt.ns.org"|trans }}</option>
+				<option value="app">{{ "optionMgmt.ns.app"|trans }}</option>
+				<option value="form">{{ "optionMgmt.ns.form"|trans }}</option>
+			</select>
+			<label class="opt-field-inline" style="gap:8px; white-space:nowrap;">
+				<span>{{ "optionMgmt.multiTenant"|trans }}</span>
+				<label class="ef-switch ef-switch-type-circle" role="switch" aria-checked="false" id="opt-mt-switch"><span class="ef-switch-handle"><span class="ef-switch-handle-icon"></span></span></label>
+			</label>
+		</div>
+		<div class="opt-table-wrap">
+			<table class="opt-table" id="opt-set-table">
+				<thead>
+					<tr>
+						<th>{{ "optionMgmt.col.name"|trans }}</th>
+						<th>{{ "optionMgmt.col.code"|trans }}</th>
+						<th>{{ "optionMgmt.col.namespace"|trans }}</th>
+						<th>{{ "optionMgmt.col.valueType"|trans }}</th>
+						<th>{{ "optionMgmt.col.version"|trans }}</th>
+						<th>{{ "optionMgmt.col.count"|trans }}</th>
+						<th>{{ "optionMgmt.col.status"|trans }}</th>
+					</tr>
+				</thead>
+				<tbody>
+					{% for s in sets %}
+						<tr class="opt-set-row" data-id="{{ s.id }}" data-ns="{{ s.namespace }}" data-name="{{ s.name }}" data-code="{{ s.code }}">
+							<td class="opt-cell-name">{{ s.name }}</td>
+							<td class="opt-cell-code">{{ s.code }}</td>
+							<td><span class="opt-ns-tag opt-ns-{{ s.namespace }}">{{ nsLabels[s.namespace]|default(s.namespace)|trans }}</span></td>
+							<td><span class="opt-type-tag">{{ s.valueType|capitalize }}</span></td>
+							<td>
+								{% if s.currentVersion %}
+									<span class="opt-dot opt-dot-ok"></span>v{{ s.currentVersion }} <em>{{ "optionMgmt.published"|trans }}</em>
+								{% else %}
+									<span class="opt-dot opt-dot-draft"></span>{{ "optionMgmt.draft"|trans }}
+								{% endif %}
+							</td>
+							<td>{{ s.itemCount }}</td>
+							<td>
+								<label class="ef-switch ef-switch-type-circle {{ s.state ? 'ef-switch-checked' }}" role="switch" aria-checked="{{ s.state ? 'true' : 'false' }}" data-id="{{ s.id }}">
+									<span class="ef-switch-handle"><span class="ef-switch-handle-icon"></span></span>
+								</label>
+							</td>
+						</tr>
+					{% endfor %}
+				</tbody>
+			</table>
+			<div class="opt-empty {{ sets|length ? 'is-hidden' }}" id="opt-set-empty">{{ "optionMgmt.emptySets"|trans }}</div>
+		</div>
+		<div class="opt-main-foot">{{ "optionMgmt.total"|trans({'%n': sets|length}) }}</div>
+	</main>
+
+	{# 选项项维护 / item maintenance #}
+	<section class="opt-panel" id="opt-panel">
+		<div class="opt-panel-empty" id="opt-panel-empty">
+			<i class="fa-regular fa-hand-pointer"></i>
+			<p>{{ "optionMgmt.pickHint"|trans }}</p>
+		</div>
+		<div class="opt-panel-body is-hidden" id="opt-panel-body">
+			<div class="opt-panel-head">
+				<div class="opt-panel-title">
+					<span class="opt-panel-icon"><i class="fa-solid fa-list-ul"></i></span>
+					<div>
+						<div class="opt-panel-name" id="opt-panel-name">—</div>
+						<div class="opt-panel-meta" id="opt-panel-meta"></div>
+					</div>
+				</div>
+				<div class="opt-panel-actions">
+					<button type="button" class="opt-icon-btn js-opt-set-edit" title="{{ "optionMgmt.setting"|trans }}"><i class="fa-solid fa-gear"></i></button>
+					<select id="opt-version-select" class="opt-version-select"></select>
+					{{ el.button(type='primary', size='small', label="optionMgmt.publish"|trans, extraClass='js-opt-publish') }}
+				</div>
+			</div>
+			<div class="opt-panel-sub">
+				<span id="opt-panel-subtitle">{{ "optionMgmt.items"|trans }}</span>
+				<button type="button" class="opt-link js-opt-add-item"><i class="fa-solid fa-plus"></i> {{ "optionMgmt.addItem"|trans }}</button>
+			</div>
+			<div class="opt-items-scroll">
+				<table class="opt-table opt-items-table">
+					<thead>
+						<tr>
+							<th></th>
+							<th>{{ "optionMgmt.col.value"|trans }}</th>
+							<th>{{ "optionMgmt.col.label"|trans }}</th>
+							<th>{{ "optionMgmt.col.sort"|trans }}</th>
+							<th>{{ "optionMgmt.col.state"|trans }}</th>
+							<th>{{ "optionMgmt.col.op"|trans }}</th>
+						</tr>
+					</thead>
+					<tbody id="opt-items-body"></tbody>
+				</table>
+			</div>
+			<div class="opt-panel-foot">
+				<button type="button" class="btn secondary small js-opt-import"><i class="fa-solid fa-upload"></i> {{ "optionMgmt.import"|trans }}</button>
+				<button type="button" class="btn secondary small js-opt-export"><i class="fa-solid fa-download"></i> {{ "optionMgmt.export"|trans }}</button>
+			</div>
+		</div>
+	</section>
+</div>
+
+{# 新建/编辑选项集 / create or edit set #}
+<div class="opt-modal-mask" id="opt-set-modal" style="display:none;">
+	<div class="opt-modal">
+		<div class="opt-modal-head">
+			<span id="opt-set-modal-title">{{ "optionMgmt.create"|trans }}</span>
+			<i class="fa-solid fa-xmark js-opt-set-close"></i>
+		</div>
+		<div class="opt-modal-body">
+			<label class="opt-field"><span>{{ "optionMgmt.col.name"|trans }}</span><input type="text" id="opt-set-name"></label>
+			<label class="opt-field"><span>{{ "optionMgmt.col.code"|trans }}</span><input type="text" id="opt-set-code" placeholder="sys.example"></label>
+			<label class="opt-field"><span>{{ "optionMgmt.col.namespace"|trans }}</span>
+				<select id="opt-set-ns-input">
+					<option value="sys">{{ "optionMgmt.ns.sys"|trans }}</option>
+					<option value="org">{{ "optionMgmt.ns.org"|trans }}</option>
+					<option value="app">{{ "optionMgmt.ns.app"|trans }}</option>
+					<option value="form">{{ "optionMgmt.ns.form"|trans }}</option>
+				</select>
+			</label>
+			<label class="opt-field"><span>{{ "optionMgmt.col.valueType"|trans }}</span>
+				<select id="opt-set-type">
+					{% for t in valueTypes %}<option value="{{ t }}">{{ t }}</option>{% endfor %}
+				</select>
+			</label>
+			<div class="opt-field">
+				<button type="button" class="btn secondary small" id="opt-set-type-check">{{ "optionMgmt.typeCheck"|trans }}</button>
+				<div class="opt-type-result" id="opt-set-type-result" style="display:none;"></div>
+			</div>
+			<label class="opt-field opt-field-inline"><span>{{ "optionMgmt.col.cascade"|trans }}</span>
+				<label class="ef-switch ef-switch-type-circle" role="switch" aria-checked="false" id="opt-set-cascade"><span class="ef-switch-handle"><span class="ef-switch-handle-icon"></span></span></label>
+			</label>
+		</div>
+		<div class="opt-modal-foot">
+			<button type="button" class="btn secondary medium js-opt-set-close">{{ "optionMgmt.cancel"|trans }}</button>
+			<button type="button" class="btn primary medium" id="opt-set-save">{{ "optionMgmt.save"|trans }}</button>
+		</div>
+	</div>
+</div>
+
+{# 选项项编辑 / item editor #}
+<div class="opt-modal-mask" id="opt-item-modal" style="display:none;">
+	<div class="opt-modal">
+		<div class="opt-modal-head"><span id="opt-item-modal-title">{{ "optionMgmt.addItem"|trans }}</span><i class="fa-solid fa-xmark js-opt-item-close"></i></div>
+		<div class="opt-modal-body">
+			<label class="opt-field"><span>{{ "optionMgmt.col.value"|trans }}</span><input type="text" id="opt-item-value"></label>
+			<label class="opt-field"><span>{{ "optionMgmt.col.label"|trans }}</span><input type="text" id="opt-item-label"></label>
+			{% for loc in locales %}
+			<label class="opt-field"><span>{{ "optionMgmt.col.label"|trans }} ({{ loc }})</span><input type="text" class="opt-item-locale" data-locale="{{ loc }}"></label>
+			{% endfor %}
+			<label class="opt-field opt-field-inline"><span>{{ "optionMgmt.col.state"|trans }}</span>
+				<label class="ef-switch ef-switch-type-circle ef-switch-checked" role="switch" aria-checked="true" id="opt-item-state"><span class="ef-switch-handle"><span class="ef-switch-handle-icon"></span></span></label>
+			</label>
+		</div>
+		<div class="opt-modal-foot">
+			<button type="button" class="btn secondary medium js-opt-item-close">{{ "optionMgmt.cancel"|trans }}</button>
+			<button type="button" class="btn primary medium" id="opt-item-save">{{ "optionMgmt.save"|trans }}</button>
+		</div>
+	</div>
+</div>
+
+{# 发布 diff / publish diff #}
+<div class="opt-modal-mask" id="opt-publish-modal" style="display:none;">
+	<div class="opt-modal opt-modal-wide">
+		<div class="opt-modal-head"><span>{{ "optionMgmt.publishTitle"|trans }}</span><i class="fa-solid fa-xmark js-opt-publish-close"></i></div>
+		<div class="opt-modal-body">
+			<div class="opt-diff-cats" id="opt-diff-cats"></div>
+			<div class="opt-diff-detail">
+				<table class="opt-table">
+					<thead><tr><th>{{ "optionMgmt.diff.type"|trans }}</th><th>{{ "optionMgmt.diff.change"|trans }}</th></tr></thead>
+					<tbody id="opt-diff-body"></tbody>
+				</table>
+			</div>
+			<div class="opt-diff-warn" id="opt-diff-warn" style="display:none;"></div>
+		</div>
+		<div class="opt-modal-foot">
+			<button type="button" class="btn secondary medium js-opt-publish-close">{{ "optionMgmt.cancel"|trans }}</button>
+			<button type="button" class="btn primary medium" id="opt-publish-confirm">{{ "optionMgmt.publishConfirm"|trans }}</button>
+		</div>
+	</div>
+</div>
+
+{# 表单字段绑定 / form field binding #}
+<div class="opt-modal-mask" id="opt-fields-modal" style="display:none;">
+	<div class="opt-modal opt-modal-wide">
+		<div class="opt-modal-head"><span>{{ "optionMgmt.fields.title"|trans }}</span><i class="fa-solid fa-xmark js-opt-fields-close"></i></div>
+		<div class="opt-modal-body">
+			<div class="opt-fields-bar">
+				<label class="opt-field-inline" style="gap:8px;">
+					<span>{{ "optionMgmt.fields.view"|trans }}</span>
+					<select id="opt-fields-view"></select>
+				</label>
+				<button type="button" class="btn secondary small" id="opt-fields-upgrade">{{ "optionMgmt.fields.upgrade"|trans }}</button>
+			</div>
+			<table class="opt-table">
+				<thead><tr>
+					<th>{{ "optionMgmt.fields.field"|trans }}</th>
+					<th>{{ "optionMgmt.fields.source"|trans }}</th>
+					<th>{{ "optionMgmt.fields.set"|trans }}</th>
+					<th>{{ "optionMgmt.fields.binding"|trans }}</th>
+					<th>{{ "optionMgmt.fields.actions"|trans }}</th>
+				</tr></thead>
+				<tbody id="opt-fields-body"></tbody>
+			</table>
+		</div>
+		<div class="opt-modal-foot">
+			<button type="button" class="btn secondary medium js-opt-fields-close">{{ "optionMgmt.cancel"|trans }}</button>
+		</div>
+	</div>
+</div>
+{% endblock %}

@@ -501,24 +501,10 @@ class ViewEditorController extends BaseController
     \Doctrine\ORM\EntityManagerInterface $em,
     \App\Service\Platform\View\ViewPathResolver $pathResolver,
     \Twig\Environment $twig,
+    \Psr\Log\LoggerInterface $logger,
     #[Autowire('%kernel.project_dir%')] string $projectDir
   ): Response {
-    $components = [
-      ['icon' => 'fa-solid fa-border-none', 'name' => '布局', 'componentType' => 'layout'],
-      ['icon' => 'fa-solid fa-table', 'name' => '表格', 'componentType' => 'table'],
-      ['icon' => 'fa-solid fa-text-height', 'name' => '文本', 'componentType' => 'text'],
-      ['icon' => 'fa-solid fa-image', 'name' => '图片', 'componentType' => 'image'],
-      ['icon' => 'fa-regular fa-newspaper', 'name' => '富文本', 'componentType' => 'rich_text'],
-      ['icon' => 'fa-solid fa-video', 'name' => '视频', 'componentType' => 'video'],
-      ['icon' => 'fa-solid fa-mattress-pillow', 'name' => '按钮', 'componentType' => 'button'],
-      ['icon' => 'fa-solid fa-divide', 'name' => 'Divider', 'componentType' => 'divider'],
-      ['icon' => 'fa-solid fa-arrows-up-to-line', 'name' => 'Spacer', 'componentType' => 'spacer'],
-      ['icon' => 'fa-solid fa-map-location-dot', 'name' => '地图', 'componentType' => 'map'],
-      ['icon' => 'fa-solid fa-map', 'name' => 'Icon', 'componentType' => 'icon'],
-      ['icon' => 'fa-solid fa-map', 'name' => '相册', 'componentType' => 'gallery'],
-    ];
-
-    $tplVars = ['components' => $components, 'id' => $id];
+    $tplVars = ['palette' => $this->designerPalette(), 'id' => $id];
 
     $configFile = $projectDir . '/var/data/view_editor_config.json';
     if (file_exists($configFile)) {
@@ -553,6 +539,14 @@ class ViewEditorController extends BaseController
         ];
       }
       $tplVars['viewVersions'] = $versions;
+      if (empty($versions)) {
+        // 无版本记录时至少展示当前版本，避免版本下拉为空 / ensure at least the current version
+        $tplVars['viewVersions'] = [[
+          'version' => $tplVars['currentVersion'] ?: ($activeVersion ?: '1_0'),
+          'label' => '',
+          'isCurrent' => true,
+        ]];
+      }
 
       // 尝试加载对应版本的设计文件（.design.twig），编辑状态以设计文件为准
       $designFilePath = $pathResolver->designFile($view, $activeVersion);
@@ -562,6 +556,12 @@ class ViewEditorController extends BaseController
         if ($content !== false && trim($content) !== '') {
           // 剥离保存时固化的 section-controls（由 JS 动态添加，不应固化在 design 中）
           $content = preg_replace('/<div\s+class="[^"]*section-controls[^"]*"[^>]*>.*?<\/div>\s*/s', '', $content);
+          // 清理历史设计文件中固化的“选中态”痕迹（选择边框、活动单元格、删除控件按钮）：
+          // 这些只在编辑器运行期存在，不应从设计文件恢复，否则画布/预览会出现游离的蓝框与已选单元格。
+          // Strip stale transient selection artifacts persisted by older saves.
+          $content = (string) preg_replace('/<div\s+class="[^"]*selection-border[^"]*"[^>]*>\s*<\/div>/s', '', (string) $content);
+          $content = (string) preg_replace('/\s+data-cell-active="[^"]*"/', '', (string) $content);
+          $content = (string) preg_replace('/<span\s+class="[^"]*ef-widget-delete-btn[^"]*"[^>]*>.*?<\/span>/s', '', (string) $content);
           // 剥离外层 section 结构（设计文件包含完整的 canvas HTML: add-section-button + section 包裹器），
           // 只取 .section-content 内部的内容；编辑器模板自身已生成 section 包裹，避免层层嵌套
           $content = $this->extractSectionContentInnerHtml($content);
@@ -574,7 +574,16 @@ class ViewEditorController extends BaseController
               $built = $formFieldRenderer->build($view, $data, $tplVars['generalConfig'] ?? []);
               $content = $formLayoutService->renderDesignFragment($content, $built['formView'], $data, $built['fields'], true);
             } catch (\Throwable $e) {
-              // 渲染失败时保留原始（展示 Twig 源码，供用户修正）
+              // 渲染失败时保留原始源码（展示 Twig 源码，供用户修正），同时记录日志并在画布上提示，
+              // 避免静默回退成 Twig 原文、让人误以为"控件没有渲染" /
+              // on failure keep the raw source, but log it and surface a hint, so the editor does not
+              // silently fall back to Twig source and look like "the controls were not rendered"
+              $logger->error('View editor canvas render failed for view {viewId}: {message}', [
+                'viewId' => $id,
+                'message' => $e->getMessage(),
+                'exception' => $e,
+              ]);
+              $tplVars['canvasRenderError'] = $e->getMessage();
             }
           }
           $tplVars['initialCanvasHtml'] = $content;
@@ -691,24 +700,129 @@ class ViewEditorController extends BaseController
   )]
   public function newEditor(string $id): Response
   {
-    $components = [
-      ['icon' => 'fa-solid fa-border-none', 'name' => '布局', 'componentType' => 'layout'],
-      ['icon' => 'fa-solid fa-table', 'name' => '表格', 'componentType' => 'table'],
-      ['icon' => 'fa-solid fa-text-height', 'name' => '文本', 'componentType' => 'text'],
-      ['icon' => 'fa-solid fa-image', 'name' => '图片', 'componentType' => 'image'],
-      ['icon' => 'fa-regular fa-newspaper', 'name' => '富文本', 'componentType' => 'rich_text'],
-      ['icon' => 'fa-solid fa-video', 'name' => '视频', 'componentType' => 'video'],
-      ['icon' => 'fa-solid fa-mattress-pillow', 'name' => '按钮', 'componentType' => 'button'],
-      ['icon' => 'fa-solid fa-divide', 'name' => 'Divider', 'componentType' => 'divider'],
-      ['icon' => 'fa-solid fa-arrows-up-to-line', 'name' => 'Spacer', 'componentType' => 'spacer'],
-      ['icon' => 'fa-solid fa-map-location-dot', 'name' => '地图', 'componentType' => 'map'],
-      ['icon' => 'fa-solid fa-map', 'name' => 'Icon', 'componentType' => 'icon'],
-      ['icon' => 'fa-solid fa-map', 'name' => '相册', 'componentType' => 'gallery'],
-    ];
-  
     return $this->render('admin/platform/view/editor.html.twig', [
-      'components' => $components,
+      'palette' => $this->designerPalette(),
       'id' => $id,
     ]);
+  }
+
+  /**
+   * 设计器统一组件目录（布局/内容/控件按功能归类）。
+   * Unified designer catalog: layout/content/controls grouped by function.
+   *
+   * 每项 kind：component=画布元素（拖拽创建），field=表单控件（点击创建，写入 ViewField.fieldType）。
+   * 仅保留有真实模板的画布元素，避免与表单控件重复或空占位。
+   * kind: component = canvas element (drag), field = form control (click -> ViewField.fieldType).
+   *
+   * @return array<int, array{key: string, items: array<int, array{kind: string, id: string, icon: string, label: string}>}>
+   */
+  private function designerPalette(): array
+  {
+    $defs = [
+      'layout' => [
+        ['kind' => 'component', 'id' => 'table', 'icon' => 'fa-solid fa-table'],
+        ['kind' => 'field', 'id' => 'divider', 'icon' => 'fa-solid fa-minus'],
+        ['kind' => 'field', 'id' => 'collection', 'icon' => 'fa-solid fa-list-check'],
+      ],
+      'org' => [
+        ['kind' => 'field', 'id' => 'company', 'icon' => 'fa-regular fa-building'],
+        ['kind' => 'field', 'id' => 'department', 'icon' => 'fa-solid fa-sitemap'],
+        ['kind' => 'field', 'id' => 'user', 'icon' => 'fa-regular fa-user'],
+        ['kind' => 'field', 'id' => 'positionLevel', 'icon' => 'fa-solid fa-layer-group'],
+        ['kind' => 'field', 'id' => 'position', 'icon' => 'fa-solid fa-id-badge'],
+      ],
+      'datetime' => [
+        ['kind' => 'field', 'id' => 'date', 'icon' => 'fa-regular fa-calendar'],
+        ['kind' => 'field', 'id' => 'datetime', 'icon' => 'fa-regular fa-calendar-days'],
+        ['kind' => 'field', 'id' => 'daterange', 'icon' => 'fa-regular fa-calendar-check'],
+        ['kind' => 'field', 'id' => 'datetimerange', 'icon' => 'fa-regular fa-calendar-plus'],
+        ['kind' => 'field', 'id' => 'time', 'icon' => 'fa-regular fa-clock'],
+        ['kind' => 'field', 'id' => 'week', 'icon' => 'fa-regular fa-calendar-plus'],
+        ['kind' => 'field', 'id' => 'month', 'icon' => 'fa-regular fa-calendar-minus'],
+        ['kind' => 'field', 'id' => 'duration', 'icon' => 'fa-regular fa-hourglass-half'],
+      ],
+      'display' => [
+        ['kind' => 'component', 'id' => 'text', 'icon' => 'fa-solid fa-text-height', 'label' => 'formControl.pageText'],
+        ['kind' => 'field', 'id' => 'descriptionText', 'icon' => 'fa-regular fa-message'],
+        ['kind' => 'field', 'id' => 'staticText', 'icon' => 'fa-solid fa-align-left'],
+        ['kind' => 'field', 'id' => 'link', 'icon' => 'fa-solid fa-arrow-up-right-from-square'],
+        ['kind' => 'field', 'id' => 'badge', 'icon' => 'fa-solid fa-certificate'],
+        ['kind' => 'field', 'id' => 'progress', 'icon' => 'fa-solid fa-bars-progress'],
+        ['kind' => 'field', 'id' => 'aiFill', 'icon' => 'fa-solid fa-wand-magic-sparkles'],
+      ],
+      'text' => [
+        ['kind' => 'field', 'id' => 'string', 'icon' => 'fa-solid fa-font'],
+        ['kind' => 'field', 'id' => 'text', 'icon' => 'fa-solid fa-align-left'],
+        ['kind' => 'field', 'id' => 'password', 'icon' => 'fa-solid fa-lock'],
+        ['kind' => 'field', 'id' => 'passwordConfirm', 'icon' => 'fa-solid fa-lock-open'],
+        ['kind' => 'field', 'id' => 'email', 'icon' => 'fa-regular fa-envelope'],
+        ['kind' => 'field', 'id' => 'url', 'icon' => 'fa-solid fa-link'],
+        ['kind' => 'field', 'id' => 'tel', 'icon' => 'fa-solid fa-phone'],
+        ['kind' => 'field', 'id' => 'color', 'icon' => 'fa-solid fa-palette'],
+        ['kind' => 'field', 'id' => 'tags', 'icon' => 'fa-solid fa-tags'],
+      ],
+      'number' => [
+        ['kind' => 'field', 'id' => 'number', 'icon' => 'fa-solid fa-hashtag'],
+        ['kind' => 'field', 'id' => 'integer', 'icon' => 'fa-solid fa-1'],
+        ['kind' => 'field', 'id' => 'money', 'icon' => 'fa-solid fa-yen-sign'],
+        ['kind' => 'field', 'id' => 'percent', 'icon' => 'fa-solid fa-percent'],
+        ['kind' => 'field', 'id' => 'formula', 'icon' => 'fa-solid fa-square-root-variable'],
+        ['kind' => 'field', 'id' => 'relationSummary', 'icon' => 'fa-solid fa-calculator'],
+        ['kind' => 'field', 'id' => 'autoNumber', 'icon' => 'fa-solid fa-barcode'],
+      ],
+      'choice' => [
+        ['kind' => 'field', 'id' => 'switch', 'icon' => 'fa-solid fa-toggle-on'],
+        ['kind' => 'field', 'id' => 'radio', 'icon' => 'fa-regular fa-circle-dot'],
+        ['kind' => 'field', 'id' => 'checkbox', 'icon' => 'fa-regular fa-square-check'],
+        ['kind' => 'field', 'id' => 'select', 'icon' => 'fa-solid fa-caret-down'],
+        ['kind' => 'field', 'id' => 'cascadeSelect', 'icon' => 'fa-solid fa-diagram-project'],
+        ['kind' => 'field', 'id' => 'multiLevelSelect', 'icon' => 'fa-solid fa-list'],
+        ['kind' => 'field', 'id' => 'treeSelect', 'icon' => 'fa-solid fa-sitemap'],
+        ['kind' => 'field', 'id' => 'transfer', 'icon' => 'fa-solid fa-right-left'],
+        ['kind' => 'field', 'id' => 'dataSource', 'icon' => 'fa-solid fa-database'],
+      ],
+      'intl' => [
+        ['kind' => 'field', 'id' => 'country', 'icon' => 'fa-solid fa-flag'],
+        ['kind' => 'field', 'id' => 'language', 'icon' => 'fa-solid fa-language'],
+        ['kind' => 'field', 'id' => 'locale', 'icon' => 'fa-solid fa-globe'],
+        ['kind' => 'field', 'id' => 'timezone', 'icon' => 'fa-solid fa-earth-americas'],
+        ['kind' => 'field', 'id' => 'currency', 'icon' => 'fa-solid fa-coins'],
+      ],
+      'relation' => [
+        ['kind' => 'field', 'id' => 'entityRef', 'icon' => 'fa-solid fa-diagram-successor'],
+        ['kind' => 'field', 'id' => 'relatedForm', 'icon' => 'fa-solid fa-table-list'],
+        ['kind' => 'field', 'id' => 'regionAddress', 'icon' => 'fa-solid fa-map-location-dot'],
+        ['kind' => 'field', 'id' => 'address', 'icon' => 'fa-solid fa-address-book'],
+      ],
+      'media' => [
+        ['kind' => 'field', 'id' => 'image', 'icon' => 'fa-regular fa-image'],
+        ['kind' => 'field', 'id' => 'file', 'icon' => 'fa-solid fa-file-arrow-up'],
+        ['kind' => 'field', 'id' => 'attachment', 'icon' => 'fa-solid fa-paperclip'],
+        ['kind' => 'field', 'id' => 'signature', 'icon' => 'fa-solid fa-signature'],
+        ['kind' => 'field', 'id' => 'location', 'icon' => 'fa-solid fa-location-dot'],
+        ['kind' => 'field', 'id' => 'embed', 'icon' => 'fa-solid fa-box-archive'],
+      ],
+    ];
+
+    $groups = [];
+    foreach ($defs as $groupKey => $items) {
+      $group = ['key' => $groupKey, 'items' => []];
+      foreach ($items as $item) {
+        $labelKey = $item['label'] ?? ('formControl.' . $item['id']);
+        $entry = [
+          'kind' => $item['kind'],
+          'id' => $item['id'],
+          'icon' => $item['icon'],
+          'label' => $labelKey,
+        ];
+        if ('component' === $item['kind']) {
+          $entry['label'] = $item['label'] ?? ('formControl.page' . ucfirst($item['id']));
+        }
+        $group['items'][] = $entry;
+      }
+      $groups[] = $group;
+    }
+
+    return $groups;
   }
 }

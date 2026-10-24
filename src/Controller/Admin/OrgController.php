@@ -10,6 +10,7 @@ use App\Entity\Organization\Department;
 use App\Entity\Organization\Corporation;
 use App\Entity\Organization\Position;
 use App\Entity\Organization\PositionLevel;
+use App\Entity\Organization\Employee;
 use App\Entity\Platform\Entity;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Form\Organization\OrgDepartmentType;
@@ -46,9 +47,10 @@ class OrgController extends BaseController
     $comRepo = $em->getRepository(Company::class);
     $comTree = $comRepo->childrenHierarchy();
 
+    // 传完整树根（含多级子树）/ pass the full tree root with nested descendants
     return $this->render('admin/org/corporation.html.twig', [
       'corporation' => $corporation,
-      'companies' => $comTree !== [] ? $comTree[0]['__children'] : null,
+      'companyRoot' => $comTree !== [] ? $comTree[0] : null,
     ]);
   }
 
@@ -59,7 +61,8 @@ class OrgController extends BaseController
   public function createCorporation(
     Request $request,
     EntityManagerInterface $em,
-    \App\Service\Form\FormFieldRenderer $formFieldRenderer
+    \App\Service\Form\FormFieldRenderer $formFieldRenderer,
+    \App\Service\Form\FormLayoutService $formLayoutService
   ): Response {
     $repo = $em->getRepository(Corporation::class);
     $corporationArr = $repo->findAll();
@@ -85,7 +88,7 @@ class OrgController extends BaseController
           $json = file_get_contents($configFile);
           $generalConfig = json_decode($json, true) ?? [];
         }
-        $result = $formFieldRenderer->render($view, $corporation, false, [], $generalConfig);
+        $result = $formFieldRenderer->build($view, $corporation, $generalConfig);
         $form = $result['form'];
         $form->handleRequest($request);
 
@@ -121,9 +124,14 @@ class OrgController extends BaseController
           return $this->redirectToRoute('org_corporation');
         }
 
+        // 自定义 Twig 表单设计优先（AI 文件重写产物）；否则回退传统 ef-form 渲染 /
+        // prefer the custom Twig form design (AI file rewrite); fall back to the classic ef-form render
+        $dynamicFormHtml = $formLayoutService->renderCustomDesign($view, $result['formView'], $corporation)
+          ?? $formFieldRenderer->render($view, $corporation, false, [], $generalConfig)['html'];
+
         $tplVars = [
           'form' => $result['formView'],
-          'dynamicFormHtml' => $result['html'],
+          'dynamicFormHtml' => $dynamicFormHtml,
           'designerViewId' => $view->getId(),
           'designerViewLabel' => $view->getLabel() ?: $view->getName(),
           'designerViewEntityId' => $view->getFormEntity()?->getId(),
@@ -388,11 +396,18 @@ class OrgController extends BaseController
    */
   #[Route('/admin/org/department/singleSelect', name: 'org_department_single_select', methods: ['GET'])]
   #[Route('/admin/org/departemnt/singleSelect', name: 'org_deparment_single_select', methods: ['GET'])]
-  public function singleSelectDepartment(Request $request, EntityManagerInterface $em): Response
+  public function singleSelectDepartment(Request $request, EntityManagerInterface $em, \App\Service\Organization\DepartmentDisplayService $display): Response
   {
     $repo = $em->getRepository(Department::class);
     $companyId = $request->query->get('companyId');
     $departmentInputId = Uuid::v1();
+
+    // 预载部门实体，供节点渲染时判断每个部门是否显示全路径。
+    // Preload department entities to resolve per-department full-path display while rendering nodes.
+    $departmentById = [];
+    foreach ($repo->findAll() as $d) {
+      $departmentById[(string) $d->getId()] = $d;
+    }
 
     $rootDepartment = null;
     if ($companyId) {
@@ -433,7 +448,7 @@ class OrgController extends BaseController
         },
         'childOpen' => '<li>',
         'childClose' => '</li>',
-        'nodeDecorator' => static function (array $node) use ($departmentInputId) {
+        'nodeDecorator' => static function (array $node) use ($departmentInputId, $display, $departmentById) {
           if ($node['type'] === 'corperations') {
             return '
           <div class="item-content scroll-item">
@@ -472,6 +487,12 @@ class OrgController extends BaseController
 
           if ($node['type'] === 'department') {
             $arrayIcon = !empty($node['__children']) ? '<i class="fa-solid fa-caret-right"></i>' : '';
+            $entity = $departmentById[(string) $node['id']] ?? null;
+            $displayPath = $entity ? $display->displayName($entity) : $node['path'];
+            $companyNameAttr = '';
+            if ($entity && $entity->getCompany()) {
+              $companyNameAttr = ' data-company-name="' . htmlspecialchars((string) $entity->getCompany()->getName(), ENT_QUOTES) . '"';
+            }
             return '
           <div class="item-content scroll-item">
             <div class="arrow-icon">' . $arrayIcon . '</div>
@@ -486,7 +507,7 @@ class OrgController extends BaseController
                 <i class="fa-solid fa-user-group"></i>
               </div>
               <div class="org-name">
-                <div class="org-text-content department" type="department" path="' . $node['path'] . '" id="' . $node['id'] . '">' .
+                <div class="org-text-content department" type="department" path="' . $displayPath . '"' . $companyNameAttr . ' id="' . $node['id'] . '">' .
               $node['name']
               . '</div>
               </div>
@@ -664,7 +685,8 @@ class OrgController extends BaseController
     Request $request,
     EntityManagerInterface $em,
     Department $department,
-    \App\Service\Form\FormFieldRenderer $formFieldRenderer
+    \App\Service\Form\FormFieldRenderer $formFieldRenderer,
+    \App\Service\Organization\DepartmentDisplayService $display
   ): Response {
     // 查找 department_edit_form 内置视图
     $view = $em->getRepository(\App\Entity\Platform\View::class)
@@ -708,6 +730,9 @@ class OrgController extends BaseController
           'designerViewId' => $view->getId(),
           'designerViewLabel' => $view->getLabel() ?: $view->getName(),
           'designerViewEntityId' => $view->getFormEntity()?->getId(),
+          'displayDepartmentId' => $department->getId(),
+          'displayShowFullPath' => $department->getShowFullPath(),
+          'displayGlobalFullPath' => $display->isGlobalFullPath(),
         ]);
       } catch (\Exception $e) {
         // fallback to default form below
@@ -736,7 +761,12 @@ class OrgController extends BaseController
     }
 
     return $this->render('admin/org/departmentEdit.html.twig', array_merge(
-      ['form' => $form->createView()],
+      [
+        'form' => $form->createView(),
+        'displayDepartmentId' => $department->getId(),
+        'displayShowFullPath' => $department->getShowFullPath(),
+        'displayGlobalFullPath' => $display->isGlobalFullPath(),
+      ],
       $view ? [
         'designerViewId' => $view->getId(),
         'designerViewLabel' => $view->getLabel() ?: $view->getName(),
@@ -1417,8 +1447,28 @@ class OrgController extends BaseController
 
     return $this->render('admin/org/position/level_view_drawer.html.twig', [
       'positionLevel' => $positionLevel,
-      'drawerId' => 'position-level-drawer-' . $levelId
+      'drawerId' => 'position-level-drawer-' . $levelId,
+      'employeeCount' => $this->countLevelEmployees($em, $positionLevel),
     ]);
+  }
+
+  /**
+   * 统计某职级的在职人数 / Count active employees of a position level.
+   */
+  private function countLevelEmployees(EntityManagerInterface $em, PositionLevel $level): int
+  {
+    return (int) $em->createQueryBuilder()
+      ->select('COUNT(e.id)')
+      ->from(Employee::class, 'e')
+      ->join('e.position', 'p')
+      ->where('e.deletedAt IS NULL')
+      ->andWhere('e.isSystem = false')
+      ->andWhere('e.employmentStatus = :status')
+      ->andWhere('p.level = :level')
+      ->setParameter('status', 'active')
+      ->setParameter('level', $level)
+      ->getQuery()
+      ->getSingleScalarResult();
   }
 
   /**
@@ -1749,7 +1799,7 @@ class OrgController extends BaseController
 
           if ($node['type'] === 'department') {
             $hasChildren = !empty($node['__children']);
-            $deptEmployees = $employeesByDept[$node['id']] ?? [];
+            $deptEmployees = $employeesByDept[(string) $node['id']] ?? [];
             $hasContent = $hasChildren || !empty($deptEmployees);
             $arrayIcon = $hasContent ? '<i class="fa-solid fa-caret-right"></i>' : '';
 

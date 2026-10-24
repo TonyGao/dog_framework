@@ -41,6 +41,27 @@
   {{ ui.formValid() }}
 {% endif %}
 
+{% if displayDepartmentId is defined and displayDepartmentId %}
+{% set __effectiveFull = displayShowFullPath is null ? displayGlobalFullPath : displayShowFullPath %}
+<div class="ef-display-path-config ef-row ef-row-align-start ef-row-justify-start ef-form-item ef-form-item-layout-horizontal"
+	data-department-id="{{ displayDepartmentId }}"
+	data-effective="{{ __effectiveFull ? '1' : '0' }}"
+	data-override="{{ displayShowFullPath is null ? 'inherit' : (displayShowFullPath ? 'on' : 'off') }}">
+	<div class="ef-col ef-col-8 ef-form-item-label-col">
+		<label class="ef-form-item-label">{{ "deptEdit.showFullPath"|trans }}</label>
+	</div>
+	<div class="ef-col ef-col-16 ef-form-item-wrapper-col">
+		<div class="ef-form-item-content-wrapper">
+			<div class="ef-form-item-content ef-form-item-content-flex" style="gap: 8px; align-items: center;">
+				{{ ui.switch('deptDisplayFullPathSwitch', __effectiveFull) }}
+				<span class="ef-display-path-hint" style="font-size: 12px; color: #94a3b8;">{{ displayShowFullPath is null ? "deptEdit.inheritGlobal"|trans : (displayShowFullPath ? "deptEdit.fullPath"|trans : "deptEdit.nameOnly"|trans) }}</span>
+				<a href="javascript:;" class="ef-display-path-reset" style="font-size: 12px; color: #155eef;{% if displayShowFullPath is null %} display: none;{% endif %}">{{ "deptEdit.resetInherit"|trans }}</a>
+			</div>
+		</div>
+	</div>
+</div>
+{% endif %}
+
 {% if designerViewName is defined and designerEntityFqn is defined %}
 <script>
 function autoCreateView() {

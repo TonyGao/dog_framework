@@ -9,7 +9,6 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -27,10 +26,11 @@ class PresenceApiController extends AbstractController
     }
 
     /**
-     * 心跳接口，更新用户在线状态
+     * 登记在线：Mercure SSE 连接建立时调用一次（非常驻心跳）。
+     * Register online: called once when the Mercure SSE connection opens (no periodic heartbeat).
      */
-    #[Route('/heartbeat', name: 'api_presence_heartbeat', methods: ['POST'])]
-    public function heartbeat(Request $request): Response
+    #[Route('/online', name: 'api_presence_mark_online', methods: ['POST'])]
+    public function markOnline(Request $request): Response
     {
         $user = $this->getUser();
         if (!$user) {
@@ -46,65 +46,32 @@ class PresenceApiController extends AbstractController
 
         return ApiResponse::success(json_encode([
             'status' => 'online',
-            'timestamp' => time()
+            'timestamp' => time(),
         ]));
     }
 
     /**
-     * SSE 持续心跳，通过长连接维持在线状态
-     * 优势：开发环境下节省网络请求面板空间，实时性高
-     * 注意：每个连接会占用一个 PHP Worker 线程，高并发生产环境建议切换至 AJAX 模式
+     * 注销在线：页面关闭/离开时调用（navigator.sendBeacon）。
+     * Unregister online: called on page close/leave (navigator.sendBeacon).
      */
-    #[Route('/stream', name: 'api_presence_stream', methods: ['GET'])]
-    public function presenceStream(Request $request): StreamedResponse
+    #[Route('/offline', name: 'api_presence_mark_offline', methods: ['POST'])]
+    public function markOffline(Request $request): Response
     {
         $user = $this->getUser();
         if (!$user) {
-            throw $this->createAccessDeniedException();
+            return ApiResponse::error('User not authenticated');
         }
 
-        $userId = $user->getUserIdentifier();
-        
-        // 关键：在进入长连接之前关闭 Session，释放 Session 锁
         if ($request->hasSession()) {
             $request->getSession()->save();
         }
 
-        $response = new StreamedResponse(function () use ($userId) {
-            set_time_limit(0);
-            
-            // 设置心跳更新频率（秒）
-            $interval = 25;
-            
-            $this->presenceService->heartbeat($userId);
-            echo "data: " . json_encode(['type' => 'open', 'status' => 'connected', 'timestamp' => time()]) . "\n\n";
-            if (ob_get_level() > 0) ob_flush();
-            flush();
+        $this->presenceService->markOffline($user->getUserIdentifier());
 
-            while (true) {
-                if (connection_aborted()) {
-                    break;
-                }
-
-                $this->presenceService->heartbeat($userId);
-                echo "data: " . json_encode(['type' => 'ping', 'timestamp' => time()]) . "\n\n";
-                if (ob_get_level() > 0) ob_flush();
-                flush();
-
-                sleep($interval);
-            }
-            
-            try {
-                $this->presenceService->markOffline($userId);
-            } catch (\Exception $e) {}
-        });
-
-        $response->headers->set('Content-Type', 'text/event-stream');
-        $response->headers->set('Cache-Control', 'no-cache');
-        $response->headers->set('Connection', 'keep-alive');
-        $response->headers->set('X-Accel-Buffering', 'no');
-
-        return $response;
+        return ApiResponse::success(json_encode([
+            'status' => 'offline',
+            'timestamp' => time(),
+        ]));
     }
 
     /**
@@ -121,5 +88,23 @@ class PresenceApiController extends AbstractController
         }
 
         return ApiResponse::success(json_encode($results));
+    }
+
+    /**
+     * 当前在线用户列表（供前端初始订阅时对齐状态）
+     * Current online users, used by the client to seed its presence map on connect.
+     */
+    #[Route('/online', name: 'api_presence_online', methods: ['GET'])]
+    public function online(Request $request): Response
+    {
+        // 释放 Session 锁，避免并发请求排队 / release the session lock
+        if ($request->hasSession()) {
+            $request->getSession()->save();
+        }
+
+        return ApiResponse::success(json_encode([
+            'users' => $this->presenceService->getOnlineUserIds(),
+            'timestamp' => time(),
+        ]));
     }
 }

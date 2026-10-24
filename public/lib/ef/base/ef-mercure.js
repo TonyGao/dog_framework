@@ -10,8 +10,11 @@
     topics: new Set(),
     listeners: {},
     connectTimer: null,
+    presenceUsers: {},   // userId -> { online: bool, lastSeen: number }
+    presenceTimer: null,
     config: {
       hubUrl: $('meta[name="mercure-hub-url"]').attr('content'),
+      presenceTopic: '/presence',
     },
 
     /**
@@ -31,6 +34,7 @@
       this.connect();
       this._bindAutoSync();
       this._observeDOM(); // 开启 DOM 监听，自动处理动态加载的内容
+      this._initPresence(); // 订阅在线状态主题（Mercure SSE）
     },
 
     /**
@@ -68,6 +72,12 @@
         `[Mercure] Connecting to Hub with ${this.topics.size} topics...`
       );
       this.eventSource = new EventSource(url, { withCredentials: true });
+
+      this.eventSource.onopen = () => {
+        // 连接建立/重连 → 重新登记在线 / (re)connected -> re-register online
+        this._registerPresence();
+        this._handleReconnection();
+      };
 
       this.eventSource.onmessage = (event) => {
         this._handleReconnection(); // 只要收到任何消息，说明连接是通的
@@ -116,6 +126,7 @@
       const self = this;
       const observer = new MutationObserver((mutations) => {
         let hasNewSync = false;
+        let hasNewPresence = false;
         mutations.forEach((mutation) => {
           mutation.addedNodes.forEach((node) => {
             if (node.nodeType === 1) {
@@ -127,12 +138,21 @@
               ) {
                 hasNewSync = true;
               }
+              if (
+                $node.attr('data-ef-presence-user') ||
+                $node.find('[data-ef-presence-user]').length > 0
+              ) {
+                hasNewPresence = true;
+              }
             }
           });
         });
 
         if (hasNewSync) {
           self._bindAutoSync();
+        }
+        if (hasNewPresence) {
+          self._applyPresenceDom();
         }
       });
 
@@ -168,6 +188,11 @@
       // 3. 处理全局通知
       if (data.type === 'notification') {
         this._showNotification(data);
+      }
+
+      // 4. 处理在线状态 (Mercure 推送) / online presence pushed via Mercure
+      if (data.type === 'presence' && data.user) {
+        this._handlePresence(data);
       }
     },
 
@@ -225,11 +250,6 @@
     reconnectProbeTimer: null,
     lastHeartbeatReceived: null,
     isDisconnected: false,
-    config: {
-      hubUrl: $('meta[name="mercure-hub-url"]').attr('content'),
-      heartbeatMode:
-        $('meta[name="mercure-heartbeat-mode"]').attr('content') || 'ajax', // 'sse' or 'ajax'
-    },
 
     /**
      * 内部处理：显示断线提醒并启动受控重连探测
@@ -324,14 +344,14 @@
     },
 
     /**
-     * 开启在线状态维持
-     * 支持 'sse' (开发推荐) 或 'ajax' (生产推荐) 两种模式
+     * 开启在线状态（连接式，无周期性心跳）/ enable connect-based presence (no periodic heartbeat).
+     *
+     * 在线 = 浏览器持有 Mercure SSE 连接：
+     *   - 连接建立 / 页面可见时登记在线（一次性 POST /api/presence/online）；
+     *   - 页面关闭 / 离开时注销（navigator.sendBeacon /api/presence/offline）。
      */
-    startHeartbeat: function (options = {}) {
-      const mode = options.mode || this.config.heartbeatMode;
-      const interval = options.interval || 30000;
-
-      // 清理旧心跳和监控器
+    startHeartbeat: function () {
+      // 清理旧的定时器 / 连接
       if (this.presenceSource) {
         this.presenceSource.close();
         this.presenceSource = null;
@@ -345,138 +365,180 @@
         this.watchdogTimer = null;
       }
 
-      // 初始化最后接收时间
       this.lastHeartbeatReceived = Date.now();
-
-      if (mode === 'sse' && typeof EventSource !== 'undefined') {
-        this._startSSEHeartbeat();
-      } else {
-        this._startAJAXHeartbeat(interval);
-      }
-
-      // 启动“看门狗”监控逻辑
+      this._bindPresenceLifecycle();
+      this._registerPresence();
       this._startWatchdog();
     },
 
     /**
-     * 启动监控看门狗：如果长时间没有收到任何信号，判定为断线
+     * 看门狗：仅依据 Mercure SSE 连接状态判断是否断线（不再依赖周期性心跳信号）
+     * Watchdog: rely solely on the Mercure SSE readyState (no periodic heartbeat signal anymore).
      */
     _startWatchdog: function () {
-      const timeout = 35000;
       if (this.watchdogTimer) clearInterval(this.watchdogTimer);
 
       console.log('[Presence] Watchdog started.');
 
-      // 记录看门狗启动时间，前 10 秒内不触发 readyState 检查（给连接建立的时间）
+      // 前 10 秒不检查，给连接建立时间 / skip checks for the first 10s
       const watchdogStartTime = Date.now();
 
       this.watchdogTimer = setInterval(() => {
         if (this.isDisconnected) return;
+        if (Date.now() - watchdogStartTime < 10000) return;
 
-        const now = Date.now();
-        const diff = now - this.lastHeartbeatReceived;
-        const timeSinceStart = now - watchdogStartTime;
-
-        // 1. 检查数据流是否超时
-        if (diff > timeout) {
-          console.warn(
-            `[Mercure] Watchdog timeout: ${diff}ms since last signal. Triggering disconnection...`
-          );
+        const sse = this.eventSource;
+        if (sse && sse.readyState !== EventSource.OPEN) {
+          console.warn('[Mercure] SSE connection is not OPEN. Triggering disconnection...');
           this._handleDisconnection();
+        }
+      }, 5000);
+    },
+
+    /**
+     * 绑定连接式在线状态的页面生命周期 / bind the page lifecycle for connect-based presence.
+     */
+    _bindPresenceLifecycle: function () {
+      if (this._presenceLifecycleBound) return;
+      this._presenceLifecycleBound = true;
+
+      const unregister = () => this._unregisterPresence();
+      window.addEventListener('pagehide', unregister);
+      window.addEventListener('beforeunload', unregister);
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          this._registerPresence();
+        }
+      });
+    },
+
+    /**
+     * 登记在线（一次性，非常驻心跳）。同一标签页内的多个文档（含 iframe）只登记一次。
+     * Register online (one-shot, no periodic heartbeat); deduplicated across documents in the same tab.
+     */
+    _registerPresence: function () {
+      const now = Date.now();
+      // 同一文档内去重 / dedupe within the document
+      if (this._lastPresenceRegister && now - this._lastPresenceRegister < 10000) {
+        return;
+      }
+      this._lastPresenceRegister = now;
+
+      // 跨文档去重（同标签页的 iframe 共享 sessionStorage）/ dedupe across documents sharing the tab
+      try {
+        const last = parseInt(sessionStorage.getItem('ef_presence_registered') || '0', 10);
+        if (last && now - last < 30000) {
           return;
         }
+        sessionStorage.setItem('ef_presence_registered', String(now));
+      } catch (e) {
+        /* ignore */
+      }
 
-        // 2. 深度检查 readyState (仅在启动 10 秒后执行，防止刚连上就被判定断线)
-        if (timeSinceStart > 10000) {
-          const sse1 = this.eventSource;
-          const sse2 = this.presenceSource;
-
-          // 如果任何一个连接存在但不是 OPEN 状态
-          if (
-            (sse1 && sse1.readyState !== EventSource.OPEN) ||
-            (sse2 && sse2.readyState !== EventSource.OPEN)
-          ) {
-            // 允许 5 秒的重连缓冲期，超过则判定断线
-            if (diff > 5000) {
-              console.warn(
-                '[Mercure] One or more SSE connections are not in OPEN state. Triggering disconnection...'
-              );
-              this._handleDisconnection();
-            }
-          }
-        }
-      }, 2000); // 提高检查频率至 2 秒
+      const url = '/api/presence/online';
+      if (window.ef && window.ef.ajax) {
+        window.ef.ajax.post(url, {}, { quiet: true });
+      } else {
+        $.ajax({ url: url, method: 'POST' });
+      }
     },
 
     /**
-     * 内部：启动 SSE 心跳
+     * 注销在线（页面关闭/离开）/ unregister online (page close/leave).
      */
-    _startSSEHeartbeat: function () {
-      const url = new URL('/api/presence/stream', window.location.origin);
-      url.searchParams.append('_t', Date.now()); // 增加时间戳，强制建立新连接，防止缓存挂起
-
-      console.log('[Presence] Starting SSE heartbeat stream...');
-      this.presenceSource = new EventSource(url.toString(), {
-        withCredentials: true,
-      });
-
-      this.presenceSource.onopen = () => {
-        console.log('[Presence] SSE heartbeat connected.');
-        this._handleReconnection();
-      };
-
-      this.presenceSource.onmessage = (e) => {
-        this._handleReconnection();
-      };
-
-      this.presenceSource.onerror = (err) => {
-        // EventSource 在重连时也会触发 onerror
-        if (
-          this.presenceSource.readyState === EventSource.CLOSED ||
-          this.presenceSource.readyState === EventSource.CONNECTING
-        ) {
-          this._handleDisconnection();
-        }
-      };
-
-      window.addEventListener('beforeunload', () => {
-        if (this.presenceSource) {
-          this.presenceSource.close();
-        }
-      });
-    },
-
-    /**
-     * 内部：启动 AJAX 心跳 (短连接，生产推荐，释放服务器 Worker)
-     */
-    _startAJAXHeartbeat: function (intervalMs = 30000) {
-      console.log(
-        `[Presence] Starting AJAX heartbeat (Interval: ${intervalMs}ms)`
-      );
-      const sendHeartbeat = () => {
-        const url = '/api/presence/heartbeat';
-        if (window.ef && window.ef.ajax) {
-          window.ef.ajax.post(
-            url,
-            {},
-            {
-              quiet: true,
-              success: () => this._handleReconnection(),
-              error: () => this._handleDisconnection(),
-            }
-          );
+    _unregisterPresence: function () {
+      const url = '/api/presence/offline';
+      try {
+        if (navigator.sendBeacon) {
+          navigator.sendBeacon(url);
         } else {
-          $.ajax({
-            url: url,
-            method: 'POST',
-            success: () => this._handleReconnection(),
-            error: () => this._handleDisconnection(),
-          });
+          $.ajax({ url: url, method: 'POST', async: false });
         }
-      };
+      } catch (e) {
+        /* ignore */
+      }
+    },
 
-      sendHeartbeat();
-      this.legacyHeartbeatTimer = setInterval(sendHeartbeat, intervalMs);
+    // ===== 在线状态（Mercure SSE 推送，不占 PHP 线程）/ presence via Mercure =====
+
+    /**
+     * 订阅在线状态主题并做一次快照对齐 / subscribe to the presence topic and seed from a snapshot.
+     */
+    _initPresence: function () {
+      this.subscribe(this.config.presenceTopic);
+      this._refreshPresenceSnapshot();
+    },
+
+    /**
+     * 从服务端拉取当前在线用户，作为初始状态（同标签页内多文档共享，避免重复请求）
+     * Seed the local map from the server; shared across documents in the same tab to avoid duplicate requests.
+     */
+    _refreshPresenceSnapshot: function () {
+      try {
+        const cached = sessionStorage.getItem('ef_presence_snapshot');
+        const ts = parseInt(sessionStorage.getItem('ef_presence_snapshot_ts') || '0', 10);
+        if (cached && Date.now() - ts < 15000) {
+          this._applyPresenceSnapshot(JSON.parse(cached));
+          return;
+        }
+      } catch (e) {
+        /* ignore */
+      }
+
+      $.get('/api/presence/online').done((res) => {
+        const users = (res && res.data && res.data.users) || [];
+        try {
+          sessionStorage.setItem('ef_presence_snapshot', JSON.stringify(users));
+          sessionStorage.setItem('ef_presence_snapshot_ts', String(Date.now()));
+        } catch (e) {
+          /* ignore */
+        }
+        this._applyPresenceSnapshot(users);
+      });
+    },
+
+    _applyPresenceSnapshot: function (users) {
+      const now = Date.now();
+      Object.keys(this.presenceUsers).forEach((id) => { this.presenceUsers[id].online = false; });
+      users.forEach((id) => { this.presenceUsers[String(id)] = { online: true, lastSeen: now }; });
+      this._applyPresenceDom();
+      $(document).trigger('ef:presence-snapshot', [users]);
+    },
+
+    /**
+     * 收到在线状态推送 / handle a presence update pushed over Mercure.
+     */
+    _handlePresence: function (data) {
+      const id = String(data.user);
+      const online = data.status === 'online';
+      this.presenceUsers[id] = { online: online, lastSeen: Date.now() };
+      this._applyPresenceDom();
+      $(document).trigger('ef:presence', [id, online]);
+    },
+
+    /**
+     * 查询某用户是否在线 / whether a user is currently online.
+     */
+    isUserOnline: function (userId) {
+      const u = this.presenceUsers[String(userId)];
+      return !!(u && u.online);
+    },
+
+    /**
+     * 把在线状态反映到 DOM：元素带 data-ef-presence-user="<userId>"，
+     * 在线加 class="is-online"，离线加 class="is-offline"（并写 data-presence）。
+     */
+    _applyPresenceDom: function () {
+      const self = this;
+      $('[data-ef-presence-user]').each(function () {
+        const id = String($(this).attr('data-ef-presence-user'));
+        const online = self.isUserOnline(id);
+        $(this)
+          .toggleClass('is-online', online)
+          .toggleClass('is-offline', !online)
+          .attr('data-presence', online ? 'online' : 'offline');
+      });
     },
   };
 

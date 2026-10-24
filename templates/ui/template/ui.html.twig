@@ -257,7 +257,7 @@ $(document).ready(function () {
 
 {# 切换按钮组件 (Switch) #}
 {% macro switch(id, checked=false, small=false, attributes={}) %}
-<button type="button" id="{{ id }}" role="switch" aria-checked="{{ checked ? 'true' : 'false' }}" class="ef-switch ef-switch-type-circle {% if small %}ef-switch-small{% endif %}" {% for attr, value in attributes %}{{ attr }}="{{ value }}" {% endfor %}>
+<button type="button" id="{{ id }}" role="switch" aria-checked="{{ checked ? 'true' : 'false' }}" class="ef-switch ef-switch-type-circle {% if checked %}ef-switch-checked{% endif %} {% if small %}ef-switch-small{% endif %}" {% for attr, value in attributes %}{{ attr }}="{{ value }}" {% endfor %}>
   <span class="ef-switch-handle">
     <span class="ef-switch-handle-icon"></span>
   </span>

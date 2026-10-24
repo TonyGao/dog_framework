@@ -68,6 +68,21 @@ $(document).ready(function() {
             $('#width-value').val(config.width);
         }
     }
+    // 页面宽度（画布最大宽度）：从保存配置恢复，默认 1200
+    // page width (canvas max-width): restore from saved config, default 1200
+    const savedPageWidth = (window.__SECTION_CONFIG__ && window.__SECTION_CONFIG__.pageWidth)
+        ? parseInt(window.__SECTION_CONFIG__.pageWidth, 10) : 1200;
+    if (savedPageWidth > 0) {
+        $('#canvas').css('max-width', savedPageWidth + 'px');
+        $('#page-width-slider').val(savedPageWidth);
+        $('#page-width-value').val(savedPageWidth);
+    }
+    // 面板与渲染保持一致：始终按面板 Content Width 应用，避免未保存配置时 section 停在 CSS 默认 480px
+    // keep panel and render in sync: always apply the panel's Content Width, so the section is not
+    // stuck at the CSS default 480px when no section config was saved
+    if ($('.section.active').length) {
+        updateSectionProperty('content-width', $('#content-width').val() || 'full-width');
+    }
     // 让蓝色 section 包裹其内容：若设计最外层带 max-width（如 860px），section 按该宽度收缩，
     // 避免"section 撑满画布、内容只占 max-width"的错位。此逻辑覆盖保存的 full-width/错误 boxed 宽度。
     autoWrapSectionToContent();
@@ -481,6 +496,7 @@ $(document).ready(function() {
                 break;
                 
             case 'page-width':
+            case 'page-width-slider':
                 // 设置页面最大宽度
                 $('#canvas').css('max-width', value + 'px');
                 break;
@@ -546,7 +562,7 @@ $(document).ready(function() {
                 widthValue = parseInt(sectionWidth);
             }
             widthUnit = '%';
-            $sectionContent.css('width', '100%');
+            $content.css('width', '100%');
             $section.css({width: widthValue + '%', left: 0});
             $section.find('.section-controls').css('left', 5);
             $widthUnitSelector.find('.unit-dropdown').hide();
@@ -856,6 +872,7 @@ $(document).ready(function() {
             position: ''
         });
         $('.ef-component-close-btn').remove();
+        $('.ef-widget-delete-btn').remove();
         // 清除按钮等非 ef-component 的选中样式
         $('.item-block.selected').removeClass('selected').css({
             outline: '',
@@ -881,13 +898,20 @@ $(document).ready(function() {
 
     function markComponentSelected($el) {
         const $target = getSelectableChild($el);
+        // 表格区域内不再保留关闭图标 / drop any leftover close icon inside a table
+        if ($el.closest('.ef-table').length) {
+            $el.closest('.ef-table').find('.ef-component-close-btn').remove();
+        }
         $el.addClass('selected');
         $target.addClass('selected-visual').css({
             outline: '3px solid #1890ff',
             outlineOffset: '0'
         });
-        // 在组件右上角添加关闭图标
-        if ($el.closest('.canvas, #canvas').length && !$el.find('.ef-component-close-btn').length) {
+        // 在组件右上角添加关闭图标。
+        // 表格（及其单元格内组件）不再显示该删除图标——表格删除改用右下角的删除按钮。
+        // Skip the close icon for the table and components inside a table; table deletion now uses
+        // the quick-action button at the bottom-right.
+        if (!$el.closest('.ef-table').length && $el.closest('.canvas, #canvas').length && !$el.find('.ef-component-close-btn').length) {
             $target.css('position', 'relative');
             const $btn = $(t('viewEditorSecPropsJs.js5'));
             $btn.on('mousedown', function(e) {
@@ -901,10 +925,35 @@ $(document).ready(function() {
             // 关闭按钮需要相对于有盒模型的祖先定位，追加到 $target 上
             $target.prepend($btn);
         }
+
+        // 表格单元格内的控件：表格区域不显示通用关闭图标，这里给选中的控件补一个小的“删除”图标
+        // Controls inside table cells: the generic close icon is suppressed for tables, so give the
+        // selected control its own small delete icon at the top-right.
+        if ($el.hasClass('ef-form-widget') && $el.closest('.ef-table').length && $el.closest('.canvas, #canvas').length && !$el.find('.ef-widget-delete-btn').length) {
+            $target.css('position', 'relative');
+            const $del = $('<span class="ef-widget-delete-btn" title="' + t('viewEditor.deleteControl') + '"><i class="fa fa-times"></i></span>');
+            $del.on('mousedown', function(e) {
+                e.stopPropagation();
+                e.preventDefault();
+            });
+            $del.on('click', function(e) {
+                e.stopPropagation();
+                e.preventDefault();
+                $(this).closest('.ef-form-widget').remove();
+                clearComponentSelection();
+                $(document).trigger('componentDeselected');
+            });
+            $target.append($del);
+        }
     }
 
     // 监听组件选择变化
-    $('#canvas').on('click', '.ef-table', function() {
+    $('#canvas').on('click', '.ef-table', function(e) {
+        // 点击单元格时只做单元格选择，不把整个表格标记为选中（避免整表高亮、影响合并等操作）。
+        // 拖拽框选后 click 会落在祖先上，此时若已有多格选区同样不选中整表。
+        // Clicking a cell (or having a multi-cell range after a drag) must not select the whole table.
+        if ($(e.target).closest('td, th').length) return;
+        if ($(this).find('td[data-cell-active="true"], th[data-cell-active="true"]').length > 1) return;
         const $this = $(this);
         clearComponentSelection();
         markComponentSelected($this);
@@ -960,6 +1009,20 @@ $(document).ready(function() {
             $('#table-properties').hide();
             $(document).trigger('componentSelected', [$this[0]]);
         }, 100);
+    });
+
+    // 单元格内的控件（如“显示文本”）禁止用 Backspace/Delete 删除，需通过关闭图标删除
+    // prevent deleting in-cell controls (e.g. display text) via Backspace/Delete
+    $(document).on('keydown', '.ef-table .cell-content', function(e) {
+        if (e.key !== 'Backspace' && e.key !== 'Delete') { return; }
+        const $cell = $(this).closest('.ef-table td, .ef-table th');
+        if (!$cell.find('.ef-component').length) { return; }
+        const $editable = $cell.find('.ef-rich-text[contenteditable="true"]').first();
+        const targetInEditable = $editable.length > 0 && $.contains($editable[0], e.target);
+        if (!targetInEditable || $.trim($editable.text()) === '') {
+            e.preventDefault();
+            e.stopPropagation();
+        }
     });
 
     // 双击 label 编辑文案 — 在 <body> 层创建浮动 input，脱离组件层级
@@ -1132,10 +1195,34 @@ $(document).ready(function() {
             $(document).trigger('componentDeselected');
         }
     });
+
+    // 表格单元格内的表单控件（如拖入的“用户”）：点击选中它并激活右侧“组件”属性
+    // A form control dropped into a table cell: click to select it and show its component properties.
+    $(document).on('mousedown', '.ef-table .ef-form-widget, .ef-table .ef-form-label', function(e) {
+        if ($(e.target).closest('.drag-handle').length) return;
+        e.preventDefault();
+        const $target = $(this);
+        // 取消单元格聚焦（去掉蓝色边框）/ clear the cell's focus (remove the blue border)
+        $('.ef-table td[data-cell-active="true"], .ef-table th[data-cell-active="true"], .ef-table-component td[data-cell-active="true"], .ef-table-component th[data-cell-active="true"]').removeAttr('data-cell-active');
+        if (window.viewEditor && window.viewEditor.hideSelectionBorder) {
+            try { window.viewEditor.hideSelectionBorder(); } catch (err) { /* ignore */ }
+        }
+        try { $(document).trigger('cell-selection-changed'); } catch (err) { /* ignore */ }
+        clearEmptyColSelection();
+        clearComponentSelection();
+        $('#table-properties').hide();
+        $('#text-properties').hide();
+        markComponentSelected($target);
+        $(document).trigger('componentSelected', [$target[0]]);
+    });
+
     // 阻止 label/控件/按钮的 click 默认行为（焦点传递、checkbox toggle、表单提交等），
     // 用 #canvas 而非 document，因 view_editor_core.js 在 .section 上 stopPropagation
     $('#canvas').on('click', '.ef-form-label, .ef-form-widget', function(e) {
         e.preventDefault();
+        // 阻止控件自身的交互脚本在编辑器里触发（如用户选择器的搜索/弹窗）/ block the control's own
+        // interaction scripts in the editor (e.g. user-selector search/modal)
+        e.stopPropagation();
     });
     $('#canvas').on('click', '.item-block button.btn', function(e) {
         e.preventDefault();

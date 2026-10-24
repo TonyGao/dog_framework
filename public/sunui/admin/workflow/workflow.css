@@ -1,0 +1,53 @@
+/* 工作流页面 / Workflow pages */
+.workflow-page {
+  padding: 24px 32px 48px;
+  max-width: 1100px;
+}
+.workflow-page h1 {
+  margin: 0 0 14px;
+  font-size: 20px;
+  color: #1e293b;
+}
+.workflow-page .muted {
+  color: #64748b;
+  font-size: 13px;
+}
+.workflow-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border: 1px solid #e4ebf3;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.workflow-table th,
+.workflow-table td {
+  text-align: left;
+  padding: 10px 14px;
+  border-bottom: 1px solid #eef2f7;
+  font-size: 13px;
+  color: #334155;
+}
+.workflow-table th {
+  background: #f8fafc;
+  font-weight: 600;
+  color: #475569;
+}
+.workflow-table .btn.small {
+  padding: 4px 10px;
+  font-size: 12px;
+  margin-right: 6px;
+}
+#workflow-spec {
+  width: 100%;
+  min-height: 360px;
+  box-sizing: border-box;
+  padding: 14px;
+  border: 1px solid #dbe4ef;
+  border-radius: 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #1e293b;
+  background: #fff;
+}

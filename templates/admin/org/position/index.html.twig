@@ -11,6 +11,21 @@
 {% block javascripts %}
 	{{ parent() }}
 	<script>
+		// 同步 drawer 状态到 URL，便于复制链接后再次进入该状态。
+		// Sync the drawer state into the URL so a copied link reopens the same state.
+		function updatePositionDrawerUrl(params) {
+			const url = new URL(window.location.href);
+			url.searchParams.delete('position');
+			url.searchParams.delete('action');
+			if (params && params.position) {
+				url.searchParams.set('position', params.position);
+			}
+			if (params && params.action) {
+				url.searchParams.set('action', params.action);
+			}
+			window.history.replaceState({}, '', url);
+		}
+
 		// 岗位管理drawer功能
 		function openPositionViewDrawer(positionId) {
 			// 防止重复点击，先移除已存在的drawer
@@ -33,6 +48,7 @@
 					
 					// 显示drawer
 					$().showDrawer('position-drawer-' + positionId);
+					updatePositionDrawerUrl({ position: positionId, action: 'view' });
 				},
 				error: function(xhr, status, error) {
 					console.error('Error loading position drawer:', error);
@@ -62,6 +78,7 @@
 					
 					// 显示drawer
 					$().showDrawer('position-drawer-' + positionId);
+					updatePositionDrawerUrl({ position: positionId, action: 'edit' });
 				},
 				error: function(xhr, status, error) {
 					console.error('Error loading position edit drawer:', error);
@@ -88,6 +105,7 @@
 					
 					// 显示drawer
 					$().showDrawer('position-drawer-new');
+					updatePositionDrawerUrl({ action: 'create' });
 				},
 				error: function(xhr, status, error) {
 					console.error('Error loading position create drawer:', error);
@@ -206,6 +224,25 @@
                 if (id) {
                     openPositionEditDrawer(id);
                 }
+            });
+
+            // 根据 URL 参数恢复 drawer / Restore the drawer from the URL params
+            (function restoreDrawerFromUrl() {
+                const params = new URLSearchParams(window.location.search);
+                const action = params.get('action');
+                const positionId = params.get('position');
+                if (action === 'create') {
+                    openPositionCreateDrawer();
+                } else if (positionId && action === 'edit') {
+                    openPositionEditDrawer(positionId);
+                } else if (positionId && action === 'view') {
+                    openPositionViewDrawer(positionId);
+                }
+            })();
+
+            // 关闭 drawer 时清除 URL 参数 / Clear the URL params when the drawer closes
+            $(document).on('click', '.ef-drawer-mask[maskid^="position-drawer-"], .ef-drawer-container[id^="position-drawer-"] .ef-drawer-close-btn', function() {
+                updatePositionDrawerUrl(null);
             });
 
             // 定义关闭模态框函数 (如果未定义)

@@ -12,6 +12,21 @@
 {% block javascripts %}
     {{ parent() }}
     <script>
+        // 同步 drawer 状态到 URL，便于复制链接后再次进入该状态。
+        // Sync the drawer state into the URL so a copied link reopens the same state.
+        function updatePositionLevelDrawerUrl(params) {
+            const url = new URL(window.location.href);
+            url.searchParams.delete('level');
+            url.searchParams.delete('action');
+            if (params && params.level) {
+                url.searchParams.set('level', params.level);
+            }
+            if (params && params.action) {
+                url.searchParams.set('action', params.action);
+            }
+            window.history.replaceState({}, '', url);
+        }
+
         // 岗位级别管理drawer功能
         function openPositionLevelViewDrawer(levelId) {
             // 防止重复点击，先移除已存在的drawer
@@ -34,6 +49,7 @@
                     
                     // 显示drawer
                     $().showDrawer('position-level-drawer-' + levelId);
+                    updatePositionLevelDrawerUrl({ level: levelId, action: 'view' });
                 },
                 error: function(xhr, status, error) {
                     console.error('Error loading position level drawer:', error);
@@ -63,6 +79,7 @@
                     
                     // 显示drawer
                     $().showDrawer('position-level-drawer-' + levelId);
+                    updatePositionLevelDrawerUrl({ level: levelId, action: 'edit' });
                 },
                 error: function(xhr, status, error) {
                     console.error('Error loading position level edit drawer:', error);
@@ -89,6 +106,7 @@
                     
                     // 显示drawer
                     $().showDrawer('position-level-drawer-new');
+                    updatePositionLevelDrawerUrl({ action: 'create' });
                 },
                 error: function(xhr, status, error) {
                     console.error('Error loading position level create drawer:', error);
@@ -220,6 +238,25 @@
                         }
                     });
                 }
+            });
+
+            // 根据 URL 参数恢复 drawer / Restore the drawer from the URL params
+            (function restoreDrawerFromUrl() {
+                const params = new URLSearchParams(window.location.search);
+                const action = params.get('action');
+                const levelId = params.get('level');
+                if (action === 'create') {
+                    openPositionLevelCreateDrawer();
+                } else if (levelId && action === 'edit') {
+                    openPositionLevelEditDrawer(levelId);
+                } else if (levelId && action === 'view') {
+                    openPositionLevelViewDrawer(levelId);
+                }
+            })();
+
+            // 关闭 drawer 时清除 URL 参数 / Clear the URL params when the drawer closes
+            $(document).on('click', '.ef-drawer-mask[maskid^="position-level-drawer-"], .ef-drawer-container[id^="position-level-drawer-"] .ef-drawer-close-btn', function() {
+                updatePositionLevelDrawerUrl(null);
             });
         });
         

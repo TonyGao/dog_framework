@@ -124,7 +124,7 @@ $(document).ready(function () {
             const dropOffsetY = ui.offset.top - dropTarget.offset().top;
 
             // 处理确定按钮点击事件
-            $('#create-table-btn').off('click').on('click', function () {
+            $('.create-table-btn').off('click').on('click', function () {
               // ... 表格创建逻辑 ...
             });
           } else {
@@ -267,8 +267,8 @@ $(document).ready(function () {
     const newSectionHtml = `
           <div class="section" id="${Str.generateRandomString(9)}">
               <div class="section-controls">
-                  <button class="btn-toggle-header" title=t('viewEditorCoreJs.js1')><i class="fa-solid fa-eye"></i></button>
-                  <button class="btn-toggle-collapse" title=t('viewEditorCoreJs.js2')><i class="fa-solid fa-chevron-up"></i></button>
+                  <button class="btn-toggle-header" title="${t('viewEditorCoreJs.js1')}"><i class="fa-solid fa-eye"></i></button>
+                  <button class="btn-toggle-collapse" title="${t('viewEditorCoreJs.js2')}"><i class="fa-solid fa-chevron-up"></i></button>
               </div>
               <div class="section-header">
                   <button class="btn-add"><i class="fa-solid fa-plus"></i></button>
@@ -425,8 +425,8 @@ $(document).ready(function () {
     if ($section.find('.section-controls').length === 0) {
       const controlsHtml = `
         <div class="section-controls">
-            <button class="btn-toggle-header" title=t('viewEditorCoreJs.js1')><i class="fa-solid fa-eye"></i></button>
-            <button class="btn-toggle-collapse" title=t('viewEditorCoreJs.js2')><i class="fa-solid fa-chevron-up"></i></button>
+            <button class="btn-toggle-header" title="${t('viewEditorCoreJs.js1')}"><i class="fa-solid fa-eye"></i></button>
+            <button class="btn-toggle-collapse" title="${t('viewEditorCoreJs.js2')}"><i class="fa-solid fa-chevron-up"></i></button>
         </div>`;
       $section.prepend(controlsHtml);
     }

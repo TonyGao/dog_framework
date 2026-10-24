@@ -1,0 +1,27 @@
+{% extends "admin/layout.html.twig" %}
+{% import 'components/datagrid.html.twig' as grid %}
+
+{% block title %}{{ grid.name }}{% endblock %}
+
+{% block app_content_container %}
+	<div class="outside-wrapper" style="padding: 20px;">
+		{{ grid.dataGrid(
+			[],
+			columns,
+			{
+				gridId: 'app-list-grid',
+				serverSide: true,
+				pagination: true,
+				sortable: true,
+				dataUrl: path('api_app_list_data', { gridId: gridId }),
+				pageSize: pageSize|default(20),
+				currentPage: page|default(1),
+				totalPages: 1,
+				totalItems: 0,
+				showCheckbox: true,
+				showRowNumber: true,
+				updateUrlParams: true
+			}
+		) }}
+	</div>
+{% endblock %}

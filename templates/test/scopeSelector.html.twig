@@ -1,0 +1,36 @@
+{% extends "base.html.twig" %}
+
+{% block title %}通用选择器 / Scope Selector{% endblock %}
+
+{% block stylesheets %}
+	{{ parent() }}
+	<link rel="stylesheet" href="{{ asset('scope-selector.css', 'ui') }}">
+{% endblock %}
+
+{% block javascripts %}
+	{{ parent() }}
+	<script src="{{ asset('scope-selector.js', 'ui') }}"></script>
+{% endblock %}
+
+{% block body %}
+	<div style="padding: 40px; max-width: 820px; margin: 0 auto;">
+		<h1 style="font-size: 22px; color: #1e293b;">通用选择器 / Scope Selector</h1>
+		<p style="color: #64748b; font-size: 13px; line-height: 1.7;">
+			支持按类型（集团 / 公司 / 部门 / 人员）多类型、多选的范围选择器。适用于“允许发起表单的人”“允许维护表单的人”等权限范围场景。
+		</p>
+		<div id="scope-demo"></div>
+		<pre id="scope-output" style="margin-top: 16px; background: #f8fafc; border: 1px solid #eaecf0; border-radius: 8px; padding: 12px; font-size: 12px; color: #475467;"></pre>
+	</div>
+
+	<script>
+		$(function () {
+			new EfScopeSelector('#scope-demo', {
+				types: ['company', 'department', 'employee'],
+				value: [],
+				onChange: function (v) {
+					document.getElementById('scope-output').textContent = JSON.stringify(v, null, 2);
+				}
+			});
+		});
+	</script>
+{% endblock %}

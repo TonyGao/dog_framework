@@ -1,0 +1,26 @@
+{% extends "admin/layout.html.twig" %}
+
+{% block stylesheets %}
+	{{ parent() }}
+	<link rel="stylesheet" type="text/css" href="{{ asset('workflow/workflow.css', 'admin') }}">
+{% endblock %}
+
+{% block javascripts %}
+	{{ parent() }}
+	<script src="{{ asset('workflow/designer.js', 'admin') }}"></script>
+{% endblock %}
+
+{% block app_content_container %}
+	<div class="workflow-page">
+		<h1>{{ workflow.name }}</h1>
+		<p class="muted">{{ "app.workflow.designer.hint"|trans }}</p>
+		<textarea id="workflow-spec" spellcheck="false">{{ specJson }}</textarea>
+		<div style="margin-top: 12px;">
+			<button class="btn primary medium" id="workflow-save">{{ "app.workflow.designer.save"|trans }}</button>
+			<span id="workflow-save-status" class="muted" style="margin-left: 10px;"></span>
+		</div>
+	</div>
+	<script>
+		window.__WORKFLOW_ID__ = {{ workflow.id|json_encode|raw }};
+	</script>
+{% endblock %}

@@ -1,0 +1,5 @@
+{%- block transfer_widget -%}
+<div class="ef-transfer" data-target="{{ id }}" data-choices="{{ choices_data|default([])|json_encode|e('html_attr') }}">
+    <input type="hidden" id="{{ id }}" name="{{ full_name }}" value="{{ value|default('')|e('html_attr') }}">
+</div>
+{%- endblock transfer_widget -%}

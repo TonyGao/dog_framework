@@ -40,6 +40,8 @@ chmod +x frankenphp
 brew install frankenphp
 ```
 
+> **Security baseline:** use FrankenPHP **≥ 1.13.2**, which bundles PHP **≥ 8.5.12**. PHP 8.2.35 / 8.3.36 / 8.4.27 / 8.5.12 fix CVE-2026-109618 and CVE-2026-109619, two unauthenticated remote code execution flaws in PHP itself. Check the web binary, the CLI and (when present) php-fpm with `php bin/console ef:php-security-check`; background: [`documents/security/2026-10-21-php-rce.md`](documents/security/2026-10-21-php-rce.md).
+
 ### Initialization
 
 ```bash

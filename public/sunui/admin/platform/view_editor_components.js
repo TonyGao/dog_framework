@@ -211,7 +211,7 @@ $(document).ready(function () {
             <span>Text</span>
           </span>
         </span>
-        <div class="font_2 ef-rich-text" style="font-size:64px;color:#000;" contenteditable="true" data-placeholder=t('viewEditorComponentsJs.js2')>${textPlaceHolder}</div>
+        <div class="font_2 ef-rich-text editable" style="font-size:64px;color:#000;" contenteditable="true" data-placeholder="${t('viewEditorComponentsJs.js2')}">${textPlaceHolder}</div>
       </div>`,
       width: 512, // 模板的预期宽度
       height: 68 // 模板的预期高度
@@ -256,8 +256,57 @@ $(document).ready(function () {
     // 可以添加更多组件类型
   };
 
-  // 使用事件委托，将组件设为可拖动
-  $('.component-grid').on('mousedown', '.component-item', function (e) {
+  // 表单控件：可从组件库拖拽到画布中的表格单元格内（明细表等结构类控件不适用，保持点击创建）
+  // Form controls can be dragged from the palette into a table cell; structural controls like the
+  // detail collection stay click-to-create.
+  var EF_CELL_DROP_EXCLUDE = ['collection'];
+  $('.designer-palette').on('mousedown', '.palette-item[data-kind="field"]', function (e) {
+    var $item = $(this);
+    var fieldType = $item.attr('data-field-type');
+    if (!fieldType || EF_CELL_DROP_EXCLUDE.indexOf(fieldType) !== -1) return;
+    e.preventDefault();
+
+    var placeholder = $('<div class="dragging-placeholder"></div>').css({
+      width: 160, height: 36, position: 'absolute',
+      border: '1px dashed #007bff', backgroundColor: 'rgba(0, 123, 255, 0.1)', pointerEvents: 'none'
+    });
+    $('body').append(placeholder);
+
+    $(document).on('mousemove.userdrag', function (moveEvent) {
+      placeholder.css({ top: moveEvent.pageY - 18, left: moveEvent.pageX - 80 });
+      $('.ef-drop-hover').removeClass('ef-drop-hover');
+      var $under = $(document.elementFromPoint(moveEvent.clientX, moveEvent.clientY));
+      var $cell = $under.closest('.ef-table td, .ef-table th');
+      if ($cell.length) { $cell.addClass('ef-drop-hover'); }
+    });
+
+    $(document).on('mouseup.userdrag', function () {
+      $(document).off('mousemove.userdrag mouseup.userdrag');
+      placeholder.remove();
+      var $cell = $('.ef-table td.ef-drop-hover, .ef-table th.ef-drop-hover').first();
+      $('.ef-drop-hover').removeClass('ef-drop-hover');
+      if (!$cell.length) return;
+
+      var $content = $cell.find('.cell-content').first();
+      if (!$content.length) return;
+
+      var fieldName = (window.efNewFieldName ? window.efNewFieldName(fieldType) : ('f_' + fieldType + '_1'));
+      var $widget = $('<div class="ef-component ef-form-widget"></div>')
+        .attr('data-field-type', fieldType)
+        .attr('data-field-name', fieldName);
+      if (window.efFormWidgetHtml) { $widget.append(window.efFormWidgetHtml(fieldType)); }
+      $content.append($widget);
+
+      // 选中新加入的控件
+      $('.ef-component').removeClass('selected');
+      $widget.addClass('selected');
+      $(document).trigger('componentSelected', [$widget[0]]);
+      if (window.efPromptFieldAlias) { window.efPromptFieldAlias(); }
+    });
+  });
+
+  // 使用事件委托，将画布元素设为可拖动（仅 kind=component；表单控件为点击创建）
+  $('.designer-palette').on('mousedown', '.palette-item[data-kind="component"]', function (e) {
     e.preventDefault();
 
     // 获取拖拽的组件类型
@@ -282,6 +331,16 @@ $(document).ready(function () {
         top: moveEvent.pageY - placeholder.height() / 2,
         left: moveEvent.pageX - placeholder.width() / 2
       });
+      // 高亮可附着的落点（表格单元格 / section 内容区）/ highlight droppable target
+      $('.ef-drop-hover').removeClass('ef-drop-hover');
+      var $under = $(document.elementFromPoint(moveEvent.clientX, moveEvent.clientY));
+      var $cell = $under.closest('.ef-table td, .ef-table th');
+      if ($cell.length) {
+        $cell.addClass('ef-drop-hover');
+      } else {
+        var $sc = $under.closest('.section-content');
+        if ($sc.length) { $sc.addClass('ef-drop-hover'); }
+      }
     });
 
     // 创建一个标志变量，用于防止重复处理
@@ -294,16 +353,25 @@ $(document).ready(function () {
 
       $(document).off('mousemove.drag mouseup.drag');
       placeholder.remove(); // 移除虚框
+      $('.ef-drop-hover').removeClass('ef-drop-hover');
 
-      // 检查放置位置 - 优先选择item-block，其次是section-content
-      // 确保只选择一个最合适的目标容器
+      // 检查放置位置：item-block > 表格单元格 > section-content
+      // drop target priority: submit block > table cell > section content
       let droppableArea;
       const itemBlock = $('.item-block:hover');
+      const cellContent = $('.ef-table .cell-content:hover').first();
+      const hoveredCell = $('.ef-table td:hover, .ef-table th:hover').first();
       const sectionContent = $('.section-content:hover');
 
-      // 优先使用item-block作为放置目标
-      if (itemBlock.length) {
+      if (componentType === 'table') {
+        // 表格不放入已有单元格，避免嵌套导致后续表格无法选中单元格
+        droppableArea = sectionContent.length ? sectionContent : itemBlock;
+      } else if (itemBlock.length) {
         droppableArea = itemBlock;
+      } else if (cellContent.length) {
+        droppableArea = cellContent;
+      } else if (hoveredCell.length) {
+        droppableArea = hoveredCell;
       } else if (sectionContent.length) {
         droppableArea = sectionContent;
       }
@@ -318,9 +386,9 @@ $(document).ready(function () {
           $('#tableModal').css('display', 'flex');
 
           // 处理确定按钮点击事件
-          $('#create-table-btn').off('click').on('click', function () {
-            const rows = parseInt($('#table-rows').val()) || 3;
-            const cols = parseInt($('#table-cols').val()) || 3;
+          // 表格组件创建逻辑抽成可复用函数：便于模态框按钮调用，也便于自动化/手动测试。
+          // Table creation extracted into a reusable function, callable from the modal button and for testing.
+          window.efCreateTableComponent = function (dropTarget, rows, cols) {
 
             // 生成表格HTML
             let tableHtml = `
@@ -508,7 +576,7 @@ $(document).ready(function () {
             let multiSelectRanges = []; // 存储多选的区域
 
             // 鼠标按下时开始选择 拖动形成单元格选区 步骤1
-            newComponent.find('td, th').on('mousedown', function (e) {
+            newComponent.on('mousedown', 'td, th', function (e) {
               // 如果单元格处于编辑状态，允许默认的文本选择行为
               const $contentDiv = $(this).find('.cell-content');
               if (($contentDiv.length && $contentDiv.attr('contenteditable') === 'true') ||
@@ -591,116 +659,57 @@ $(document).ready(function () {
               const $rows = $table.find('tr');
               const grid = [];
               
-              // 计算最大列数
+              // 最大逻辑列数 = 单行可见单元格最大数（隐藏占位单元格不占逻辑列）
+              // Max logical columns = max visible cells per row (hidden merged placeholders don't count).
               let maxCols = 0;
               $rows.each(function() {
-                const $row = $(this);
                 let colCount = 0;
-                $row.find('td, th').each(function() {
-                  const colspan = parseInt($(this).attr('colspan')) || 1;
-                  colCount += colspan;
+                $(this).find('td, th').each(function() {
+                  if ($(this).attr('data-merged') || $(this).css('display') === 'none') { return; }
+                  colCount += 1;
                 });
                 maxCols = Math.max(maxCols, colCount);
               });
-              
+              if (maxCols === 0) { maxCols = 1; }
+
               // 初始化网格 - 创建二维数组
               for (let i = 0; i < $rows.length; i++) {
                 grid[i] = new Array(maxCols).fill(null);
               }
               
-              // 按行处理，正确分配单元格到逻辑位置
+              // 按行处理：每个可见单元格占 1 个逻辑列（隐藏占位不占）
+              // Each visible cell occupies one logical column (hidden placeholders don't).
               $rows.each(function(rowIndex) {
                 const $row = $(this);
                 const cells = $row.find('td, th').toArray();
                 let logicalColIndex = 0;
-                
+
                 cells.forEach((cell) => {
                   const $cell = $(cell);
-                  const colspan = parseInt($cell.attr('colspan')) || 1;
                   const rowspan = parseInt($cell.attr('rowspan')) || 1;
                   const isHidden = $cell.css('display') === 'none' || $cell.attr('data-merged');
-                  
-                  // 跳过已被上方rowspan占用的位置
+
+                  // 跳过已被上方 rowspan 占用的位置
                   while (logicalColIndex < maxCols && grid[rowIndex][logicalColIndex] !== null) {
                     logicalColIndex++;
                   }
-                  
-                  // 如果是隐藏的合并单元格，不占用逻辑位置
+
                   if (isHidden) {
                     return;
                   }
-                  
-                  // 在逻辑网格中标记该单元格占用的所有位置
-                  for (let r = 0; r < rowspan && (rowIndex + r) < grid.length; r++) {
-                    for (let c = 0; c < colspan && (logicalColIndex + c) < maxCols; c++) {
-                      if (r === 0 && c === 0) {
-                        // 主位置存储实际单元格
-                        grid[rowIndex + r][logicalColIndex + c] = cell;
-                      } else {
-                        // 其他位置标记为被占用
-                        grid[rowIndex + r][logicalColIndex + c] = 'occupied';
-                      }
-                    }
+                  if (logicalColIndex >= maxCols) {
+                    return;
                   }
-                  
-                  logicalColIndex += colspan;
+
+                  // 该可见单元格占据一个逻辑列（rowspan 影响多行）
+                  for (let r = 0; r < rowspan && (rowIndex + r) < grid.length; r++) {
+                    grid[rowIndex + r][logicalColIndex] = cell;
+                  }
+
+                  logicalColIndex += 1;
                 });
               });
-              
-              // 将'occupied'标记替换为对应的隐藏td元素引用
-              for (let row = 0; row < grid.length; row++) {
-                for (let col = 0; col < grid[row].length; col++) {
-                  if (grid[row][col] === 'occupied') {
-                    // 查找对应位置的隐藏td元素
-                    const $tableRow = $table.find('tr').eq(row);
-                    let hiddenCell = null;
-                    
-                    // 在当前行中查找隐藏的合并单元格
-                    $tableRow.find('td, th').each(function() {
-                      const $cell = $(this);
-                      if ($cell.attr('data-merged') || $cell.css('display') === 'none') {
-                        // 计算这个隐藏单元格的逻辑位置
-                        let cellLogicalCol = 0;
-                        $cell.prevAll('td, th').each(function() {
-                          const $prevCell = $(this);
-                          const prevColspan = parseInt($prevCell.attr('colspan')) || 1;
-                          cellLogicalCol += prevColspan;
-                        });
-                        
-                        // 如果这个隐藏单元格的逻辑位置匹配当前网格位置
-                        if (cellLogicalCol === col) {
-                          hiddenCell = this;
-                          return false; // 找到了，退出循环
-                        }
-                      }
-                    });
-                    
-                    // 如果找到了对应的隐藏单元格，使用它；否则查找主单元格
-                    if (hiddenCell) {
-                      grid[row][col] = hiddenCell;
-                    } else {
-                      // 向上和向左查找对应的主单元格
-                      let foundCell = null;
-                      for (let r = row; r >= 0 && !foundCell; r--) {
-                        for (let c = col; c >= 0 && !foundCell; c--) {
-                          if (grid[r][c] && grid[r][c] !== 'occupied') {
-                            const $mainCell = $(grid[r][c]);
-                            const mainRowspan = parseInt($mainCell.attr('rowspan')) || 1;
-                            const mainColspan = parseInt($mainCell.attr('colspan')) || 1;
-                            
-                            // 检查当前位置是否在主单元格的范围内
-                            if (r + mainRowspan > row && c + mainColspan > col) {
-                              foundCell = grid[r][c];
-                            }
-                          }
-                        }
-                      }
-                      grid[row][col] = foundCell;
-                    }
-                  }
-                }
-              }
-              
+
               return grid;
             }
             
@@ -844,7 +853,7 @@ $(document).ready(function () {
             });
 
             // 单独处理单元格点击事件
-            newComponent.find('td, th').on('click', function (e) {
+            newComponent.on('click', 'td, th', function (e) {
               const isMultiSelect = e.ctrlKey || e.metaKey;
               if (!isMultiSelect && !isSelecting) {
                 // 单选模式且不在拖拽状态：选中当前单元格
@@ -854,56 +863,6 @@ $(document).ready(function () {
                 const $currentCell = $(this);
                 $currentCell.attr('data-cell-active', 'true');
 
-                // 如果是合并单元格，还需要标记被合并隐藏的单元格
-                const colspan = parseInt($currentCell.attr('colspan')) || 1;
-                const rowspan = parseInt($currentCell.attr('rowspan')) || 1;
-
-                if (colspan > 1 || rowspan > 1) {
-                  const $currentRow = $currentCell.parent();
-                  const currentRowIndex = $currentRow.index();
-                  const $table = $currentCell.closest('table');
-
-                  // 计算当前单元格的逻辑列起始位置
-                  let currentLogicalCol = 0;
-                  $currentRow.find('td, th').each(function () {
-                    if (this === $currentCell[0]) {
-                      return false; // 找到当前单元格，停止计算
-                    }
-                    const cellColspan = parseInt($(this).attr('colspan')) || 1;
-                    currentLogicalCol += cellColspan;
-                  });
-
-                  // 遍历合并单元格覆盖的所有行
-                  for (let r = 0; r < rowspan; r++) {
-                    const $targetRow = $table.find('tr').eq(currentRowIndex + r);
-                    if ($targetRow.length) {
-                      let logicalColIndex = 0;
-                      $targetRow.find('td, th').each(function () {
-                        const $cell = $(this);
-                        const cellColspan = parseInt($cell.attr('colspan')) || 1;
-                        const cellRowspan = parseInt($cell.attr('rowspan')) || 1;
-
-                        // 检查当前单元格的逻辑列范围是否与合并单元格重叠
-                        const cellStartCol = logicalColIndex;
-                        const cellEndCol = logicalColIndex + cellColspan - 1;
-                        const mergedStartCol = currentLogicalCol;
-                        const mergedEndCol = currentLogicalCol + colspan - 1;
-
-                        // 如果单元格在合并区域内
-                        if (cellStartCol <= mergedEndCol && cellEndCol >= mergedStartCol) {
-                          // 如果是隐藏的合并单元格或者在合并区域内的单元格，标记为活动状态
-                          if ($cell.attr('data-merged') || $cell.css('display') === 'none' ||
-                            (cellStartCol >= mergedStartCol && cellEndCol <= mergedEndCol && r > 0)) {
-                            $cell.attr('data-cell-active', 'true');
-                          }
-                        }
-
-                        logicalColIndex += cellColspan;
-                      });
-                    }
-                  }
-                }
-
                 showSelectionBorder($currentCell);
 
                 // 触发单元格选择变化事件 - Feature 5
@@ -912,7 +871,7 @@ $(document).ready(function () {
             });
 
             // 双击进入编辑模式
-            newComponent.find('th, td').on('dblclick', function () {
+            newComponent.on('dblclick', 'th, td', function () {
               clearSelection(newComponent); // 清除已有的选中效果
               const $contentDiv = $(this).find('.cell-content');
               if ($contentDiv.length) {
@@ -927,7 +886,7 @@ $(document).ready(function () {
             });
 
             // 失去焦点时退出编辑模式
-            newComponent.find('th, td').on('blur', function () {
+            newComponent.on('focusout', 'th, td', function () {
               const $contentDiv = $(this).find('.cell-content');
               if ($contentDiv.length) {
                 $contentDiv.attr('contenteditable', 'false')
@@ -958,7 +917,7 @@ $(document).ready(function () {
             }).css('cursor', 'default');
 
             // 双击进入编辑模式
-            newComponent.find('th, td').on('dblclick', function () {
+            newComponent.on('dblclick', 'th, td', function () {
               clearSelection(newComponent); // 清除已有的选中效果
               $(this).attr('contenteditable', 'true')
                 .css('cursor', 'text')
@@ -966,13 +925,13 @@ $(document).ready(function () {
             });
 
             // 失去焦点时退出编辑模式
-            newComponent.find('th, td').on('blur', function () {
+            newComponent.on('focusout', 'th, td', function () {
               $(this).attr('contenteditable', 'false')
                 .css('cursor', 'default');
             });
 
             // 鼠标按下开始选择
-            newComponent.find('th, td').on('mousedown', function (e) {
+            newComponent.on('mousedown', 'th, td', function (e) {
               // 检查是否有任何单元格处于编辑状态
               const hasEditingCell = newComponent.find('td[contenteditable="true"], th[contenteditable="true"]').length > 0;
 
@@ -989,7 +948,7 @@ $(document).ready(function () {
             });
 
             // 鼠标移动时选择单元格
-            newComponent.find('th, td').on('mouseover', function () {
+            newComponent.on('mouseover', 'th, td', function () {
               // 检查是否有任何单元格处于编辑状态
               const hasEditingCell = newComponent.find('td[contenteditable="true"], th[contenteditable="true"]').length > 0;
 
@@ -1010,10 +969,19 @@ $(document).ready(function () {
 
             // 设置section-content的背景色为白色
             dropTarget.css('background-color', 'white');
+          };
+
+          // 确定按钮：用模态框中的行列数调用可复用创建函数
+          $('.create-table-btn').off('click').on('click', function () {
+            const rows = parseInt($('#table-rows').val()) || 3;
+            const cols = parseInt($('#table-cols').val()) || 3;
+            if (typeof window.efCreateTableComponent === 'function') {
+              window.efCreateTableComponent(dropTarget, rows, cols);
+            }
           });
 
           // 处理取消按钮点击事件
-          $('#cancel-table-btn').off('click').on('click', function () {
+          $('.cancel-table-btn').off('click').on('click', function () {
             $('#tableModal').hide();
           });
         } else {
@@ -1065,3 +1033,478 @@ $(document).ready(function () {
     }
   });
 })
+// 全局表格单元格选择器：与具体表格实例解耦，确保任意数量表格都能选中
+// Global cell selector, decoupled from table instances so any number of tables works.
+$(document).ready(function () {
+  var canvasEl = document.getElementById('canvas');
+  if (!canvasEl) return;
+  var g = { active: false, table: null, start: null, lastDown: null, lastDownTime: 0 };
+
+  function isEditing(cell) {
+    return cell.getAttribute('contenteditable') === 'true' ||
+      !!cell.querySelector('.cell-content[contenteditable="true"]');
+  }
+  function clearTable($table) {
+    $table.find('td, th').each(function () {
+      var $c = $(this);
+      $c.removeAttr('data-cell-active');
+      if (!$c.attr('data-custom-border')) {
+        $c.css({ border: '1px dashed #d5d8dc', 'border-width': '1px', 'border-style': 'dashed', 'border-color': '#d5d8dc' });
+      }
+    });
+    if (window.viewEditor && window.viewEditor.hideSelectionBorder) {
+      window.viewEditor.hideSelectionBorder($table.closest('.ef-table-component').length ? $table.closest('.ef-table-component') : $table.closest('.table-container'));
+    }
+  }
+  function mark(cell) {
+    var $c = $(cell);
+    if (!$c.attr('data-custom-border')) {
+      $c.css({ border: '1px dashed #d5d8dc', 'border-width': '1px', 'border-style': 'dashed', 'border-color': '#d5d8dc' });
+    }
+    $c.attr('data-cell-active', 'true');
+  }
+  function show($table) {
+    var $sel = $table.find('td[data-cell-active="true"], th[data-cell-active="true"]');
+    if ($sel.length && window.viewEditor && window.viewEditor.showSelectionBorder) {
+      // 边框绘制异常不应阻断选中事件的派发 / a border glitch must not block the selection event
+      try { window.viewEditor.showSelectionBorder($sel); } catch (err) { /* ignore */ }
+    }
+    try { $(document).trigger('cell-selection-changed'); } catch (err) { /* ignore */ }
+  }
+
+  // 捕获阶段处理，避免依赖每个表格实例上绑定的处理器。
+  // 监听 document 而非仅 #canvas：即使表格被放到 #canvas 之外的容器也能选中。
+  // Capture on document (not just #canvas) so cells select even if a table ends up outside #canvas.
+  document.addEventListener('mousedown', function (e) {
+    if (!e.target.closest) return;
+    var cell = e.target.closest('.ef-table-component td, .ef-table-component th, .ef-table td, .ef-table th');
+    if (!cell) return;
+    if (isEditing(cell)) return;
+    if (e.target.closest('.column-resize-handle, .row-resize-handle, .left-resize-handle, .resize-handle-corner')) return;
+    // 单元格内嵌入的组件（如显示文本）交由其自身处理
+    var comp = e.target.closest('.ef-component');
+    if (comp && !comp.classList.contains('ef-table-component')) return;
+
+    e.stopPropagation();
+    e.preventDefault();
+    // 选中单元格时取消控件选中状态 / selecting a cell clears any selected control
+    $('.ef-component.selected').removeClass('selected');
+    $('.selected-visual').removeClass('selected-visual').css({ outline: '', outlineOffset: '' });
+    try { $(document).trigger('componentDeselected'); } catch (err) { /* ignore */ }
+    var $cell = $(cell);
+    var $table = $cell.closest('table');
+    var additive = e.ctrlKey || e.metaKey;
+    if (!additive) {
+      // 跨表格互斥：清除所有表格的选中，再选中当前单元格
+      $('.ef-table-component td[data-cell-active="true"], .ef-table-component th[data-cell-active="true"], .ef-table td[data-cell-active="true"], .ef-table th[data-cell-active="true"]').removeAttr('data-cell-active');
+    }
+    // 先标记当前单元格，确保即使后续绘制边框抛错也不会丢失选中
+    // Mark the cell first so selection survives even if later border drawing throws.
+    mark(cell);
+    g.active = true; g.table = $table; g.start = cell;
+    g.lastDown = cell; g.lastDownTime = Date.now();
+    if (!additive && window.viewEditor && window.viewEditor.hideSelectionBorder) {
+      try { window.viewEditor.hideSelectionBorder(); } catch (err) { /* ignore */ }
+    }
+    show($table);
+  }, true);
+
+  // 拖拽框选（同一表格内，按 DOM 顺序取范围）
+  document.addEventListener('mouseover', function (e) {
+    if (!g.active || !g.table || !e.target.closest) return;
+    var cell = e.target.closest('.ef-table-component td, .ef-table-component th, .ef-table td, .ef-table th');
+    if (!cell || !g.table[0] || !g.table[0].contains(cell)) return;
+
+    // 矩形选区：按行/列索引取矩形，避免竖选时把中间行也一起选中（DOM 线性顺序会选成 L 形）。
+    // Rectangular range by row/column index; linear DOM order made a vertical drag select an
+    // L-shaped group (and merge then failed).
+    var $startRow = $(g.start).closest('tr');
+    var $endRow = $(cell).closest('tr');
+    var row1 = g.table.find('tr').index($startRow);
+    var row2 = g.table.find('tr').index($endRow);
+    var col1 = $startRow.children('td, th').index(g.start);
+    var col2 = $endRow.children('td, th').index(cell);
+    if (row1 < 0 || row2 < 0 || col1 < 0 || col2 < 0) return;
+    var minRow = Math.min(row1, row2), maxRow = Math.max(row1, row2);
+    var minCol = Math.min(col1, col2), maxCol = Math.max(col1, col2);
+
+    // 先清除本表格旧标记，再按矩形标记（缩小选区时也能正确更新）
+    // Clear old marks in this table first, then mark the rectangle (so shrinking the range updates).
+    g.table.find('td, th').removeAttr('data-cell-active');
+    g.table.find('tr').each(function (ri) {
+      if (ri < minRow || ri > maxRow) return;
+      $(this).children('td, th').each(function (ci) {
+        if (ci >= minCol && ci <= maxCol) mark(this);
+      });
+    });
+    show(g.table);
+  }, true);
+
+  document.addEventListener('mouseup', function () {
+    if (!g.active) return;
+    g.active = false; g.start = null;
+  }, true);
+
+  // 表格内部横向/纵向滚动时，刷新单元格选择框，保持与单元格对齐（否则拖 scrollbar 时蓝框会“不动”）。
+  // Keep the cell selection border aligned while a table scrolls internally; otherwise dragging its
+  // scrollbar leaves the border stuck.
+  document.addEventListener('scroll', function () {
+    var $active = $('.ef-table-component td[data-cell-active="true"], .ef-table-component th[data-cell-active="true"], .ef-table td[data-cell-active="true"], .ef-table th[data-cell-active="true"]');
+    if (!$active.length) return;
+    if (window.viewEditor && window.viewEditor.showSelectionBorder) {
+      try { window.viewEditor.showSelectionBorder($active); } catch (err) { /* ignore */ }
+    }
+  }, true);
+
+  // 点击结算：仅在“真正的单元格单击”时，确保最终唯一选中项是本次按下的单元格；
+  // 拖拽框选时 click 会落在祖先（table/tbody）上，此时不干预，保留多格选区。
+  // Only on a genuine single-cell click, force the pressed cell to be the sole selection. During a
+  // drag-select the click lands on an ancestor (table/tbody); skip settlement to keep the range.
+  document.addEventListener('click', function (e) {
+    if (e.ctrlKey || e.metaKey) { g.lastDown = null; return; }
+    if (!g.lastDown) return;
+    var recent = (Date.now() - g.lastDownTime) < 800;
+    var cell = g.lastDown;
+    g.lastDown = null;
+    if (!recent || !cell || !cell.isConnected) return;
+    // 只有点击目标就是按下的那个单元格才结算 / settle only when the click target is the pressed cell
+    if (!e.target.closest || e.target.closest('td, th') !== cell) return;
+    setTimeout(function () {
+      var $active = $('.ef-table-component td[data-cell-active="true"], .ef-table-component th[data-cell-active="true"], .ef-table td[data-cell-active="true"], .ef-table th[data-cell-active="true"]');
+      if ($active.length === 1 && $active[0] === cell) return;
+      $active.removeAttr('data-cell-active');
+      $(cell).attr('data-cell-active', 'true');
+      if (window.viewEditor && window.viewEditor.showSelectionBorder) {
+        try { window.viewEditor.showSelectionBorder($(cell)); } catch (err) { /* ignore */ }
+      }
+      try { $(document).trigger('cell-selection-changed'); } catch (err) { /* ignore */ }
+    }, 0);
+  }, true);
+});
+
+// 表格快捷操作：激活/悬停时在右下角显示「适应容器宽度」「删除表格」两个按钮
+// Table quick actions: "fit to container width" and "delete table" buttons at the bottom-right,
+// shown while the table is active or hovered.
+// 注意：#canvas 上的 .section 点击处理器会 stopPropagation，委托到 document 的点击不会触发，
+// 因此这里把事件直接绑到按钮本身。
+// Note: the .section click handler on #canvas stops propagation, so bind directly to the buttons.
+$(document).ready(function () {
+  function tableControlsHtml() {
+    return '<div class="ef-table-controls">'
+      + '<button type="button" class="ef-table-quick-btn ef-table-fit-width" title="' + t('viewEditorComponentsJs.js3') + '"><i class="fa-solid fa-arrows-left-right-to-line"></i></button>'
+      + '<button type="button" class="ef-table-quick-btn ef-table-delete" title="' + t('viewEditorComponentsJs.js4') + '"><i class="fa-solid fa-trash-can"></i></button>'
+      + '<button type="button" class="ef-table-quick-btn ef-table-drag-handle" title="' + t('viewEditorComponentsJs.js5') + '"><i class="fa-solid fa-up-down-left-right"></i></button>'
+      + '</div>';
+  }
+
+  function refreshActiveBorder($comp) {
+    var $active = $comp.find('td[data-cell-active="true"], th[data-cell-active="true"]');
+    if ($active.length && window.viewEditor && window.viewEditor.showSelectionBorder) {
+      try { window.viewEditor.showSelectionBorder($active); } catch (err) { /* ignore */ }
+    }
+  }
+
+  // 适应容器宽度：表格宽度撑满容器，各列均分
+  function fitTableWidth($comp) {
+    var $tbl = $comp.find('table.ef-table').first();
+    if (!$tbl.length) return;
+    try {
+      if (window.undoRedoManager && window.undoRedoManager.recordAction) {
+        window.undoRedoManager.recordAction('table_fit_width', {});
+      }
+    } catch (err) { /* 撤销记录失败不应阻断操作 / undo recording must not block the action */ }
+
+    // 校正 colgroup 到表格“实际可见的逻辑列数”：排除 display:none 的隐藏合并单元格。
+    // 隐藏单元格不应增加列数，否则 colgroup 会多出空列，使表格比该行单元格宽度之和大。
+    // Reconcile the colgroup to the table's actual visible logical column count, excluding hidden
+    // merged cells; otherwise extra empty columns make the table wider than its row's cells.
+    var $colgroup = $tbl.find('colgroup');
+    if ($colgroup.length) {
+      var visibleCols = 0;
+      $tbl.find('tr').each(function () {
+        var c = 0;
+        $(this).children('td, th').each(function () {
+          if (this.style.display === 'none' || $(this).css('display') === 'none') return;
+          c += (parseInt($(this).attr('colspan'), 10) || 1);
+        });
+        if (c > visibleCols) { visibleCols = c; }
+      });
+      var $colEls = $colgroup.find('col');
+      if (visibleCols > 0) {
+        if ($colEls.length > visibleCols) {
+          $colEls.slice(visibleCols).remove();
+        } else if ($colEls.length < visibleCols) {
+          var $lastColEl = $colEls.last();
+          var lw = ($lastColEl[0] && $lastColEl[0].style.width) ? $lastColEl[0].style.width
+            : Math.max(1, Math.round(($comp[0].clientWidth || 100) / visibleCols)) + 'px';
+          for (var m = $colEls.length; m < visibleCols; m++) { $colgroup.append('<col style="width:' + lw + '">'); }
+        }
+      }
+    }
+
+    var $cols = $tbl.find('colgroup col');
+    var containerWidth = $comp[0].clientWidth || $comp.width();
+    if (!containerWidth) return;
+
+    // 列宽来源：优先 colgroup 的 col（含 colspan 的表格不能用首行单元格当列，否则会越点越大），
+    // 退化到首行单元格。
+    // Column widths come from the colgroup cols; with colspan cells the first row's cells are NOT one
+    // column each, which made repeated clicks keep growing the table.
+    var widths = [];
+    var total = 0;
+    var count = 0;
+    if ($cols.length) {
+      $cols.each(function () {
+        var w = parseFloat(this.style.width);
+        if (!w || isNaN(w)) { w = parseFloat($(this).css('width')) || 0; }
+        if (!w || isNaN(w)) { w = 0; }
+        widths.push(w);
+        total += w;
+      });
+      count = $cols.length;
+    } else {
+      var $firstRowCells = $tbl.find('tr').first().children('td, th');
+      $firstRowCells.each(function () {
+        var w = this.getBoundingClientRect().width || 0;
+        widths.push(w);
+        total += w;
+      });
+      count = $firstRowCells.length;
+    }
+    if (!count) return;
+
+    if (total <= 0) {
+      // 无有效宽度时退回均分 / fall back to equal split
+      for (var k = 0; k < count; k++) { widths[k] = containerWidth / count; }
+      total = containerWidth;
+    }
+
+    // 按“最大余数法”把总宽按比例分配到各列：每次都用基准宽度重算，避免反复点击时误差被
+    // 累积到最后一列（旧实现用 Math.floor + 末列吸收余数，导致最后一列不断变大）。
+    // Largest-remainder allocation computed from the base widths, so repeated clicks are stable and
+    // do not keep growing the last column (the old floor + last-column-remainder did).
+    function allocate(baseW, baseTotal, targetSum) {
+      var n = baseW.length;
+      var out = [], rema = [], sumFloor = 0, i;
+      for (i = 0; i < n; i++) {
+        var v = baseTotal > 0 ? baseW[i] / baseTotal * targetSum : targetSum / n;
+        var f = Math.floor(v);
+        if (f < 1) { f = 1; }
+        out.push(f);
+        rema.push(v - Math.floor(v));
+        sumFloor += f;
+      }
+      var remain = Math.round(targetSum) - sumFloor;
+      var order = out.map(function (_, idx) { return idx; });
+      order.sort(function (a, b) { return rema[b] - rema[a]; });
+      var k = 0;
+      while (remain > 0 && n > 0) { out[order[k % n]]++; remain--; k++; }
+      k = order.length - 1;
+      var guardR = 0;
+      while (remain < 0 && guardR++ < n * 4) {
+        var idx = order[k % n];
+        if (out[idx] > 1) { out[idx]--; remain++; }
+        k--;
+      }
+      return out;
+    }
+
+    function applyColWidths(widthsArr) {
+      if ($cols.length) {
+        $cols.each(function (idx) { this.style.width = widthsArr[idx] + 'px'; });
+      }
+      // 单元格宽度按逻辑列同步：隐藏单元格不占列（跳过），colspan=1 用单列宽，colspan>1 用跨列之和
+      // Sync cell widths by logical columns: hidden cells do not occupy columns (skip them);
+      // colspan=1 gets one column width, colspan>1 the sum.
+      $tbl.find('tr').each(function () {
+        var cursor = 0;
+        $(this).children('td, th').each(function () {
+          if (this.style.display === 'none' || $(this).css('display') === 'none') return;
+          var colspan = parseInt($(this).attr('colspan'), 10) || 1;
+          var w = 0;
+          for (var c = cursor; c < cursor + colspan && c < count; c++) { w += widthsArr[c]; }
+          $(this).css('width', (w || widthsArr[Math.min(cursor, count - 1)]) + 'px');
+          cursor += colspan;
+        });
+      });
+    }
+
+    var baseWidths = widths.slice();
+    var baseTotal = total;
+    function applyAllocation(targetSum) {
+      applyColWidths(allocate(baseWidths, baseTotal, targetSum));
+      // 保持 fit-content：表格宽度=各列固定宽之和，之后拖拽缩窄仍能变小
+      // Keep fit-content so the table width equals the sum of fixed column widths and can still shrink.
+      $tbl.css('width', 'fit-content');
+    }
+
+    applyAllocation(containerWidth);
+
+    // 保险：以容器的实际溢出（scrollWidth - clientWidth）为准，减少目标总宽后
+    // 仍从基准宽度重算，直到不出现横向滚动条（避免把误差累积到最后一列）。
+    // Safety: reduce the target total based on the container's real overflow and re-allocate from the
+    // base widths until no horizontal scrollbar remains.
+    if ($cols.length) {
+      var guard = 0;
+      while (guard++ < 4) {
+        var scrollOver = $comp[0].scrollWidth - $comp[0].clientWidth;
+        var tableWidth = $tbl[0].getBoundingClientRect().width;
+        if (scrollOver <= 0 && tableWidth <= containerWidth + 0.5) break;
+        var targetSum = Math.max(1, Math.round(Math.min(containerWidth, tableWidth) - Math.max(0, scrollOver) - 1));
+        applyAllocation(targetSum);
+      }
+    }
+    refreshActiveBorder($comp);
+  }
+
+  // 暴露给合并等操作：若表格因合并出现横向溢出，重新按容器宽度适配一次。
+  // Exposed for merge etc.: if a table starts overflowing (e.g. after merging), refit it to the
+  // container width once.
+  window.efFitTableWidth = fitTableWidth;
+  window.efFixTableOverflow = function ($comp) {
+    if (!$comp || !$comp.length) return;
+    if ($comp[0].scrollWidth > $comp[0].clientWidth) { fitTableWidth($comp); }
+  };
+
+  function deleteTable($comp) {
+    try {
+      if (window.undoRedoManager && window.undoRedoManager.recordAction) {
+        window.undoRedoManager.recordAction('table_delete', {});
+      }
+    } catch (err) { /* ignore */ }
+    $comp.remove();
+    try { $(document).trigger('cell-selection-changed'); } catch (err) { /* ignore */ }
+    try { $(document).trigger('componentDeselected'); } catch (err) { /* ignore */ }
+  }
+
+  // 共享快捷操作条：挂到 #canvas 上，避免被表格 overflow 裁剪；定位在表格右下方、表格下沿之外，不遮挡表格。
+  // Shared controls appended to #canvas: not clipped by the table's overflow; placed at the table's
+  // bottom-right, just below the table, so they do not cover the table.
+  var $controls = null;
+  var $activeComp = null;
+
+  function ensureControls() {
+    if ($controls && $controls.length) return $controls;
+    $controls = $(tableControlsHtml());
+    // #canvas 上的 .section 点击会 stopPropagation，委托到 document 不触发，因此直接绑定按钮
+    $controls.find('.ef-table-fit-width').on('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if ($activeComp && $activeComp.length) fitTableWidth($activeComp);
+    });
+    $controls.find('.ef-table-delete').on('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if ($activeComp && $activeComp.length) deleteTable($activeComp);
+    });
+    $controls.find('.ef-table-drag-handle').on('mousedown', function (e) {
+      startTableReorder($(this), e);
+    });
+    $('#canvas').append($controls);
+    return $controls;
+  }
+
+  // 通过拖拽手柄，在同一容器内调整表格与其它布局控件 / ef-row 的前后顺序
+  // Drag the handle to reorder the table among other layout controls / ef-row inside its container.
+  function startTableReorder($handle, e) {
+    var $item = $activeComp;
+    if (!$item || !$item.length) return;
+    var $container = $item.parent();
+    if (!$container.length) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    var itemEl = $item[0];
+    var $ph = $('<div class="ef-table-reorder-placeholder"></div>').css({
+      height: $item.outerHeight() + 'px',
+      width: $item.outerWidth() + 'px'
+    });
+    $item.css('opacity', '0.4').after($ph);
+
+    function onMove(ev) {
+      var el = document.elementFromPoint(ev.clientX, ev.clientY);
+      if (!el) return;
+      var $target = $(el).closest('.ef-row, .ef-component');
+      if (!$target.length) return;
+      if ($target[0] === itemEl || itemEl.contains($target[0])) return;
+      if ($target.closest('.ef-table-controls').length) return;
+      if ($target.parent()[0] !== $container[0]) return;
+      var rect = $target[0].getBoundingClientRect();
+      var before = ev.clientY < rect.top + rect.height / 2;
+      if (before) { $target.before($ph); } else { $target.after($ph); }
+    }
+
+    function onUp() {
+      document.removeEventListener('mousemove', onMove, true);
+      document.removeEventListener('mouseup', onUp, true);
+      $item.css('opacity', '');
+      if ($ph.parent().length) {
+        try {
+          if (window.undoRedoManager && window.undoRedoManager.recordAction) {
+            window.undoRedoManager.recordAction('table_reorder', {});
+          }
+        } catch (err) { /* ignore */ }
+        $ph.replaceWith($item);
+      } else {
+        $ph.remove();
+      }
+      var $active = $item.find('td[data-cell-active="true"], th[data-cell-active="true"]');
+      if ($active.length && window.viewEditor && window.viewEditor.showSelectionBorder) {
+        try { window.viewEditor.showSelectionBorder($active); } catch (err) { /* ignore */ }
+      }
+      positionControls();
+    }
+
+    document.addEventListener('mousemove', onMove, true);
+    document.addEventListener('mouseup', onUp, true);
+  }
+
+  function positionControls() {
+    ensureControls();
+    if (!$activeComp || !$activeComp.length || !$activeComp.closest('#canvas').length) {
+      if ($controls) $controls.hide();
+      return;
+    }
+    // 两段式定位：先归零测出包含块原点，再按视口目标位置放置（表格右下、表格下沿外 4px）
+    // Two-pass placement: zero it to find its containing-block origin, then place it at the table's
+    // bottom-right, 4px below the table.
+    $controls.css({ display: 'inline-flex', left: 0, top: 0 });
+    var origin = $controls[0].getBoundingClientRect();
+    var w = $controls.outerWidth();
+    var r = $activeComp[0].getBoundingClientRect();
+    $controls.css({
+      left: (Math.max(0, r.right - w) - origin.left) + 'px',
+      top: (r.bottom + 4 - origin.top) + 'px'
+    });
+  }
+
+  // 仅在表格处于激活（有单元格被选中）时显示
+  function syncActiveTable() {
+    var $comp = $('.ef-table-component').filter(function () {
+      return $(this).find('td[data-cell-active="true"], th[data-cell-active="true"]').length > 0;
+    }).first();
+    $activeComp = $comp.length ? $comp : null;
+    positionControls();
+  }
+
+  $(document).on('cell-selection-changed', syncActiveTable);
+  document.addEventListener('scroll', positionControls, true);
+  $(window).on('resize', positionControls);
+  syncActiveTable();
+
+  // 让「组件」属性面板里的输入框采用框架原生输入框外观（.ef-input-wrapper）
+  // Apply the framework's native input look (.ef-input-wrapper) to the properties panel inputs.
+  function efWrapPanelInputs () {
+    $('#form-label-properties input.ef-input').filter(function () {
+      var ty = (this.type || '').toLowerCase();
+      return ty !== 'checkbox' && ty !== 'radio' && ty !== 'range' && ty !== 'hidden';
+    }).each(function () {
+      if (!$(this).closest('.ef-input-wrapper').length) {
+        $(this).wrap('<span class="ef-input-wrapper ef-input-rounded ef-input-h32"></span>');
+      }
+    });
+  }
+  window.efWrapPanelInputs = efWrapPanelInputs;
+  $(document).on('componentSelected', function () { efWrapPanelInputs(); });
+  setTimeout(efWrapPanelInputs, 300);
+});

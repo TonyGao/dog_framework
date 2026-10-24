@@ -63,9 +63,11 @@ class ViewEditorApiController extends AbstractController
             // 保存前快照当前文件到撤销栈（与工具栏/AI 命令共用同一回滚机制）
             $versionHistory->snapshotOnSave($view, $activeVersion);
 
-            // 保存 sectionConfig
-            if (isset($payload['sectionConfig'])) {
-                $view->setSectionConfig($payload['sectionConfig']);
+            // 保存 sectionConfig（合并已有配置，避免丢失 render_mode 等键）
+            // save sectionConfig (merge with existing to keep keys like render_mode)
+            if (isset($payload['sectionConfig']) && \is_array($payload['sectionConfig'])) {
+                $existingSectionConfig = $view->getSectionConfig() ?? [];
+                $view->setSectionConfig(array_merge($existingSectionConfig, $payload['sectionConfig']));
                 $em->persist($view);
                 $em->flush();
             }
@@ -197,6 +199,12 @@ class ViewEditorApiController extends AbstractController
                     if ($prop) {
                         $viewField->setFieldType($prop->getType());
                         $viewField->setEntity($prop->getEntity());
+                    } else {
+                        // 独立控件（表单控件调色板创建，不绑定实体属性）：类型取自画布控件的 data-field-type
+                        // standalone control (created from the form-control palette, not bound to an
+                        // entity property): field type comes from the canvas widget's data-field-type
+                        $type = $this->readStandaloneFieldType($xpath, $node);
+                        $viewField->setFieldType($type !== '' ? $type : 'string');
                     }
                     $em->persist($viewField);
                 }
@@ -254,6 +262,191 @@ class ViewEditorApiController extends AbstractController
                     $config['colSpan'] = (int) $colSpan;
                 }
 
+                // 通用配置（描述/隐藏标题/只读/默认值/加入条件判断）
+                // common config (description/hide label/readonly/default value/in condition)
+                $description = $node->getAttribute('data-description');
+                if ($description !== '') {
+                    $config['description'] = $description;
+                }
+                $hideLabel = $node->getAttribute('data-hide-label');
+                if ($hideLabel !== '') {
+                    $config['hideLabel'] = $hideLabel === 'true';
+                }
+                $readonly = $node->getAttribute('data-readonly');
+                if ($readonly !== '') {
+                    $config['readonly'] = $readonly === 'true';
+                }
+                $defaultValue = $node->getAttribute('data-default-value');
+                if ($defaultValue !== '') {
+                    $config['defaultValue'] = $defaultValue;
+                }
+                $inCondition = $node->getAttribute('data-in-condition');
+                if ($inCondition !== '') {
+                    $config['inCondition'] = $inCondition === 'true';
+                }
+
+                // 组织类控件配置 / organization control config
+                $defaultCurrent = $node->getAttribute('data-default-current');
+                if ($defaultCurrent !== '') {
+                    $config['defaultCurrent'] = $defaultCurrent === 'true';
+                }
+                $defaultLocked = $node->getAttribute('data-default-locked');
+                if ($defaultLocked !== '') {
+                    $config['defaultLocked'] = $defaultLocked === 'true';
+                }
+                $noAdd = $node->getAttribute('data-no-add');
+                if ($noAdd !== '') {
+                    $config['noAdd'] = $noAdd === 'true';
+                }
+                $multiple = $node->getAttribute('data-multiple');
+                if ($multiple !== '') {
+                    $config['multiple'] = $multiple === 'true';
+                }
+                $relatedCompany = $node->getAttribute('data-related-company');
+                if ($relatedCompany !== '') {
+                    $config['relatedCompany'] = $relatedCompany;
+                }
+                $displayFields = $node->getAttribute('data-display-fields');
+                if ($displayFields !== '') {
+                    $config['displayFields'] = array_values(array_filter(array_map('trim', explode(',', $displayFields))));
+                }
+                // 可选范围 / selection scope (organization controls)
+                $scopeMode = $node->getAttribute('data-scope-mode');
+                if ($scopeMode !== '') {
+                    $config['scopeMode'] = $scopeMode;
+                }
+                $scopeRef = $node->getAttribute('data-scope-ref');
+                if ($scopeRef !== '') {
+                    $decodedScopeRef = json_decode($scopeRef, true);
+                    if (\is_array($decodedScopeRef)) {
+                        $config['scopeRef'] = array_values($decodedScopeRef);
+                    }
+                }
+
+                // 明细表集合：子字段定义 / collection entry fields
+                $entryFields = $node->getAttribute('data-entry-fields');
+                if ($entryFields !== '') {
+                    $decoded = json_decode($entryFields, true);
+                    if (\is_array($decoded)) {
+                        $config['entryFields'] = $decoded;
+                    }
+                }
+                $colAllowAdd = $node->getAttribute('data-collection-allow-add');
+                if ($colAllowAdd !== '') {
+                    $config['allowAdd'] = $colAllowAdd === 'true';
+                }
+                $colAllowDelete = $node->getAttribute('data-collection-allow-delete');
+                if ($colAllowDelete !== '') {
+                    $config['allowDelete'] = $colAllowDelete === 'true';
+                }
+
+                // 数值配置 / numeric config
+                $scale = $node->getAttribute('data-scale');
+                if ($scale !== '') {
+                    $config['scale'] = (int) $scale;
+                }
+                $min = $node->getAttribute('data-min');
+                if ($min !== '') {
+                    $config['min'] = $min;
+                }
+                $max = $node->getAttribute('data-max');
+                if ($max !== '') {
+                    $config['max'] = $max;
+                }
+                $grouping = $node->getAttribute('data-grouping');
+                if ($grouping !== '') {
+                    $config['grouping'] = $grouping === 'true';
+                }
+                $showUppercase = $node->getAttribute('data-show-uppercase');
+                if ($showUppercase !== '') {
+                    $config['showUppercase'] = $showUppercase === 'true';
+                }
+                $currency = $node->getAttribute('data-currency');
+                if ($currency !== '') {
+                    $config['currency'] = $currency;
+                }
+                $fromField = $node->getAttribute('data-from-field');
+                if ($fromField !== '') {
+                    $config['fromField'] = $fromField;
+                }
+                $toField = $node->getAttribute('data-to-field');
+                if ($toField !== '') {
+                    $config['toField'] = $toField;
+                }
+                $unit = $node->getAttribute('data-unit');
+                if ($unit !== '') {
+                    $config['unit'] = $unit;
+                }
+                $durationEditable = $node->getAttribute('data-duration-editable');
+                if ($durationEditable !== '') {
+                    $config['editable'] = $durationEditable === 'true';
+                }
+
+                // 显示条件 / show condition
+                $showCondition = $node->getAttribute('data-show-condition');
+                if ($showCondition !== '') {
+                    $decoded = json_decode($showCondition, true);
+                    if (\is_array($decoded)) {
+                        $config['showCondition'] = $decoded;
+                    }
+                }
+
+                // 标题卡片 / section
+                $sectionTitle = $node->getAttribute('data-section-title');
+                if ($sectionTitle !== '') {
+                    $config['sectionTitle'] = $sectionTitle;
+                }
+                $sectionAlign = $node->getAttribute('data-section-align');
+                if ($sectionAlign !== '') {
+                    $config['sectionAlign'] = $sectionAlign;
+                }
+                $sectionDivider = $node->getAttribute('data-section-divider');
+                if ($sectionDivider !== '') {
+                    $config['sectionDivider'] = $sectionDivider === 'true';
+                }
+                $sectionExpanded = $node->getAttribute('data-section-expanded');
+                if ($sectionExpanded !== '') {
+                    $config['sectionExpanded'] = $sectionExpanded === 'true';
+                }
+
+                // 计算公式 / formula expression
+                $formulaExpr = $node->getAttribute('data-formula-expr');
+                if ($formulaExpr !== '') {
+                    $config['formula'] = $formulaExpr;
+                }
+
+                // 链接地址 / link url
+                $linkUrl = $node->getAttribute('data-link-url');
+                if ($linkUrl !== '') {
+                    $config['linkUrl'] = $linkUrl;
+                }
+
+                // 关联实体目标类 / entity reference target class
+                $entityClass = $node->getAttribute('data-entity-class');
+                if ($entityClass !== '') {
+                    $config['targetClass'] = $entityClass;
+                }
+
+                // 关联明细汇总 / related summary
+                $relationSource = $node->getAttribute('data-relation-source');
+                if ($relationSource !== '') {
+                    $config['sourceField'] = $relationSource;
+                }
+                $relationColumn = $node->getAttribute('data-relation-column');
+                if ($relationColumn !== '') {
+                    $config['column'] = $relationColumn;
+                }
+
+                // AI 智能填充 / AI fill
+                $aiPrompt = $node->getAttribute('data-ai-prompt');
+                if ($aiPrompt !== '') {
+                    $config['aiPrompt'] = $aiPrompt;
+                }
+                $aiRole = $node->getAttribute('data-ai-role');
+                if ($aiRole !== '') {
+                    $config['aiRole'] = $aiRole;
+                }
+
                 $viewField->setConfig($config);
             }
         }
@@ -271,6 +464,20 @@ class ViewEditorApiController extends AbstractController
         }
 
         $em->flush();
+    }
+
+    /**
+     * 读取独立控件字段类型：从标签所在字段行的控件节点取 data-field-type。
+     * Read the standalone field type from the widget node within the same field row.
+     */
+    private function readStandaloneFieldType(\DOMXPath $xpath, \DOMNode $labelNode): string
+    {
+        $widget = $xpath->query(
+            "ancestor::*[contains(@class, 'editor-field-row')][1]//div[contains(@class, 'ef-form-widget')][@data-field-type]",
+            $labelNode
+        )->item(0);
+
+        return $widget ? trim($widget->getAttribute('data-field-type')) : '';
     }
 
     private function getViewEntityMap(): array

@@ -313,3 +313,50 @@
   box-shadow: 0 0 0 3px rgba(51, 112, 255, 0.1);
 }
 
+/* 组织实体链接抽屉内容 / entity link drawer content */
+.ef-entity-link-subtitle {
+  padding: 14px 20px 2px;
+  color: #64748b;
+  font-size: 13px;
+}
+.ef-entity-link-fields {
+  padding: 8px 20px 20px;
+}
+.ef-entity-link-row {
+  display: flex;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid #eef2f7;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.ef-entity-link-row:last-child {
+  border-bottom: none;
+}
+.ef-entity-link-label {
+  flex: 0 0 96px;
+  color: #94a3b8;
+}
+.ef-entity-link-value {
+  flex: 1 1 auto;
+  color: #1f2329;
+  word-break: break-word;
+}
+.ef-entity-link-loading {
+  padding: 16px 20px;
+  color: #94a3b8;
+  font-size: 13.5px;
+}
+.ef-entity-link-error {
+  padding: 16px 20px;
+  color: #ef4444;
+  font-size: 13.5px;
+}
+/* 可点击的已选值 / clickable selected values */
+.ef-form-widget .ef-link {
+  cursor: pointer;
+}
+.ef-form-widget[data-field-type="company"] .scope-tag {
+  cursor: pointer;
+}
+

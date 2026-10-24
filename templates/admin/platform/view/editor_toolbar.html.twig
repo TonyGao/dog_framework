@@ -1,7 +1,7 @@
 <!-- 字体选择器样式和脚本 -->
 <link rel="stylesheet" href="{{ asset('sunui/admin/platform/font_selector.css') }}">
 <link rel="stylesheet" href="{{ asset('sunui/admin/platform/toolbar_button_states.css') }}">
-<script src="{{ asset('sunui/admin/platform/font_selector.js') }}"></script>
+<script src="{{ asset('sunui/admin/platform/font_selector.js') }}?v=3"></script>
 <script>
 $(function () {
   var $switch = $('#editor-version-switch');
@@ -9,7 +9,8 @@ $(function () {
   var versions = window.__VIEW_VERSIONS__ || [];
   var current = String(window.__ACTIVE_VERSION__ || '1_0');
 
-  if (versions.length) {
+  // 即使没有历史版本，也渲染“平铺视图/新建版本”等菜单项
+  {
     var html = '';
     versions.forEach(function (v) {
       var isCur = String(v.version) === current;
@@ -37,6 +38,10 @@ $(function () {
     '<div class="editor-version-new-option" data-new="blank">' + t('editorToolbar.js3') + '</div>' +
     '<div class="editor-version-new-option" data-new="fragment">' + t('editorToolbar.js4') + '</div>' +
   '</div>').appendTo(document.body);
+
+  // 版本菜单也挂到 body：position:fixed 才真正相对视口，避免被祖先裁剪或堆叠上下文影响 /
+  // move the version menu to <body> too, so position:fixed is viewport-relative
+  $menu.appendTo(document.body);
 
   function positionNewFlyout() {
     var o = $newToggle.offset();
@@ -103,17 +108,21 @@ $(function () {
       $menu.hide();
       return;
     }
-    // 用 fixed 定位浮在工具栏/画布之上，避免被祖先堆叠上下文或裁剪遮挡
-    var o = $switch.offset();
-    var h = $switch.outerHeight();
-    var right = window.innerWidth - (o.left + $switch.outerWidth());
+    // 用 fixed 定位浮在工具栏/画布之上，避免被祖先堆叠上下文或裁剪遮挡。
+    // 开关位于工具栏左侧，必须左对齐（右对齐会把菜单推到视口外），并限制在视口内 /
+    // the switch sits on the left of the toolbar, so align the menu's left edge to it
+    // (right-aligning pushes it off-screen) and clamp it inside the viewport
+    $menu.show();
+    var rect = $switch[0].getBoundingClientRect();
+    var menuWidth = $menu.outerWidth() || 180;
+    var left = Math.max(8, Math.min(rect.left, window.innerWidth - menuWidth - 8));
     $menu.css({
       position: 'fixed',
-      top: (o.top + h + 6) + 'px',
-      right: right + 'px',
-      left: 'auto',
+      top: (rect.bottom + 6) + 'px',
+      left: left + 'px',
+      right: 'auto',
       zIndex: 100000
-    }).show();
+    });
   });
 
   $menu.on('click', '.editor-version-menu-item', function (e) {

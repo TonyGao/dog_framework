@@ -1,0 +1,25 @@
+{% extends "admin/layout.html.twig" %}
+
+{% block stylesheets %}
+	{{ parent() }}
+	<link rel="stylesheet" type="text/css" href="{{ asset('app/app.css', 'admin') }}">
+{% endblock %}
+
+{% block javascripts %}
+	{{ parent() }}
+	<script src="{{ asset('app/workbench.js', 'admin') }}"></script>
+{% endblock %}
+
+{% block app_content_container %}
+	<div class="app-center">
+		<div class="app-center-header">
+			<div>
+				<h1>{{ "app.workbench.title"|trans }}</h1>
+				<p>{{ "app.workbench.subtitle"|trans }}</p>
+			</div>
+		</div>
+		<div class="app-grid" id="workbench-elements">
+			<div class="app-empty">{{ "app.workbench.loading"|trans }}</div>
+		</div>
+	</div>
+{% endblock %}

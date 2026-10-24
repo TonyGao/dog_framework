@@ -52,13 +52,15 @@ class AiSearchController extends AbstractController
             $text = $data['text'] ?? '';
             $entityClass = $data['entity'] ?? '';
             $currentFilters = $data['currentFilters'] ?? [];
+            // 显式字段清单（表单设计器等场景，字段不是实体列）/ explicit field list for non-entity lists
+            $fields = $data['fields'] ?? null;
 
-            if (empty($text) || empty($entityClass)) {
+            if (empty($text) || (empty($entityClass) && empty($fields))) {
                 return new JsonResponse(['error' => 'Missing text or entity'], 400);
             }
 
             // Call Agent
-            $result = $this->agentManager->parseQuery($text, $entityClass, $currentFilters);
+            $result = $this->agentManager->parseQuery($text, $entityClass, $currentFilters, $fields);
 
             // Handle new return structure (array with filters and thought_process)
             // or legacy structure (just filters array)

@@ -141,7 +141,7 @@ class FontSelectorModal {
                     </div>
                     <div class="font-selector-body">
                         <div class="font-search-container">
-                            <input type="text" class="font-search-input" placeholder=t('fontSelectorJs.js33') id="fontSearchInput">
+                            <input type="text" class="font-search-input" placeholder="${t('fontSelectorJs.js33')}" id="fontSearchInput">
                         </div>
                         <div class="font-selector-main">
                             <div class="font-content-area">
@@ -164,8 +164,8 @@ class FontSelectorModal {
                         </div>
                     </div>
                     <div class="font-selector-footer">
-                        <button class="btn secondary" id="fontSelectorCancel"><i class="fa-solid fa-times"></i> ' + t('fontSel.cancel') + '</button>
-                        <button class="btn primary" id="fontSelectorConfirm" disabled><i class="fa-solid fa-check"></i> ' + t('fontSel.confirm') + '</button>
+                        <button class="btn secondary" id="fontSelectorCancel"><i class="fa-solid fa-times"></i> ${t('fontSel.cancel')}</button>
+                        <button class="btn primary" id="fontSelectorConfirm" disabled><i class="fa-solid fa-check"></i> ${t('fontSel.confirm')}</button>
                     </div>
                 </div>
             </div>

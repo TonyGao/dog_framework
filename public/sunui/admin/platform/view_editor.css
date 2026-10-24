@@ -100,10 +100,31 @@
   background: rgba(240, 242, 247, 0.8);
 }
 
-/* Firefox 滚动条样式 */
-* {
+/* 标准滚动条配色：只在根元素设一次。注意 scrollbar-color 会向下继承，
+   继承下去的「非 auto」值会让浏览器忽略组件自己的 ::-webkit-scrollbar 样式
+   （这就是输入框、下拉、抽屉看起来被“染色”的原因），所以下面把控件与弹层复位成 auto。
+   Chromium/Firefox: set the palette on the root (scrollbar-color inherits). An inherited
+   non-auto value makes browsers ignore ::-webkit-scrollbar rules, so controls and popups
+   below are reset to `auto` — that keeps the framework's own scrollbar styling intact. */
+html {
   scrollbar-width: thin;
   scrollbar-color: #007bff rgba(240, 242, 247, 0.8);
+}
+
+/* 复位：表单控件与各类弹层/滚动容器保持组件自身样式
+   Reset: form controls plus popup/scroll containers keep their component styling. */
+input,
+textarea,
+select,
+.ef-trigger-popup,
+.ef-modal-container,
+.ef-drawer-container,
+.ef-user-dropdown,
+.ef-department-dropdown,
+.ef-select-dropdown,
+.ef-table-wrapper,
+.ef-scrollbar-container {
+  scrollbar-color: auto;
 }
 
 /* 整体容器 */
@@ -225,15 +246,26 @@
   gap: 5px;
 }
 
-/* Section控制按钮组 */
+/* Section控制按钮组：置于右上角、横向排列；默认隐藏、悬停时才显示，避免遮挡内容。
+   用 !important 覆盖 JS 在各处设置的 left（否则会落到内容上） */
 .section-controls {
   position: absolute;
-  top: 10px;
-  left: -35px;
+  top: 6px;
+  right: 6px;
+  left: auto !important;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   gap: 5px;
-  z-index: 3;
+  z-index: 4;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.section:hover > .section-controls,
+.section-controls:hover {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .section-controls button {
@@ -475,6 +507,12 @@ h1, h2, h3 {
 .editor-field-row .ef-form-item-label {
   max-width: 100%;
   white-space: normal;
+}
+
+/* 隐藏标题：隐藏字段标签文字 / hide the field label text when data-hide-label is on */
+.ef-form-label[data-hide-label="true"] .ef-form-item-label,
+.ef-form-label[data-hide-label="true"] .ef-form-item-label-col {
+  display: none !important;
 }
 
 /* 字段行拖动把手 — 绝对定位不参与 flex 布局 */
@@ -719,10 +757,22 @@ h1, h2, h3 {
   width: 100%; /* 确保组件占满容器宽度 */
 }
 
+/* 表格容器：不产生独立盒模型（display:contents），避免外层盒与固定布局表格出现 1px 舍入差；
+   选中框改为挂到 .ef-table-component（见 view_editor_table.js） */
+.table-container {
+  display: contents;
+}
+
 .ef-table {
-  /* border-collapse: collapse; */
-  width: fit-content; /* 修改为auto，允许表格根据内容扩展 */
+  /* 分离边框 + 0 间距：表格盒尺寸与 tbody 完全一致（整数像素）；避免 collapse 的 0.5px 与 separate 的外缘 2px */
+  border-collapse: separate !important;
+  border-spacing: 0;
+  margin: 0;
+  vertical-align: top;
+  width: fit-content; /* 允许表格根据内容扩展 */
   table-layout: fixed;
+  font-size: 14px;
+  line-height: normal;
   /* 移除min-width限制，允许表格宽度完全由单元格决定 */
 }
 
@@ -913,6 +963,15 @@ h1, h2, h3 {
   box-shadow: none !important;
 }
 
+/* 表格单元格可聚焦（tabindex=0），屏蔽浏览器默认蓝色聚焦轮廓；选中态由编辑器自身表达 */
+#canvas .ef-table td:focus,
+#canvas .ef-table th:focus,
+#canvas .ef-table td:focus-visible,
+#canvas .ef-table th:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
 /* 编辑器画布内禁用控件保持视觉正常（不灰显） */
 .editor-field-row input:disabled,
 .editor-field-row select:disabled,
@@ -972,6 +1031,31 @@ h1, h2, h3 {
   cursor: pointer;
 }
 
+/* 画布中选中控件的右上角小“删除”图标 / small delete icon for a selected control */
+.ef-widget-delete-btn {
+  position: absolute !important;
+  z-index: 100;
+  /* 保持在控件盒内，避免超出容器宽度触发横向滚动条 / keep inside so it never widens the scroll area */
+  top: 0;
+  right: 0;
+  width: 16px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ff4d4f;
+  color: #fff;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  font-size: 9px;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+.ef-widget-delete-btn:hover {
+  background: #d9363e;
+}
+
 .unbound-placeholder {
   height: 36px;
   line-height: 36px;
@@ -1016,4 +1100,194 @@ h1, h2, h3 {
   height: 1px;
   background: #f1f5f9;
   margin: 8px 0;
+}
+
+/* 拖拽落点高亮 / drag drop-target highlight */
+.section-content.ef-drop-hover {
+  outline: 2px dashed #3b82f6;
+  outline-offset: -2px;
+}
+.ef-table td.ef-drop-hover,
+.ef-table th.ef-drop-hover {
+  outline: 2px dashed #3b82f6 !important;
+  outline-offset: -2px;
+  background-color: rgba(59, 130, 246, 0.08);
+}
+
+/* 显示文本放入单元格：自适应宽度、不溢出、字号适中 / text component inside a table cell */
+.ef-table td .ef-text-component,
+.ef-table th .ef-text-component {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+.ef-table td .ef-text-component .ef-rich-text,
+.ef-table th .ef-text-component .ef-rich-text {
+  font-size: 14px !important;
+  line-height: 1.5;
+  width: 100%;
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+/* 空内容时显示占位，保证控件可见 / keep the control visible when empty */
+.ef-text-component .ef-rich-text.editable:empty::before {
+  content: attr(data-placeholder);
+  color: #a8b0ba;
+  pointer-events: none;
+}
+.ef-text-component .ef-rich-text {
+  min-height: 1.4em;
+}
+
+/* 选中单元格的视觉兜底：即使 .selection-border 图层异常，也能看到选中状态 /
+   selection fallback: keep the selected cell visible even if the .selection-border layer misbehaves */
+#canvas td[data-cell-active="true"],
+#canvas th[data-cell-active="true"] {
+  outline: 2px solid #007bff;
+  outline-offset: -2px;
+  background-color: rgba(0, 123, 255, 0.08);
+}
+
+/* 表格快捷操作按钮：仅在表格激活时出现；挂在 #canvas 上、定位到表格右下方，不遮挡表格 */
+.ef-table-controls {
+  position: absolute;
+  display: none;
+  gap: 6px;
+  z-index: 9999;
+}
+.ef-table-quick-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: #3b82f6;
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: background-color 0.15s;
+}
+.ef-table-quick-btn:hover {
+  background: #2563eb;
+}
+.ef-table-quick-btn.ef-table-delete {
+  background: #ef4444;
+}
+.ef-table-quick-btn.ef-table-delete:hover {
+  background: #dc2626;
+}
+
+/* 拖拽排序时的占位框 / placeholder shown while reordering */
+.ef-table-reorder-placeholder {
+  border: 1px dashed #3b82f6;
+  background: rgba(59, 130, 246, 0.08);
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+.ef-table-quick-btn.ef-table-drag-handle {
+  cursor: grab;
+}
+.ef-table-quick-btn.ef-table-drag-handle:active {
+  cursor: grabbing;
+}
+
+/* 控件隐藏边框 / hide control border (per-field "显示边框" = off) */
+.ef-form-widget.ef-widget-no-border .ef-input,
+.ef-form-widget.ef-widget-no-border .ef-input-wrapper,
+.ef-form-widget.ef-widget-no-border .ef-user-view,
+.ef-form-widget.ef-widget-no-border .ef-select-view,
+.ef-form-widget.ef-widget-no-border .ef-textarea,
+.ef-form-widget.ef-widget-no-border .ef-user-view-input,
+.ef-form-widget.ef-widget-no-border .ef-department-view-single,
+.ef-form-widget.ef-widget-no-border .scope-input {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* 单元格内组织类选择器：铺满单元格并消除 inline 基线间隙（避免控件被撑高）
+   Org selectors in cells: fill the cell and remove the inline baseline gap (keep the control height). */
+.ef-form-widget .ef-deparment-element {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+.ef-form-widget .ef-org-selector-wrap {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+.ef-form-widget .ef-org-selector {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* 公司（通用范围选择器）边框与其它表单控件保持一致，清晰可见 */
+/* Align the company scope selector border with the other form controls so it is clearly visible. */
+.ef-form-widget .scope-input:not(:focus-within) {
+  border-color: #a7a7a7;
+}
+/* 关闭“圆角”时去掉公司选择器圆角 / square corners when rounded is off */
+.ef-form-widget.ef-widget-no-rounded .scope-input {
+  border-radius: 0 !important;
+}
+
+/* 控件选中/悬停时鼠标样式与单元格一致（非输入态，不显示文本/指针光标）
+   Selected/hovered controls use the cell cursor (no input cursor). */
+.ef-form-widget.selected,
+.ef-form-widget.selected *,
+.ef-form-widget:hover,
+.ef-form-widget:hover *,
+.ef-form-label.selected,
+.ef-form-label.selected *,
+.ef-form-label:hover,
+.ef-form-label:hover * {
+  cursor: default !important;
+}
+/* 删除/关闭图标保持手型 / keep a pointer cursor on the delete/close icons */
+.ef-form-widget:hover .ef-widget-delete-btn,
+.ef-form-widget .ef-widget-delete-btn,
+.ef-form-widget:hover .ef-component-close-btn,
+.ef-form-widget .ef-component-close-btn {
+  cursor: pointer !important;
+}
+/* 悬停时以虚线框提示可选中，替代输入框自身的 hover 边框 */
+/* Show a dashed hover frame instead of the input's own hover styling. */
+.ef-form-widget:hover > *:not(.ef-trigger-popup) {
+  outline: 1px dashed #1890ff;
+  outline-offset: 0;
+}
+/* 悬停时不呈现输入框自身的 hover 边框（保持默认边框色） */
+.ef-form-widget:not(.ef-widget-no-border):hover .ef-user-view,
+.ef-form-widget:not(.ef-widget-no-border):hover .ef-department-view-single,
+.ef-form-widget:not(.ef-widget-no-border):hover .scope-input,
+.ef-form-widget:not(.ef-widget-no-border):hover .ef-select-view-single,
+.ef-form-widget:not(.ef-widget-no-border):hover .ef-input-wrapper,
+.ef-form-widget:not(.ef-widget-no-border):hover .ef-textarea {
+  border-color: #a7a7a7 !important;
+}
+/* 编辑器内不呈现输入聚焦态（与选中/悬停的组件态一致）；隐藏边框的控件保持透明
+   No input focus styling inside the editor; borderless controls stay transparent. */
+.ef-form-widget:not(.ef-widget-no-border) .ef-user-view:focus-within,
+.ef-form-widget:not(.ef-widget-no-border) .ef-department-view-single:focus-within,
+.ef-form-widget:not(.ef-widget-no-border) .scope-input:focus-within,
+.ef-form-widget:not(.ef-widget-no-border) .ef-select-view-single:focus-within,
+.ef-form-widget:not(.ef-widget-no-border) .ef-input-wrapper:focus-within,
+.ef-form-widget:not(.ef-widget-no-border) .ef-textarea:focus-within {
+  border-color: #a7a7a7 !important;
+  box-shadow: none !important;
+}
+/* 编辑器内去掉控件内输入元素的原生聚焦轮廓 / drop native focus rings of inputs inside controls */
+#canvas .ef-form-widget input:focus,
+#canvas .ef-form-widget textarea:focus,
+#canvas .ef-form-widget select:focus,
+#canvas .ef-form-widget [contenteditable="true"]:focus {
+  outline: none !important;
+  box-shadow: none !important;
 }

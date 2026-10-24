@@ -1,137 +1,295 @@
 {% extends "admin/layout.html.twig" %}
+{% import _self as tree %}
+{% import "ui/template/ui.html.twig" as ui %}
 
 {% block stylesheets %}
 	{{ parent() }}
 	<link rel="stylesheet" type="text/css" href="{{ asset('corporation.css', 'admin') }}">
+	<style>
+		.company-tree-card {
+			position: relative;
+			background: #fff;
+			border: 1px solid #e9eef5;
+			border-radius: 14px;
+			padding: 18px 20px 22px;
+			box-shadow: 0 12px 32px -24px rgba(15, 42, 74, .5);
+			max-width: 760px;
+		}
+		.company-tree-root {
+			position: relative;
+			z-index: 1;
+			display: flex;
+			align-items: center;
+			gap: 12px;
+			padding: 12px 16px;
+			border-radius: 12px;
+			background: linear-gradient(135deg, #155eef 0%, #3b82f6 100%);
+			color: #fff;
+			box-shadow: 0 10px 22px -12px rgba(21, 94, 239, .85);
+			margin-bottom: 10px;
+		}
+		.company-tree-root .ct-root-icon {
+			width: 34px; height: 34px; border-radius: 9px;
+			background: rgba(255, 255, 255, .18);
+			display: flex; align-items: center; justify-content: center; font-size: 15px;
+		}
+		.company-tree-root .ct-root-name { flex: 1; font-size: 15px; font-weight: 600; letter-spacing: .3px; }
+		.company-tree-root .ct-root-actions { display: flex; gap: 8px; }
+		.ct-btn {
+			border: 1px solid rgba(255, 255, 255, .5);
+			background: rgba(255, 255, 255, .12);
+			color: #fff;
+			border-radius: 8px;
+			padding: 4px 11px;
+			font-size: 12.5px;
+			cursor: pointer;
+			text-decoration: none;
+			display: inline-flex;
+			align-items: center;
+			gap: 5px;
+		}
+		.ct-btn:hover { background: rgba(255, 255, 255, .26); color: #fff; }
+		.ct-btn-primary { background: #fff; color: #155eef; border-color: #fff; font-weight: 600; }
+		.ct-btn-primary:hover { background: #eef4ff; color: #155eef; }
+
+		.ct-lines { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; overflow: visible; }
+		.ct-lines path { fill: none; stroke: #cbd6e2; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+
+		.company-tree-card .company-children { display: block; margin-left: 46px; padding-left: 20px; }
+		.company-node { position: relative; }
+		.company-row {
+			position: relative;
+			z-index: 1;
+			display: flex;
+			align-items: center;
+			gap: 9px;
+			padding: 7px 10px;
+			border-radius: 9px;
+			transition: background .15s ease;
+		}
+		.company-row:hover { background: #f1f6ff; }
+		.ct-caret {
+			border: none; background: none; color: #94a3b8; width: 16px; padding: 0;
+			cursor: pointer; font-size: 11px; transition: transform .15s ease;
+		}
+		.ct-caret-placeholder { width: 16px; display: inline-block; }
+		.company-node.is-collapsed > .company-children { display: none; }
+		.company-node.is-collapsed > .company-row .ct-caret i { transform: rotate(-90deg); }
+		.ct-icon {
+			width: 22px; height: 22px; border-radius: 6px;
+			background: #eef4ff; color: #155eef;
+			display: flex; align-items: center; justify-content: center; font-size: 11px;
+			flex-shrink: 0;
+		}
+		.company-name { flex: 1; font-size: 13.5px; font-weight: 500; color: #1e293b; }
+		.company-actions { display: flex; align-items: center; gap: 4px; opacity: 0; transition: opacity .15s ease; }
+		.company-row:hover .company-actions { opacity: 1; }
+		.company-actions button, .company-actions a {
+			width: 26px; height: 26px; border-radius: 7px;
+			border: none; background: transparent; color: #64748b;
+			display: flex; align-items: center; justify-content: center;
+			font-size: 12px; cursor: pointer; text-decoration: none;
+		}
+		.company-actions button:hover, .company-actions a:hover { background: #eef2f7; color: #155eef; }
+		.company-actions .company-delete:hover { background: #fee2e2; color: #ef4444; }
+	</style>
 {% endblock %}
 
 {% block javascripts %}
 	{{ parent() }}
 	<script>
-		$().ready(function () {
-      $(".corporation-node").hover(function() {
-        $(".node-edit", this).show();
-      }, function() {
-        $(".node-edit", this).hide();
-      });
+		$(function () {
+			var pendingParentId = '';
 
-      $(".company h2").hover (function() {
-        $(".node-edit", this).show();
-      }, function() {
-        $(".node-edit", this).hide();
-      });
+			function redrawLines() {
+				var card = document.querySelector('.company-tree-card');
+				if (!card) { return; }
+				var svg = card.querySelector('.ct-lines');
+				if (!svg) { return; }
+				while (svg.firstChild) { svg.removeChild(svg.firstChild); }
+				var cr = card.getBoundingClientRect();
+				function rel(el) {
+					var r = el.getBoundingClientRect();
+					return { left: r.left - cr.left, top: r.top - cr.top, width: r.width, height: r.height };
+				}
+				var NS = 'http://www.w3.org/2000/svg';
+				function path(d) {
+					var p = document.createElementNS(NS, 'path');
+					p.setAttribute('d', d);
+					svg.appendChild(p);
+				}
+				var nodes = card.querySelectorAll('.company-node');
+				for (var i = 0; i < nodes.length; i++) {
+					var icon = nodes[i].querySelector(':scope > .company-row > .ct-icon');
+					var wrap = nodes[i].querySelector(':scope > .company-children');
+					if (!icon || !wrap) { continue; }
+					var pr = rel(icon);
+					var px = Math.round(pr.left + pr.width / 2);
+					var py = Math.round(pr.top + pr.height);
+					var kids = wrap.querySelectorAll(':scope > .company-node');
+					var lastCy = null;
+					var stubs = [];
+					for (var j = 0; j < kids.length; j++) {
+						if (kids[j].offsetParent === null) { continue; }
+						var kidRow = kids[j].querySelector(':scope > .company-row') || kids[j];
+						var kr = rel(kidRow);
+						if (kr.height < 1) { continue; }
+						lastCy = kr.top + kr.height / 2;
+						stubs.push({ x: Math.round(kr.left), cy: lastCy });
+					}
+					if (lastCy === null) { continue; }
+					path('M ' + px + ' ' + py + ' V ' + Math.round(lastCy));
+					for (var k = 0; k < stubs.length; k++) {
+						path('M ' + px + ' ' + stubs[k].cy + ' H ' + stubs[k].x);
+					}
+				}
+				svg.setAttribute('width', card.scrollWidth);
+				svg.setAttribute('height', card.scrollHeight);
+			}
+			window.redrawCompanyTree = redrawLines;
+			redrawLines();
+			$(window).on('load', redrawLines);
+			$(window).on('resize', redrawLines);
 
-      let isadded = false;
-      $("#add-company").on("click", function() {
-        if (isadded == false) {
-          $(".added-company").show();
-        }
-        isadded = true;
-        $(".company").append('<li class="deleteable"><h2><span class="ef-underline-input input-company" contenteditable></span><span class="delete-icon"><i class="fa-solid fa-circle-minus"></i><span></li>');
-        $(".delete-icon:last").on("click", function() {
-          $(this).parents('li').remove();
-        })
-      })
+			function openCompanyModal(parentId) {
+				pendingParentId = parentId || '';
+				$('#company-modal .ef-modal-title').text(pendingParentId ? t('orgCorp.addChild') : t('orgCorp.addCompany'));
+				$('#company-modal-name').val('');
+				openModal('company-modal');
+				setTimeout(function () { $('#company-modal-name').trigger('focus'); }, 60);
+			}
 
-      // 批量创建公司名称
-      $("#save-company").on("click", function(event) {
-        let arr = [];
-        $(".ef-underline-input.input-company").each(function(val) {
-          arr.push($(this).text());
-        })
+			$('.company-tree').on('click', '.ct-caret', function () {
+				$(this).closest('.company-node').toggleClass('is-collapsed');
+				requestAnimationFrame(redrawLines);
+			});
 
-        let payload = {
-          company: arr
-        }
+			$('.company-tree').on('click', '.company-add-child', function () {
+				openCompanyModal($(this).data('id'));
+			});
+			$('#add-root-company').on('click', function () { openCompanyModal(''); });
 
-        $.ajax({
-          url: "/api/admin/org/company/batchcreate",
-          method: "POST",
-          dataType: "json",
-          data: JSON.stringify(payload),
-          success: function(data) {
-            location.reload();
-          }
-        })
-      })
+			$('#company-modal .ef-modal-mask, #company-confirm-modal .ef-modal-mask').on('click', function () {
+				closeModal($(this).closest('.ef-modal-container').attr('id'));
+			});
 
-      $(".company").on('paste', '.ef-underline-input.input-company', function(event) {
-        event.preventDefault(); // 阻止默认粘贴行为
-        const text = event.originalEvent.clipboardData.getData('text/plain'); // 获取纯文本
-        document.execCommand('insertText', false, text); // 插入纯文本
-      })
-    })
+			$('#company-modal-ok').on('click', function () {
+				var name = $.trim($('#company-modal-name').val());
+				if (!name) { return; }
+				$.ajax({
+					url: '/api/admin/org/company/create',
+					method: 'POST',
+					contentType: 'application/json',
+					data: JSON.stringify({ name: name, parentId: pendingParentId })
+				}).done(function (res) {
+					if (res && res.code === 200) { location.reload(); }
+					else { alert(t('orgCorp.createFailed')); }
+				}).fail(function (xhr) {
+					alert(window.apiMsg ? window.apiMsg(xhr) : t('orgCorp.createFailed'));
+				});
+			});
+
+			var pendingDeleteId = '';
+			$('.company-tree').on('click', '.company-delete', function () {
+				pendingDeleteId = $(this).data('id');
+				$('#company-confirm-text').text(t('orgCorp.deleteConfirm').replace('%s', $(this).data('name')));
+				openModal('company-confirm-modal');
+			});
+			$('#company-confirm-ok').on('click', function () {
+				$.ajax({
+					url: '/api/admin/org/company/delete',
+					method: 'POST',
+					contentType: 'application/json',
+					data: JSON.stringify({ id: pendingDeleteId })
+				}).done(function (res) {
+					if (res && res.code === 200) { location.reload(); }
+					else { alert(t('orgCorp.deleteFailed')); }
+				}).fail(function (xhr) {
+					alert(window.apiMsg ? window.apiMsg(xhr) : t('orgCorp.deleteFailed'));
+				});
+			});
+		});
 	</script>
 {% endblock %}
 
-{% block css %}
-  <style>
-    .btn.mini.node-edit {
-      display: initial;
-      background-color: white;
-      color: rgb(22,93,255);
-      border-radius: 10px;
-      margin-left: 10px;
-      font-size: 1em;
-    }
-
-    .ef-underline-input.input-company {
-      border-bottom: 1px solid #fefefe;
-      font-weight: bold;
-      color: #fefefe;
-      min-width: 200px;
-      display: inline-block;
-      margin-right: 6px;
-    }
-
-    .deleteable .delete-icon:hover {
-      cursor: pointer;
-    }
-  </style>
-{% endblock %}
+{% macro companyNode(company) %}
+	{% import _self as tree %}
+	<li class="company-node" data-id="{{ company.id }}">
+		<div class="company-row">
+			{% if company.__children|default([]) %}
+				<button type="button" class="ct-caret"><i class="fa-solid fa-chevron-down"></i></button>
+			{% else %}
+				<span class="ct-caret-placeholder"></span>
+			{% endif %}
+			<span class="ct-icon"><i class="fa-solid fa-building"></i></span>
+			<span class="company-name">{{ company.name }}</span>
+			<span class="company-actions">
+				<button type="button" class="company-add-child" data-id="{{ company.id }}" title="{{ "orgCorp.addChild"|trans }}"><i class="fa-solid fa-plus"></i></button>
+				<a href="{{ path('org_company_edit', { id: company.id }) }}" class="company-edit" title="{{ "orgCorp.edit"|trans }}"><i class="fa-solid fa-pen"></i></a>
+				<button type="button" class="company-delete" data-id="{{ company.id }}" data-name="{{ company.name }}" title="{{ "orgCorp.delete"|trans }}"><i class="fa-solid fa-trash"></i></button>
+			</span>
+		</div>
+		{% if company.__children|default([]) %}
+			<ol class="company-children">
+				{% for child in company.__children %}
+					{{ tree.companyNode(child) }}
+				{% endfor %}
+			</ol>
+		{% endif %}
+	</li>
+{% endmacro %}
 
 {% block app_content_container %}
 	<div class="org-structure-container">
 		<div class="outside-wrapper">
-			<div class="inside-wrapper corporation" style="border-left: none; border-top:  none; min-height: 20vh; height: -webkit-fill-available;">
-      {% if corporation %}
-				<div class="start">
-					<div class="start-node-wrapper">
-						<h2 class="corporation-node">
-              {{ corporation.name }}
-              <a class="btn primary mini node-edit" href="{{ path('org_corporation_edit') }}" style="display: none;">{{ "orgCorp.1"|trans }}</a>
-            </h2>
+			<div class="inside-wrapper corporation" style="border-left: none; border-top: none; min-height: 20vh; height: -webkit-fill-available;">
+				{% if corporation %}
+					<div class="company-tree-card">
+						<svg class="ct-lines" xmlns="http://www.w3.org/2000/svg"></svg>
+						<div class="company-tree-root">
+							<span class="ct-root-icon"><i class="fa-solid fa-city"></i></span>
+							<span class="ct-root-name">{{ corporation.name }}</span>
+							<span class="ct-root-actions">
+								<a class="ct-btn" href="{{ path('org_corporation_edit') }}"><i class="fa-solid fa-pen"></i>{{ "orgCorp.1"|trans }}</a>
+								<button class="ct-btn ct-btn-primary" type="button" id="add-root-company"><i class="fa-solid fa-plus"></i>{{ "orgCorp.addCompany"|trans }}</button>
+							</span>
+						</div>
+						{% if companyRoot and companyRoot.__children|default([]) %}
+							<ol class="company-tree">
+								{% for company in companyRoot.__children %}
+									{{ tree.companyNode(company) }}
+								{% endfor %}
+							</ol>
+						{% else %}
+							<div style="padding: 40px 0; text-align: center; color: #94a3b8;">{{ "orgCorp.empty"|trans }}</div>
+						{% endif %}
 					</div>
-            <button class="btn primary mini icon circle" id="add-company" style="position: absolute; right: -15px;">
-              <i class="fa-solid fa-plus"></i>
-            </button>
-				</div>
-        <div class="tree">
-          <div class="start-handler"></div>
-          <div class="ol-wrapper">
-            <ol class="company">
-              {% for company in companies %}
-                <li>
-                  <h2>
-                    {{ company.name }}
-                    <a class="btn primary mini node-edit" href="{{ path('org_company_edit', {id: company.id}) }}" style="display: none;">{{ "orgCorp.1"|trans }}</a>
-                  </h2>
-                </li>
-              {% endfor %}
-            </ol>
-          </div>
-        </div>
-      {% else %}
-          <div class="warning-content">
-              <div class="warning-title">{{ "orgCorp.2"|trans }}</div>
-              <img src="{{ asset('status/no-data.png', 'image') }}" width="587px" height="307px">
-              <button class="btn primary medium round" onclick="location.href='{{ path('org_corporation_edit') }}'"><i class="fa-solid fa-plus"></i>{{ "orgCorp.3"|trans }}</button>
-          </div>
-      {% endif %}
+				{% else %}
+					<div class="warning-content">
+						<div class="warning-title">{{ "orgCorp.2"|trans }}</div>
+						<img src="{{ asset('status/no-data.png', 'image') }}" width="587px" height="307px">
+						<button class="btn primary medium round" onclick="location.href='{{ path('org_corporation_edit') }}'"><i class="fa-solid fa-plus"></i>{{ "orgCorp.3"|trans }}</button>
+					</div>
+				{% endif %}
 			</div>
-      <span class="button-group added-company" style="display: none">
-        <button class="btn primary medium round" id="save-company">{{ "orgCorp.4"|trans }}</button>
-      </span>
 		</div>
 	</div>
+
+	{% set companyModalBody %}
+		{{ ui.input('company-modal-name', 'text', "orgCorp.companyPrompt"|trans, '', '', 'ef-input-size-medium', {'maxlength': '64', 'autocomplete': 'off'}) }}
+	{% endset %}
+	{% set companyModalFooter %}
+		<button type="button" class="btn secondary medium" onclick="closeModal('company-modal')">{{ "orgCorp.cancel"|trans }}</button>
+		<button type="button" class="btn primary medium" id="company-modal-ok">{{ "orgCorp.confirm"|trans }}</button>
+	{% endset %}
+	{{ ui.modal('company-modal', "orgCorp.addCompany"|trans, companyModalBody, companyModalFooter, { width: '420px', onClose: "closeModal('company-modal')" }) }}
+
+	{% set companyConfirmBody %}
+		<div id="company-confirm-text" style="font-size: 13.5px; color: #475569; line-height: 1.6;"></div>
+	{% endset %}
+	{% set companyConfirmFooter %}
+		<button type="button" class="btn secondary medium" onclick="closeModal('company-confirm-modal')">{{ "orgCorp.cancel"|trans }}</button>
+		<button type="button" class="btn primary medium" id="company-confirm-ok">{{ "orgCorp.confirm"|trans }}</button>
+	{% endset %}
+	{{ ui.modal('company-confirm-modal', "orgCorp.delete"|trans, companyConfirmBody, companyConfirmFooter, { width: '420px', onClose: "closeModal('company-confirm-modal')" }) }}
 {% endblock %}

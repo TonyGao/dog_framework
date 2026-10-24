@@ -126,7 +126,8 @@
             "echo \"   php bin/console ef:init-storage-config\"",
             "echo \"\"",
             "echo \"启动开发服务器: ./serve\""
-        ]
+        ],
+        "check:php-security": "@php bin/console ef:php-security-check --strict"
     },
     "conflict": {
         "symfony/symfony": "*"

@@ -59,4 +59,18 @@
     window.t = t;
     window.apiMsg = apiMsg;
     window.__I18N__ = DICT;
+
+    // 防御：某些页面脚本可能无意覆盖 window.t，在 DOM 就绪时校正一次。
+    // Guard: some page scripts may accidentally overwrite window.t; re-assert it once DOM is ready.
+    function reassert() {
+        if (typeof window.t !== 'function') { window.t = t; }
+        if (typeof window.apiMsg !== 'function') { window.apiMsg = apiMsg; }
+    }
+    if (typeof document !== 'undefined') {
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', reassert);
+        } else {
+            reassert();
+        }
+    }
 })(window);

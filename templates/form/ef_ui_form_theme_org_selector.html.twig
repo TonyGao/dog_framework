@@ -1,0 +1,12 @@
+{%- block org_selector_widget -%}
+{%- set currentVal = value is not empty ? value : '' -%}
+<div class="ef-org-selector-wrap">
+    <div class="ef-org-selector"
+         data-types="{{ (types|default(['company']))|join(',') }}"
+         data-multiple="{{ multiple|default(false) ? '1' : '0' }}"
+         data-value="{{ currentVal|e('html_attr') }}"
+         data-target="{{ id }}"
+         data-placeholder="{{ attr.placeholder|default('')|e('html_attr') }}"></div>
+    <input type="hidden" id="{{ id }}" name="{{ full_name }}" value="{{ currentVal|e('html_attr') }}">
+</div>
+{%- endblock org_selector_widget -%}

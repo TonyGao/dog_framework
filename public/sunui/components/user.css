@@ -436,40 +436,57 @@
 }
 
 .ef-user-selection-li-content {
-  display: flex;
+  display: inline-flex;
   align-items: center;
+  gap: 4px;
   max-width: 100%;
+  padding: 2px 6px 2px 8px;
+  color: #155eef;
+  background: #eef4ff;
+  border-radius: 12px;
+  font-size: 12.5px;
+  line-height: 18px;
 }
 
 .ef-user-selection-li-content .ef-link {
+  color: #155eef;
+  font-size: 12.5px;
+  line-height: 18px;
+  text-decoration: none;
   white-space: normal;
-  word-break: break-all;
+  word-break: break-word;
+  overflow-wrap: anywhere;
   flex: 0 1 auto;
-  line-height: 1.5;
 }
 
 .ef-user-selection-li-content .close-chose-user {
-  padding-left: 1px !important;
-  align-items: center;
-  height: 100%;
-  display: none;
+  cursor: pointer;
+  color: #98a2b3;
 }
-
-.ef-user-selection-li-content .close-chose-user .ef-user-view-icon {
-  display: flex;
-  align-items: center;
-  position: relative;
-  top: 1px;
+/* 与公司控件一致：关闭图标始终可见，hover 变主题色 / always visible, hover in theme color */
+.ef-user-selection-li-content .close-chose-user:hover {
+  color: #155eef;
 }
 
 .ef-user-view-single .ef-user-view-suffix.show-user-modal {
   position: absolute;
-  right: 12px;
+  right: 5px;
   top: 50%;
   transform: translateY(-50%);
-  height: auto;
+  width: 26px;
+  height: 26px;
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: #98a2b3;
+  cursor: pointer;
 }
+/* 与公司控件放大镜一致 / match the company magnifier */
+/* .ef-user-view-single .ef-user-view-suffix.show-user-modal:hover {
+  background: #eef4ff;
+  color: #155eef;
+} */
 
 .ef-user-view-single {
   position: relative;
@@ -499,4 +516,73 @@
 
 .user-tree-wrapper.single-user > .ol-left-tree {
   padding-left: 0;
+}
+
+/* 搜索结果：选项文字完整显示（不截断）/ show the full option text (no truncation) */
+.ef-user-dropdown .ef-user-option {
+    height: auto;
+    min-height: 32px;
+    padding: 4px 10px;
+}
+
+.ef-user-dropdown .ef-user-option-content {
+    display: block;
+    white-space: normal;
+    word-break: break-word;
+    line-height: 1.5;
+    font-size: 12.5px;
+}
+
+.ef-user-dropdown-list {
+    max-height: 280px;
+    overflow-y: auto;
+}
+
+/* 搜索结果下拉：加宽 + 单行完整显示（宽度交给 JS 夹在视口内）/ wider, single line */
+.ef-user-dropdown {
+    min-width: 220px;
+}
+
+.ef-user-dropdown .ef-user-option {
+    height: 32px;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+}
+
+.ef-user-dropdown .ef-user-option-content {
+    display: block;
+    white-space: nowrap;
+    font-size: 12.5px;
+    line-height: 20px;
+}
+
+/* 搜索结果列表：禁止出现横向滚动条（内容已按宽度排好）/ no horizontal scrollbar in the result list */
+.ef-user-dropdown .ef-scrollbar-container.ef-user-dropdown-list-wrapper {
+    overflow-x: hidden !important;
+    overflow-y: auto;
+}
+
+.ef-user-dropdown .ef-user-dropdown-list {
+    overflow: hidden;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ef-user-dropdown .ef-user-option {
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow: hidden;
+    padding: 0 12px;
+}
+
+.ef-user-dropdown .ef-user-option-content {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 弹窗内搜索的放大镜可点击检索 / magnifier triggers the search */
+.search-user-wrapper .ef-input-suffix {
+    cursor: pointer;
 }

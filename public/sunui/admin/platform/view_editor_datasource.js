@@ -11,15 +11,220 @@
     activeComponent = null;
   });
 
+  // 控件预览 HTML（设计画布中展示的占位控件）/ widget preview HTML shown on the design canvas.
   function getWidgetHtml(fieldType) {
     switch (fieldType) {
       case 'text':
         return '<div class="ef-textarea-wrapper ef-textarea-rounded"><textarea class="ef-textarea" rows="3" style="min-height: 82px;"></textarea></div>';
       case 'boolean':
+      case 'switch':
         return '<button type="button" role="switch" aria-checked="false" class="ef-switch ef-switch-type-circle"><span class="ef-switch-handle"><span class="ef-switch-handle-icon"></span></span></button>';
+      case 'date':
+        return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36 ef-input-with-icon" style="height: 36px;"><input type="text" class="ef-input ef-input-size-medium date-picker" readonly placeholder="' + esc(t('formControl.pickDate')) + '"><i class="fa-regular fa-calendar ef-input-icon-btn is-static"></i></span>';
+      case 'datetime':
+        return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36 ef-input-with-icon" style="height: 36px;"><input type="text" class="ef-input ef-input-size-medium datetime-picker" readonly placeholder="' + esc(t('formControl.pickDateTime')) + '"><i class="fa-regular fa-calendar-days ef-input-icon-btn is-static"></i></span>';
+      case 'time':
+        return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36 ef-input-with-icon" style="height: 36px;"><input type="text" class="ef-input ef-input-size-medium time-picker" readonly placeholder="' + esc(t('formControl.pickTime')) + '"><i class="fa-regular fa-clock ef-input-icon-btn is-static"></i></span>';
+      case 'week':
+        return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36 ef-input-with-icon" style="height: 36px;"><input type="text" class="ef-input ef-input-size-medium" readonly placeholder="' + esc(t('formControl.pickWeek')) + '"><i class="fa-regular fa-calendar-plus ef-input-icon-btn is-static"></i></span>';
+      case 'month':
+        return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36 ef-input-with-icon" style="height: 36px;"><input type="text" class="ef-input ef-input-size-medium" readonly placeholder="' + esc(t('formControl.pickMonth')) + '"><i class="fa-regular fa-calendar-minus ef-input-icon-btn is-static"></i></span>';
+      case 'daterange':
+        return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36 ef-input-with-icon" style="height: 36px;"><input type="text" class="ef-input ef-input-size-medium daterange-picker" readonly placeholder="' + esc(t('formControl.pickDateRange')) + '"><i class="fa-regular fa-calendar ef-input-icon-btn is-static"></i></span>';
+      case 'datetimerange':
+        return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36 ef-input-with-icon" style="height: 36px;"><input type="text" class="ef-input ef-input-size-medium datetimerange-picker" readonly placeholder="' + esc(t('formControl.pickDateTimeRange')) + '"><i class="fa-regular fa-calendar-days ef-input-icon-btn is-static"></i></span>';
+      case 'country':
+        return selectPreview(t('formControl.pickCountry'));
+      case 'language':
+        return selectPreview(t('formControl.pickLanguage'));
+      case 'locale':
+        return selectPreview(t('formControl.pickLocale'));
+      case 'timezone':
+        return selectPreview(t('formControl.pickTimezone'));
+      case 'currency':
+        return selectPreview(t('formControl.pickCurrency'));
+      case 'integer':
+        return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height: 36px;"><input type="text" class="ef-input ef-input-size-medium" placeholder="' + esc(t('formControl.intPlaceholder')) + '"></span>';
+      case 'percent':
+        return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height: 36px; display: flex; align-items: center;"><input type="text" class="ef-input ef-input-size-medium" placeholder="' + esc(t('formControl.intPlaceholder')) + '"><span style="margin-left: -22px; color: #94a3b8; pointer-events: none;">%</span></span>';
+      case 'email':
+        return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height: 36px;"><input type="text" class="ef-input ef-input-size-medium" placeholder="' + esc(t('formControl.emailPlaceholder')) + '"></span>';
+      case 'url':
+        return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height: 36px;"><input type="text" class="ef-input ef-input-size-medium" placeholder="' + esc(t('formControl.urlPlaceholder')) + '"></span>';
+      case 'tel':
+        return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height: 36px;"><input type="text" class="ef-input ef-input-size-medium" placeholder="' + esc(t('formControl.telPlaceholder')) + '"></span>';
+      case 'password':
+        return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height: 36px;"><input type="password" class="ef-input ef-input-size-medium" placeholder="' + esc(t('formControl.passwordPlaceholder')) + '"></span>';
+      case 'passwordConfirm':
+        return '<span style="display:flex;flex-direction:column;gap:6px;">' +
+          '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px;"><input type="password" class="ef-input ef-input-size-medium" placeholder="' + esc(t('formControl.passwordPlaceholder')) + '"></span>' +
+          '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px;"><input type="password" class="ef-input ef-input-size-medium" placeholder="' + esc(t('formControl.passwordConfirmPlaceholder')) + '"></span></span>';
+      case 'color':
+        return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px; display:flex; align-items:center;"><span style="display:inline-block;width:20px;height:20px;border-radius:4px;border:1px solid #e2e8f0;background:#3370ff;"></span><input type="text" class="ef-input ef-input-size-medium" readonly value="#3370FF" style="border:none;background:transparent;"></span>';
+      case 'file':
+        return uploadPreview(t('formControl.uploadFile'), 'fa-solid fa-file-arrow-up');
+      case 'entityRef':
+        return selectPreview(t('formControl.pickEntity'));
+      case 'treeSelect':
+        return '<div style="border:1px solid #e2e8f0;border-radius:6px;padding:6px 8px;font-size:12px;color:#64748b;"><div><i class="fa-solid fa-caret-right" style="margin-right:4px;"></i>' + esc(t('formControl.treePlaceholder')) + '</div></div>';
+      case 'transfer':
+        return '<div style="display:flex;gap:6px;align-items:center;"><div style="flex:1;height:48px;border:1px solid #e2e8f0;border-radius:4px;"></div><i class="fa-solid fa-right-left" style="color:#94a3b8;"></i><div style="flex:1;height:48px;border:1px solid #e2e8f0;border-radius:4px;"></div></div>';
+      case 'relationSummary':
+        return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px;"><input type="text" class="ef-input ef-input-size-medium" readonly placeholder="' + esc(t('formControl.summaryPlaceholder')) + '"></span>';
+      case 'tags':
+        return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px;"><input type="text" class="ef-input ef-input-size-medium" placeholder="' + esc(t('formControl.tagsPlaceholder')) + '"></span>';
+      case 'staticText':
+        return '<span style="color:#334155;font-size:13px;">' + esc(t('formControl.descriptionPlaceholder')) + '</span>';
+      case 'badge':
+        return '<span class="ef-label ef-label-primary">' + esc(t('formControl.badgePlaceholder')) + '</span>';
+      case 'progress':
+        return '<div style="width:100%;height:8px;border-radius:4px;background:#e2e8f0;overflow:hidden;"><div style="width:60%;height:100%;background:#3370ff;"></div></div>';
+      case 'autoNumber':
+        return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px;"><input type="text" class="ef-input ef-input-size-medium" readonly value="NO-20260101-0001"></span>';
+      case 'signature':
+        return '<div style="border:1px dashed #cbd5e1;border-radius:6px;height:72px;background:#fff;color:#cbd5e1;display:flex;align-items:center;justify-content:center;font-size:12px;"><i class="fa-solid fa-signature" style="margin-right:6px;"></i>' + esc(t('formControl.signaturePlaceholder')) + '</div>';
+      case 'aiFill':
+        return '<button type="button" class="btn primary small" style="pointer-events:none;"><i class="fa-solid fa-wand-magic-sparkles" style="margin-right:4px;"></i>' + esc(t('formControl.aiFill')) + '</button>';
+      case 'regionAddress':
+        return '<div style="display:flex;gap:6px;"><span class="ef-select-view ef-select-view-single" style="flex:1;min-height:32px;"><span class="ef-select-view-value" style="color:#94a3b8;">' + esc(t('formControl.regionProvince')) + '</span></span><span class="ef-select-view ef-select-view-single" style="flex:1;min-height:32px;"><span class="ef-select-view-value" style="color:#94a3b8;">' + esc(t('formControl.regionCity')) + '</span></span><span class="ef-select-view ef-select-view-single" style="flex:1;min-height:32px;"><span class="ef-select-view-value" style="color:#94a3b8;">' + esc(t('formControl.regionDistrict')) + '</span></span></div>';
+      case 'address':
+        return '<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;gap:6px;"><span class="ef-select-view ef-select-view-single" style="flex:1;min-height:32px;"></span><span class="ef-select-view ef-select-view-single" style="flex:1;min-height:32px;"></span><span class="ef-select-view ef-select-view-single" style="flex:1;min-height:32px;"></span></div><span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:32px;display:block;"><input type="text" class="ef-input ef-input-size-medium" placeholder="' + esc(t('formControl.addressDetailPlaceholder')) + '"></span></div>';
+      case 'collection':
+        return '<div style="border:1px dashed #cbd5e1;border-radius:6px;padding:8px;font-size:12px;color:#94a3b8;">' +
+          '<div style="display:flex;gap:8px;padding:4px 6px;border-bottom:1px solid #eef2f7;">' +
+          '<span style="flex:1">' + esc(t('formControl.colColumn')) + ' 1</span>' +
+          '<span style="flex:1">' + esc(t('formControl.colColumn')) + ' 2</span></div>' +
+          '<div style="display:flex;gap:8px;padding:6px 6px 2px;"><span style="flex:1">—</span><span style="flex:1">—</span></div>' +
+          '<div style="margin-top:4px;color:#3370ff;"><i class="fa-solid fa-plus"></i> ' + esc(t('formControl.colAddRow')) + '</div></div>';
+      case 'section':
+        return '<div style="width:100%;font-weight:600;color:#1e293b;font-size:15px;">' + esc(t('formControl.sectionTitlePlaceholder')) + '<div style="height:1px;background:#e2e8f0;margin:6px 0;"></div></div>';
+      case 'duration':
+        return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height: 36px;"><input type="text" class="ef-input ef-input-size-medium" readonly placeholder="' + esc(t('formControl.autoCalc')) + '"></span>';
+      case 'company':
+        return companyPreview(t('formControl.pickCompany'));
+      case 'department':
+        return departmentPreview(t('formControl.pickDepartment'));
+      case 'user':
+        return userPreview(t('formControl.userSearchPlaceholder'));
+      case 'positionLevel':
+        return orgPreview(t('formControl.pickPositionLevel'), 'fa-solid fa-layer-group');
+      case 'position':
+        return orgPreview(t('formControl.pickPosition'), 'fa-solid fa-id-badge');
+      case 'radio':
+        return '<span class="ef-radio-group">' + optionPreview('radio') + '</span>';
+      case 'checkbox':
+        return '<span class="ef-checkbox-group">' + optionPreview('checkbox') + '</span>';
+      case 'select':
+        return '<span class="ef-select-view ef-select-view-single ef-select-view-size-medium"><span class="ef-select-view-value" style="color:#94a3b8;">' + esc(t('formControl.pickPlaceholder')) + '</span><i class="fa-solid fa-caret-down" style="margin-left:6px;color:#94a3b8;"></i></span>';
+      case 'cascadeSelect':
+        return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px;"><input type="text" class="ef-input ef-input-size-medium" readonly placeholder="' + esc(t('formControl.pickCascade')) + '"></span>';
+      case 'multiLevelSelect':
+        return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px;"><input type="text" class="ef-input ef-input-size-medium" readonly placeholder="' + esc(t('formControl.pickMultiLevel')) + '"></span>';
+      case 'dataSource':
+        return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px;"><input type="text" class="ef-input ef-input-size-medium" readonly placeholder="' + esc(t('formControl.pickDataSource')) + '"></span>';
+      case 'relatedForm':
+        return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px;"><input type="text" class="ef-input ef-input-size-medium" readonly placeholder="' + esc(t('formControl.pickRelatedForm')) + '"></span>';
+      case 'formula':
+        return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px;"><input type="text" class="ef-input ef-input-size-medium" readonly placeholder="' + esc(t('formControl.autoFormula')) + '"></span>';
+      case 'image':
+        return uploadPreview(t('formControl.uploadImage'), 'fa-regular fa-image');
+      case 'attachment':
+        return uploadPreview(t('formControl.uploadAttachment'), 'fa-solid fa-paperclip');
+      case 'location':
+        return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px; display:flex; align-items:center;"><input type="text" class="ef-input ef-input-size-medium" readonly placeholder="' + esc(t('formControl.pickLocation')) + '"><i class="fa-solid fa-location-dot" style="margin-left:-24px;color:#94a3b8;pointer-events:none;"></i></span>';
+      case 'embed':
+        return '<span class="ef-form-widget-embed-note" style="color:#94a3b8;font-size:12px;">' + esc(t('formControl.embedHidden')) + '</span>';
+      case 'descriptionText':
+        return '<span style="color:#334155;font-size:13px;">' + esc(t('formControl.descriptionPlaceholder')) + '</span>';
+      case 'link':
+        return '<a href="javascript:void(0)" class="ef-link">' + esc(t('formControl.linkPlaceholder')) + '</a>';
+      case 'divider':
+        return '<hr style="border:none;border-top:1px dashed #cbd5e1;margin:8px 0;">';
       default:
         return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height: 36px;"><input type="text" class="ef-input ef-input-size-medium" clearable="true"></span>';
     }
+  }
+
+  function selectPreview(placeholder) {
+    return '<span class="ef-select-view ef-select-view-single ef-select-view-size-medium" style="display:inline-flex;align-items:center;min-height:36px;">' +
+      '<span class="ef-select-view-value" style="color:#94a3b8;">' + esc(placeholder) + '</span>' +
+      '<i class="fa-solid fa-caret-down" style="margin-left:6px;color:#94a3b8;"></i></span>';
+  }
+
+  function orgPreview(placeholder, icon) {
+    return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px; display:flex; align-items:center;">' +
+      '<input type="text" class="ef-input ef-input-size-medium" readonly placeholder="' + esc(placeholder) + '">' +
+      '<i class="' + icon + '" style="margin-left:-22px;color:#94a3b8;pointer-events:none;"></i></span>';
+  }
+
+  var _svgSearch = '<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" class="ef-icon ef-icon-search" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter"><path d="M33.072 33.071c6.248-6.248 6.248-16.379 0-22.627-6.249-6.249-16.38-6.249-22.628 0-6.248 6.248-6.248 16.379 0 22.627 6.248 6.248 16.38 6.248 22.628 0Zm0 0 8.485 8.485"></path></svg>';
+
+  // 部门选择器预览：与框架部门选择器结构一致 / department selector preview (matches the framework control)
+  function departmentPreview(placeholder) {
+    var id = 'dept_' + Math.random().toString(36).slice(2, 9);
+    var cid = id + '_c';
+    return '<div class="ef-deparment-element">'
+      + '<span class="ef-department-view-single ef-department ef-department-view ef-department-view-size-medium ef-department-view-search ef-input-rounded" style="width:100%;text-align:left;" chosen="false" id="' + id + '" contentid="' + cid + '" data-search-url="/api/admin/org/department/searchByKey" data-modal-url="/admin/org/department/singleSelect">'
+      + '<div class="ef-department-selection-container">'
+      + '<div class="ef-department-selection"><span class="ef-department-selection-span"><ul></ul></span></div>'
+      + '<input class="ef-department-view-input" placeholder="' + esc(placeholder) + '" mode="single" chose="false">'
+      + '<input type="hidden" value="">'
+      + '</div>'
+      + '<span class="ef-department-view-value ef-department-view-value-hidden"></span>'
+      + '<span class="ef-department-view-suffix show-department-modal"><span class="ef-department-view-icon">' + _svgSearch + '</span></span>'
+      + '</span></div>'
+      + '<div class="ef-trigger-popup ef-trigger-position-bl" trigger-placement="bl" style="z-index:1001;pointer-events:auto;min-width:260px;width:fit-content;" id="' + cid + '" parentid="' + id + '"><div class="ef-trigger-popup-wrapper"><div class="ef-trigger-content"><div class="ef-department-dropdown"><div class="ef-scrollbar ef-scrollbar-type-embed"><div class="ef-scrollbar-container ef-department-dropdown-list-wrapper"><ul class="ef-department-dropdown-list"></ul></div></div></div></div></div></div>';
+  }
+
+  // 公司选择器预览：框架已实现的公司选择器（通用范围选择器，types=company）
+  // Company selector preview: the framework's dedicated company selector (scope selector, types=company).
+  function companyPreview(placeholder) {
+    var id = 'comp_' + Math.random().toString(36).slice(2, 9);
+    return '<div class="ef-org-selector-wrap">'
+      + '<div class="ef-org-selector" data-types="company" data-multiple="0" data-value="" data-target="' + id + '" data-placeholder="' + esc(placeholder) + '"></div>'
+      + '<input type="hidden" id="' + id + '" name="" value="">'
+      + '</div>';
+  }
+
+  // 用户选择器预览：结构与真实用户选择器一致（含搜索结果下拉面板，输入关键字自动补齐）
+  // User-selector preview matching the real control, including its search-result dropdown panel.
+  function userPreview(placeholder) {
+    var id = 'user_' + Math.random().toString(36).slice(2, 9);
+    var cid = id + '_c';
+    return '<span class="ef-user-view-single ef-user ef-user-view ef-user-view-size-medium ef-user-view-search ef-input-rounded" style="width:100%;" chosen="false" id="' + id + '" contentid="' + cid + '" data-search-url="/api/admin/org/user/searchByKey" data-modal-url="/admin/org/user/singleSelect">'
+      + '<div class="ef-user-selection-container">'
+      + '<div class="ef-user-selection"><span class="ef-user-selection-span"><ul></ul></span></div>'
+      + '<input class="ef-user-view-input" placeholder="' + esc(placeholder) + '" mode="single" chose="false">'
+      + '<input type="hidden" value="">'
+      + '</div>'
+      + '<span class="ef-user-view-value ef-user-view-value-hidden"></span>'
+      + '<span class="ef-user-view-suffix show-user-modal"><span class="ef-user-view-icon">' + _svgSearch + '</span></span>'
+      + '</span>'
+      + '<div class="ef-trigger-popup ef-trigger-position-bl" trigger-placement="bl" style="z-index:1001;pointer-events:auto;min-width:300px;width:100%;display:none;" id="' + cid + '" parentid="' + id + '">'
+      + '<div class="ef-trigger-popup-wrapper"><div class="ef-trigger-content"><div class="ef-user-dropdown">'
+      + '<div class="ef-scrollbar ef-scrollbar-type-embed"><div class="ef-scrollbar-container ef-user-dropdown-list-wrapper">'
+      + '<ul class="ef-user-dropdown-list"></ul>'
+      + '</div></div></div></div></div></div>';
+  }
+
+  function uploadPreview(text, icon) {
+    return '<span class="ef-upload-zone" style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px dashed #cbd5e1;border-radius:6px;color:#94a3b8;font-size:12.5px;">' +
+      '<i class="' + icon + '"></i>' + esc(text) + '</span>';
+  }
+
+  function optionPreview(kind) {
+    var html = '';
+    for (var i = 0; i < 2; i++) {
+      html += '<label style="display:inline-flex;align-items:center;gap:4px;margin-right:12px;color:#64748b;font-size:12.5px;">' +
+        '<input type="' + kind + '" disabled> ' + esc(t('formControl.optionLabel')) + (i + 1) + '</label>';
+    }
+    return html;
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
   }
 
   function bindFieldToRow($row, fieldName, fieldType, label) {
@@ -52,47 +257,95 @@
     return $any.length ? $any.first() : null;
   }
 
-  function createBoundRow(fieldName, fieldType, label) {
-    var $template = findExistingRowByType(fieldType);
-    var $newRow;
-
-    if ($template) {
-      $newRow = $template.clone(true, true);
-      $newRow.removeAttr('style').removeClass('dragging drop-target');
-    } else {
-      $newRow = $([
-        '<div class="ef-row ef-row-align-start ef-row-justify-start ef-form-item ef-form-item-layout-horizontal editor-field-row">',
-          '<div class="ef-col ef-col-8 ef-form-item-label-col editor-col">',
-            '<div class="ef-component ef-form-label">',
-              '<label class="ef-form-item-label"></label>',
-            '</div>',
+  function buildEmptyRow() {
+    var $newRow = $([
+      '<div class="ef-row ef-row-align-start ef-row-justify-start ef-form-item ef-form-item-layout-horizontal editor-field-row">',
+        '<div class="ef-col ef-col-8 ef-form-item-label-col editor-col">',
+          '<div class="ef-component ef-form-label">',
+            '<label class="ef-form-item-label"></label>',
           '</div>',
-          '<div class="ef-col ef-col-16 ef-form-item-wrapper-col editor-col">',
-            '<div class="ef-form-item-content-wrapper">',
-              '<div class="ef-form-item-content ef-form-item-content-flex">',
-                '<div class="ef-component ef-form-widget">',
-                '</div>',
+        '</div>',
+        '<div class="ef-col ef-col-16 ef-form-item-wrapper-col editor-col">',
+          '<div class="ef-form-item-content-wrapper">',
+            '<div class="ef-form-item-content ef-form-item-content-flex">',
+              '<div class="ef-component ef-form-widget">',
               '</div>',
             '</div>',
           '</div>',
-        '</div>'
-      ].join(''));
-      $newRow.prepend('<div class="drag-handle" draggable="true"><i class="fa fa-grip-vertical"></i></div>');
-    }
+        '</div>',
+      '</div>'
+    ].join(''));
+    $newRow.prepend('<div class="drag-handle" draggable="true"><i class="fa fa-grip-vertical"></i></div>');
+    return $newRow;
+  }
 
-    bindFieldToRow($newRow, fieldName, fieldType, label);
-
+  function appendRow($newRow) {
     var $itemBlock = $('.item-block').last();
     if ($itemBlock.length) {
       $itemBlock.closest('.ef-row').before($newRow);
     } else {
       $('.section-content').append($newRow);
     }
+  }
 
-    if (window.$.alert) {
+  function createBoundRow(fieldName, fieldType, label, opts) {
+    opts = opts || {};
+    var $newRow;
+    var $template = opts.fresh ? null : findExistingRowByType(fieldType);
+
+    if ($template) {
+      $newRow = $template.clone(true, true);
+      $newRow.removeAttr('style').removeClass('dragging drop-target');
+    } else {
+      $newRow = buildEmptyRow();
+    }
+
+    bindFieldToRow($newRow, fieldName, fieldType, label);
+    appendRow($newRow);
+
+    if (!opts.silent && window.$.alert) {
       window.$.alert.success('\u5df2\u7ed1\u5b9a\u5b57\u6bb5: ' + label);
     }
+
+    return $newRow;
   }
+
+  // 生成独立控件字段名（与实体属性名不冲突）/ generate a field name for a standalone control.
+  function generateFieldName(fieldType) {
+    var base = 'f_' + String(fieldType).replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
+    var n = 1;
+    $('.editor-field-row').each(function() {
+      var nm = $(this).find('.ef-form-widget').attr('data-field-name') || '';
+      if (nm.indexOf(base + '_') === 0) {
+        var k = parseInt(nm.substring((base + '_').length), 10);
+        if (!isNaN(k) && k >= n) n = k + 1;
+      }
+    });
+    return base + '_' + n;
+  }
+
+  function selectRow($row) {
+    if (!$row || !$row.length) return;
+    var $widget = $row.find('.ef-form-widget');
+    if (!$widget.length) return;
+    $('.ef-component').removeClass('selected');
+    $widget.addClass('selected');
+    $(document).trigger('componentSelected', [$widget[0]]);
+  }
+
+  // 供「表单控件」调色板调用：创建独立控件字段 / called by the form-control palette.
+  window.efCreateFormField = function(fieldType, label) {
+    var fieldName = generateFieldName(fieldType);
+    var $row = createBoundRow(fieldName, fieldType, label, { fresh: true, silent: true });
+    selectRow($row);
+    if (window.efPromptFieldAlias) { window.efPromptFieldAlias(); }
+    return fieldName;
+  };
+
+  // 供画布拖拽到表格单元格等场景使用：返回单个控件预览 HTML / 生成字段名
+  // Exposed for dropping a control into a table cell etc.: widget preview HTML / field name.
+  window.efFormWidgetHtml = function (fieldType) { return getWidgetHtml(fieldType); };
+  window.efNewFieldName = function (fieldType) { return generateFieldName(fieldType); };
 
   $(document).on('click', '.model-properties table tr td', function(e) {
     e.stopPropagation();
@@ -151,4 +404,54 @@
       window.$.alert.success('\u5df2\u7ed1\u5b9a\u5b57\u6bb5: ' + label);
     }
   });
+
+  // 统一组件目录：点击表单控件（kind=field）新建独立控件 / unified catalog: click a field control
+  $(document).on('click', '.designer-palette .palette-item[data-kind="field"]', function() {
+    var fieldType = $(this).data('field-type') || $(this).attr('data-field-type');
+    var label = $(this).data('label') || fieldType;
+    if (!fieldType) return;
+    window.efCreateFormField(fieldType, label);
+  });
+  // 画布中已保存的组织类控件（用户/部门/公司）若是旧占位样式，替换为框架真实选择器结构
+  // Upgrade saved org controls (user/department/company) to the framework selectors.
+  function hydrateOrgWidgets() {
+    $('.ef-form-widget[data-field-type="user"]').each(function () {
+      var $w = $(this);
+      if (!$w.find('.ef-user-view-single').length) { $w.empty().append(getWidgetHtml('user')); }
+      $w.find('.ef-user-view').toggleClass('ef-input-rounded', $w.attr('data-rounded') !== 'false');
+      $w.find('.ef-user-view-input').attr('mode', $w.attr('data-multiple') === 'true' ? 'multiple' : 'single');
+    });
+    $('.ef-form-widget[data-field-type="department"]').each(function () {
+      var $w = $(this);
+      if (!$w.find('.ef-department-view-single').length) { $w.empty().append(getWidgetHtml('department')); }
+      $w.find('.ef-department-view').toggleClass('ef-input-rounded', $w.attr('data-rounded') !== 'false');
+      $w.find('.ef-department-view-input').attr('mode', $w.attr('data-multiple') === 'true' ? 'multiple' : 'single');
+    });
+    // 多选部门：初始化“一键清空”按钮 / init the clear-all button for multiple-select controls
+    if (window.efSetupDeptClearAll) { window.efSetupDeptClearAll(); }
+    $('.ef-form-widget[data-field-type="company"]').each(function () {
+      var $w = $(this);
+      if (!$w.find('.ef-org-selector').length) { $w.empty().append(getWidgetHtml('company')); }
+      var $sel = $w.find('.ef-org-selector');
+      $sel.attr('data-multiple', $w.attr('data-multiple') === 'true' ? '1' : '0');
+      // 通用范围选择器是空容器，需要实例化后才可见 / the scope selector is an empty container until instantiated
+      if (window.EfScopeSelector && $sel.length && !$sel.data('efScopeInit')) {
+        $sel.data('efScopeInit', true);
+        try {
+          new window.EfScopeSelector($sel[0], {
+            types: ['company'],
+            value: [],
+            multiple: $w.attr('data-multiple') === 'true',
+            placeholder: $sel.attr('data-placeholder') || undefined
+          });
+        } catch (err) { /* ignore */ }
+      }
+      $w.toggleClass('ef-widget-no-border', $w.attr('data-border') === 'false');
+      $w.toggleClass('ef-widget-no-rounded', $w.attr('data-rounded') === 'false');
+    });
+  }
+  window.efHydrateOrgWidgets = hydrateOrgWidgets;
+  $(document).ready(hydrateOrgWidgets);
+  $(document).on('cell-selection-changed', hydrateOrgWidgets);
+
 })();

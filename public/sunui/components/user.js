@@ -60,6 +60,21 @@ $(document).ready(function () {
     renderUserInfo(modal, getUserInfoFromNode(content));
   }
 
+  /**
+   * 选择弹窗层级：必须高于宿主容器，否则会被「显示条件」抽屉（z-index 1210）盖住。
+   * Modal stacking: keep the modal above its host container (the condition drawer sits at 1210).
+   */
+  function modalZIndex($host) {
+    var z = 1001;
+    try {
+      $host.parents().each(function () {
+        var v = parseInt($(this).css('z-index'), 10);
+        if (!isNaN(v) && v >= 1000 && v + 10 > z) { z = v + 10; }
+      });
+    } catch (e) { /* ignore */ }
+    return z;
+  }
+
   function syncUserPopupSize(userInput, contentId) {
     var popup = $('#' + contentId);
     if (popup.length === 0) {
@@ -108,6 +123,9 @@ $(document).ready(function () {
           if (companyId) {
             payload.companyId = companyId;
           }
+          // 可选范围限制 / optional scope restriction
+          var scope = userInput.attr('data-scope');
+          if (scope) { payload.scope = scope; }
 
           $.ajax({
             url: searchUrl,
@@ -146,6 +164,8 @@ $(document).ready(function () {
                 if (liHtml !== '') {
                   $('#' + contentId + ' .ef-user-dropdown-list').html(liHtml);
                   $('#' + contentId).show();
+                  // 渲染后按内容调整宽度与位置 / fit & position after rendering
+                  clampUserPopup(document.getElementById(contentId));
                 }
 
                 $('.ef-user-option').not('.selected').on('click', function () {
@@ -155,8 +175,7 @@ $(document).ready(function () {
                   var template = '<li class="ef-user-selection-li">' +
                     '<div class="ef-user-selection-li-content">' +
                     '<a href="link" class="ef-link" id="' + id + '">' + content + '</a>' +
-                    '<span class="ef-user-view-suffix close-chose-user" style="display: none;">' +
-                    '<span class="ef-user-view-icon"><i class="fa-regular fa-circle-xmark"></i></span></span>' +
+                    '<i class="fa-solid fa-xmark close-chose-user"></i>' +
                     '</div></li>';
 
                   if (mode === 'single') {
@@ -220,14 +239,9 @@ $(document).ready(function () {
     }
   });
 
-  function refreshSelectionHover() {
-    $('body').on('mouseenter', '.ef-user-selection-li', function () {
-      $(this).find('.close-chose-user').css('display', 'inline-flex');
-    });
-    $('body').on('mouseleave', '.ef-user-selection-li', function () {
-      $(this).find('.close-chose-user').css('display', 'none');
-    });
-  }
+  // 关闭按钮始终可见（与公司控件一致），不再依赖 hover 显示。
+  // The close button is always visible (match the company control); no hover gating.
+  function refreshSelectionHover() {}
 
   function updateMultiUserHiddenInput(userInput) {
     var hiddenInput = userInput.closest('.ef-deparment-element').find('> input[type="hidden"]');
@@ -267,26 +281,77 @@ $(document).ready(function () {
     input.show().focus();
   });
 
-  // Tree arrow toggle
-  $('body').on('click', '.user-tree-wrapper .sub-tree-content .arrow-icon', function (event) {
-    event.stopPropagation();
-    var parentItem = $(this).closest('.item-content');
-    parentItem.nextAll('.tree-indent, .sub-tree-content').toggle(0);
-    var icon = $(this).find('i');
-    if (icon.hasClass('fa-caret-down')) {
-      icon.removeClass('fa-caret-down').addClass('fa-caret-right');
-    } else {
-      icon.removeClass('fa-caret-right').addClass('fa-caret-down');
-    }
-  });
+  // Tree arrow toggle 由 tree.js 统一处理（.common-tree-wrapper .arrow-icon）。
+  // 这里不再重复绑定，避免与 tree.js 同时 toggle 导致“点开无反应”。
+  // The arrow toggle is handled globally by tree.js; do not bind it here (double-toggle cancels out).
+
+  /** 读取行对应的用户信息 / user info of a tree line */
+  function userInfoOfLine($line) {
+    var $c = $line.find('.org-text-content.user[type="user"]').first();
+    if (!$c.length) { return null; }
+    return {
+      id: $c.attr('id'),
+      name: $c.attr('data-name') || $c.text().trim(),
+      department: $c.attr('data-department') || '',
+      employeeNo: $c.attr('data-employee-no') || ''
+    };
+  }
+
+  function pickedOfButton($btn) {
+    var picked = [];
+    try { picked = JSON.parse($btn.attr('data-picked') || '[]'); } catch (e) { picked = []; }
+    return Array.isArray(picked) ? picked : [];
+  }
+
+  /** 多选模式下：切换某人的选中状态 / toggle a user in multiple mode */
+  function toggleUserPick($line, $btn) {
+    var info = userInfoOfLine($line);
+    if (!info || !info.id) { return; }
+    var picked = pickedOfButton($btn);
+    var idx = -1;
+    picked.forEach(function (p, i) { if (p && String(p.id) === String(info.id)) { idx = i; } });
+    if (idx === -1) { picked.push(info); } else { picked.splice(idx, 1); }
+    $btn.attr('data-picked', JSON.stringify(picked));
+    $line.find('.ef-radio').first().toggleClass('ef-radio-checked', idx === -1);
+    updateDetailBySelection($line);
+  }
+
+  // 多选模式：捕获阶段处理（radio.js 在冒泡阶段会 stopPropagation，必须抢在它前面）
+  // Multiple mode must be handled in the capture phase: radio.js stops propagation on bubble.
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) { return; }
+    var line = t.closest('.user-tree-wrapper .user-select-line');
+    if (!line) { return; }
+    var modal = line.closest('.ef-modal');
+    var btn = modal ? modal.querySelector('.confirmUser[type="button"]') : null;
+    if (!btn || btn.getAttribute('mode') !== 'multiple') { return; }
+    e.preventDefault();
+    e.stopPropagation();
+    toggleUserPick($(line), $(btn));
+  }, true);
 
   // Tree line click => trigger radio
-  $('body').on('click', '.user-tree-wrapper .user-select-line', function () {
+  $('body').on('click', '.user-tree-wrapper .user-select-line', function (e) {
+    var $btn = $(this).parents('.ef-modal').find('.confirmUser[type="button"]');
+    if ($btn.attr('mode') === 'multiple') {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleUserPick($(this), $btn);
+      return;
+    }
     $(this).children('.ef-radio').trigger('click');
   });
 
   // Radio click => select user
   $('body').on('click', '.user-tree-wrapper .ef-radio', function (event) {
+    var $btn0 = $(this).parents('.ef-modal').find('.confirmUser[type="button"]');
+    if ($btn0.attr('mode') === 'multiple') {
+      event.preventDefault();
+      event.stopPropagation();
+      toggleUserPick($(this).parent(), $btn0);
+      return;
+    }
     var line = $(this).parent();
     var content = line.find('.org-text-content.user[type="user"]').first();
     if (!content.length) return;
@@ -329,6 +394,9 @@ $(document).ready(function () {
 
     var modal = $(".ef-modal-container[inputid='" + inputid + "']");
     if (modal.length > 0) {
+      // 每次打开都按当前宿主重新计算层级（同一控件可能被放在不同层级的面板里）
+      // recompute the stacking every time: the same control can live in panels with different z-index
+      modal.css('z-index', modalZIndex(userInput));
       modal.show();
       renderUserPlaceholder(modal);
     } else {
@@ -456,6 +524,7 @@ $(document).ready(function () {
       $('body').append(modalWindow);
 
       modal = $(".ef-modal-container[inputid='" + inputid + "']");
+      modal.css('z-index', modalZIndex(userInput));
       modal.show();
       renderUserPlaceholder(modal);
 
@@ -483,51 +552,132 @@ $(document).ready(function () {
     }
   });
 
-  // Tree search (pinyin + name)
-  $('body').on(
-    'input',
-    '.user-tree-search',
-    _.debounce(function () {
-      var keyword = ($(this).val() || '').trim().toLowerCase();
-      var treeWrapper = $(this).closest('.left-tree-wrapper').find('.user-tree-wrapper');
 
-      if (keyword === '') {
-        treeWrapper.find('.user-select-line').show();
-        treeWrapper.find('.sub-tree-content').show();
-        treeWrapper.find('.tree-indent').show();
+  /**
+   * 搜索结果下拉定位：按内容自适应宽度 + 右对齐输入框 + 夹在视口内。
+   * Fit the dropdown to its content, align its right edge to the input and keep it inside the viewport.
+   * 注意：这里只做被动调用（在渲染后），不能监听 style —— 否则会自己触发自己形成死循环。
+   */
+  function clampUserPopup(el) {
+    if (!el) { return; }
+    var $t = $(el);
+    if (!$t.length || $t.css('display') === 'none') { return; }
+
+    // 先按内容测自然宽度 / measure the natural width first
+    $t.css({ width: 'auto', minWidth: 0, maxWidth: 'none' });
+    var natural = $t.outerWidth();
+    var maxW = Math.max(240, window.innerWidth - 16);
+    var wantW = Math.min(Math.max(natural, 240), maxW);
+    $t.css({ width: wantW, minWidth: wantW });
+
+    // 右对齐输入框，再夹在视口内 / right-align to the anchor, then clamp
+    var anchor = el.getAttribute('parentid') ? document.getElementById(el.getAttribute('parentid')) : null;
+    if (!anchor) { anchor = el.parentElement; }
+    if (!anchor) { return; }
+    var ar = anchor.getBoundingClientRect();
+    var w = el.getBoundingClientRect().width;
+    var targetLeft = ar.right - w;
+    targetLeft = Math.max(8, Math.min(targetLeft, window.innerWidth - w - 8));
+    var curLeft = el.getBoundingClientRect().left;
+    var cssLeft = parseFloat($t.css('left')) || 0;
+    if (Math.abs(targetLeft - curLeft) > 0.5) {
+      $t.css('left', cssLeft + (targetLeft - curLeft));
+    }
+  }
+
+  /**
+   * 弹窗内搜索用户（服务端检索姓名/拼音/工号）。
+   * Server-side user search inside the picker modal.
+   * 只在「回车」或点放大镜时调用，不再每敲一个字母就请求。
+   * Only triggered by Enter or the magnifier, never on every keystroke.
+   */
+  function searchUserTree(inputEl) {
+    var $input = $(inputEl);
+    if (!$input.length) { return; }
+    var keyword = ($input.val() || '').trim();
+    var $tree = $input.closest('.left-tree-wrapper').find('.user-tree-wrapper');
+
+    // 保留原始树，清空关键字时还原 / keep the original tree to restore it later
+    if ($tree.data('origHtml') === undefined) {
+      $tree.data('origHtml', $tree.html());
+    }
+    if (keyword === '') {
+      $tree.html($tree.data('origHtml'));
+      return;
+    }
+
+    var escU = function (v) {
+      return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+      });
+    };
+    var $modal = $input.closest('.ef-modal, .ef-modal-container');
+    var companyId = $modal.find('.ef-user-view-input').attr('data-company-id')
+      || $modal.find('.confirmUser').attr('data-company-id') || '';
+    var payload = { key: keyword };
+    if (companyId) { payload.companyId = companyId; }
+    var scope = $modal.find('.ef-user-view-input').attr('data-scope');
+    if (scope) { payload.scope = scope; }
+
+    // 接口按 JSON 解析请求体（$request->toArray()），必须发 JSON 而不是表单
+    // The endpoint decodes a JSON body, so send JSON rather than form data.
+    $.ajax({
+      url: '/api/admin/org/user/searchByKey',
+      method: 'POST',
+      contentType: 'application/json',
+      dataType: 'json',
+      data: JSON.stringify(payload)
+    }).done(function (res) {
+      var list = (res && res.data) || [];
+      if (typeof list === 'string') {
+        try { list = JSON.parse(list); } catch (e) { list = []; }
+      }
+      if (!Array.isArray(list) || !list.length) {
+        $tree.html('<div style="padding:14px;color:#94a3b8;font-size:12px;">' + escU(t('scope.empty')) + '</div>');
         return;
       }
-
-      // Hide all user lines first
-      treeWrapper.find('.user-select-line').hide();
-      treeWrapper.find('.sub-tree-content').show();
-      treeWrapper.find('.tree-indent').show();
-
-      // Show matching users
-      treeWrapper.find('.org-text-content.user[type="user"]').each(function () {
-        var name = ($(this).attr('data-name') || $(this).text() || '').trim();
-        var nameLower = name.toLowerCase();
-        var pinyin = '';
-        if (typeof Pinyin !== 'undefined') {
-          pinyin = Pinyin.convertToPinyin(name, '', true).toLowerCase();
-        }
-
-        if (nameLower.indexOf(keyword) !== -1 || pinyin.indexOf(keyword) !== -1) {
-          var line = $(this).closest('.user-select-line');
-          line.show();
-          // Expand all parent tree nodes
-          line.parents('.sub-tree-content').each(function () {
-            $(this).show();
-            $(this).prev('.tree-indent').show();
-            var arrow = $(this).find('.arrow-icon i').first();
-            if (arrow.length && arrow.hasClass('fa-caret-right')) {
-              arrow.removeClass('fa-caret-right').addClass('fa-caret-down');
-            }
-          });
-        }
+      // radio 分组键：radio.js 用 radioid 找同组已选项并取消，缺了它单选会累积勾选
+      // radio.js groups radios by this attribute, so the search rows must carry it.
+      var radioGroup = String($modal.attr('inputid')
+        || $modal.find('.confirmUser').attr('inputid') || 'ef-user-search');
+      var html = '<ol class="sub-tree-content">';
+      list.forEach(function (u) {
+        html += '<li><div class="item-content scroll-item"><div class="arrow-icon"></div>'
+          + '<span class="user-select-line"><label class="ef-radio" style="padding-right: 5px;" radioid="' + escU(radioGroup) + '">'
+          + '<input type="radio" class="ef-radio-target" value="A">'
+          + '<span class="ef-icon-hover ef-radio-icon-hover"><span class="ef-radio-icon"></span></span>'
+          + '</label><div class="org-icon"><i class="fa-solid fa-user"></i></div>'
+          + '<div class="org-name"><div class="org-text-content user" type="user" id="' + escU(u.id) + '"'
+          + ' data-name="' + escU(u.name) + '"'
+          + ' data-employee-no="' + escU(u.employeeNo) + '"'
+          + ' data-department="' + escU(u.departmentPath) + '"'
+          + ' data-position="' + escU(u.positionName) + '"'
+          + ' data-company="' + escU(u.companyName) + '">' + escU(u.displayName) + '</div></div></span></div></li>';
       });
-    }, 200)
-  );
+      html += '</ol>';
+      $tree.html(html);
+    });
+  }
+
+  // 回车检索 / search on Enter
+  $('body').on('keydown', '.user-tree-search', function (e) {
+    if (e.key !== 'Enter') { return; }
+    e.preventDefault();
+    searchUserTree(this);
+  });
+
+  // 点放大镜检索 / search on magnifier click
+  $('body').on('click', '.search-user-wrapper .ef-input-suffix', function () {
+    var input = $(this).closest('.search-user-wrapper').find('.user-tree-search');
+    if (input.length) { searchUserTree(input[0]); }
+  });
+
+  // 清空关键字时还原原始树 / restore the original tree when cleared
+  $('body').on('input', '.user-tree-search', function () {
+    if (($(this).val() || '').trim() !== '') { return; }
+    var $tree = $(this).closest('.left-tree-wrapper').find('.user-tree-wrapper');
+    if ($tree.data('origHtml') !== undefined) { $tree.html($tree.data('origHtml')); }
+  });
 
   // Confirm selection
   $('body').on('click', "[type='button'].confirmUser", function () {
@@ -541,8 +691,7 @@ $(document).ready(function () {
     var template = '<li class="ef-user-selection-li">' +
       '<div class="ef-user-selection-li-content">' +
       '<a href="link" class="ef-link" id="' + choseId + '">' + displayText + '</a>' +
-      '<span class="ef-user-view-suffix close-chose-user" style="display: none;">' +
-      '<span class="ef-user-view-icon"><i class="fa-regular fa-circle-xmark"></i></span></span>' +
+      '<i class="fa-solid fa-xmark close-chose-user"></i>' +
       '</div></li>';
 
     if (mode === 'single') {
@@ -556,6 +705,26 @@ $(document).ready(function () {
     }
 
     if (mode === 'multiple') {
+      var picked = pickedOfButton($(this));
+      if (picked.length) {
+        picked.forEach(function (p) {
+          if (!p || !p.id) { return; }
+          var dup = selectionUl.find('a.ef-link').filter(function () { return String($(this).attr('id')) === String(p.id); }).length;
+          if (dup) { return; }
+          var label = (p.name || '') + (p.department ? ('（' + p.department + (p.employeeNo ? ' · ' + p.employeeNo : '') + '）') : '');
+          selectionUl.append('<li class="ef-user-selection-li">'
+            + '<div class="ef-user-selection-li-content">'
+            + '<a href="link" class="ef-link" id="' + p.id + '">' + label + '</a>'
+            + '<i class="fa-solid fa-xmark close-chose-user"></i>'
+            + '</div></li>');
+        });
+        $(this).attr('data-picked', '[]');
+        modal.find('.ef-radio-checked').removeClass('ef-radio-checked');
+        if (typeof updateMultiUserHiddenInput === 'function') { updateMultiUserHiddenInput(userInput); }
+        refreshSelectionHover();
+        modal.hide();
+        return;
+      }
       if (choseId) {
         selectionUl.append(template);
       }

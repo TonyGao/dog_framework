@@ -36,10 +36,11 @@
 
 {{ "{% set sideDisplay = sideMenuState == 'shrunk' ? 'none' : 'flex' %}" }}
 {{ "{% set scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}" }}
-<section class="app-side-menu">
+<section class="app-side-menu system-menu">
 	<div class="app-side-menu-scroll-btn" style="display: {{ "{{ scrollBtnDisplay }}" }}">
 		<i class="fa-solid fa-angle-right"></i>
 	</div>
+	<div class="side-menu-resizer" id="system-menu-resizer" title="{{ "{{ 'editorComponents.1'|trans }}" }}"></div>
 	<aside class="admin-aside-outer" style="display: {{ "{{ sideDisplay }};" }}">
 		<div class="side-menu-one">
 			<div class="side-menu-two">
