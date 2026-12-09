@@ -502,7 +502,8 @@ class ViewEditorController extends BaseController
     \App\Service\Platform\View\ViewPathResolver $pathResolver,
     \Twig\Environment $twig,
     \Psr\Log\LoggerInterface $logger,
-    #[Autowire('%kernel.project_dir%')] string $projectDir
+    #[Autowire('%kernel.project_dir%')] string $projectDir,
+    \App\Service\Form\ViewFieldSnapshotService $fieldSnapshotService
   ): Response {
     $tplVars = ['palette' => $this->designerPalette(), 'id' => $id];
 
@@ -527,6 +528,14 @@ class ViewEditorController extends BaseController
         : $pathResolver->currentVersion($view);
       $tplVars['activeVersion'] = $activeVersion;
       $tplVars['currentVersion'] = $pathResolver->currentVersion($view);
+
+      // 编辑隔离：把该版本的字段快照回填为工作集（checkout），避免不同版本共用字段行
+      // Edit isolation: checkout the version's field snapshot into the working set.
+      try {
+        $fieldSnapshotService->checkout($view, $activeVersion);
+      } catch (\Throwable $e) {
+        $logger->warning('field snapshot checkout failed: ' . $e->getMessage(), ['view' => (string) $view->getId()]);
+      }
       $versions = [];
       foreach ($view->getVersions() as $vv) {
         if ($vv->isCurrent() && !$vv->getDeletedAt()) {
@@ -714,7 +723,7 @@ class ViewEditorController extends BaseController
    * 仅保留有真实模板的画布元素，避免与表单控件重复或空占位。
    * kind: component = canvas element (drag), field = form control (click -> ViewField.fieldType).
    *
-   * @return array<int, array{key: string, items: array<int, array{kind: string, id: string, icon: string, label: string}>}>
+   * @return array<int, array{key: string, items: array<int, array{kind: string, id: string, icon: string, label: string, keywords?: string}>}>
    */
   private function designerPalette(): array
   {
@@ -742,29 +751,29 @@ class ViewEditorController extends BaseController
         ['kind' => 'field', 'id' => 'duration', 'icon' => 'fa-regular fa-hourglass-half'],
       ],
       'display' => [
-        ['kind' => 'component', 'id' => 'text', 'icon' => 'fa-solid fa-text-height', 'label' => 'formControl.pageText'],
-        ['kind' => 'field', 'id' => 'descriptionText', 'icon' => 'fa-regular fa-message'],
-        ['kind' => 'field', 'id' => 'staticText', 'icon' => 'fa-solid fa-align-left'],
-        ['kind' => 'field', 'id' => 'link', 'icon' => 'fa-solid fa-arrow-up-right-from-square'],
-        ['kind' => 'field', 'id' => 'badge', 'icon' => 'fa-solid fa-certificate'],
+        // 文本：显示文字 / 说明文字 / 链接 / 网址输入合并为一个组件 / one merged text block
+        ['kind' => 'field', 'id' => 'textBlock', 'icon' => 'fa-regular fa-message'],
+        ['kind' => 'field', 'id' => 'graphic', 'icon' => 'fa-solid fa-certificate'],
         ['kind' => 'field', 'id' => 'progress', 'icon' => 'fa-solid fa-bars-progress'],
-        ['kind' => 'field', 'id' => 'aiFill', 'icon' => 'fa-solid fa-wand-magic-sparkles'],
       ],
       'text' => [
         ['kind' => 'field', 'id' => 'string', 'icon' => 'fa-solid fa-font'],
         ['kind' => 'field', 'id' => 'text', 'icon' => 'fa-solid fa-align-left'],
-        ['kind' => 'field', 'id' => 'password', 'icon' => 'fa-solid fa-lock'],
-        ['kind' => 'field', 'id' => 'passwordConfirm', 'icon' => 'fa-solid fa-lock-open'],
         ['kind' => 'field', 'id' => 'email', 'icon' => 'fa-regular fa-envelope'],
-        ['kind' => 'field', 'id' => 'url', 'icon' => 'fa-solid fa-link'],
         ['kind' => 'field', 'id' => 'tel', 'icon' => 'fa-solid fa-phone'],
         ['kind' => 'field', 'id' => 'color', 'icon' => 'fa-solid fa-palette'],
         ['kind' => 'field', 'id' => 'tags', 'icon' => 'fa-solid fa-tags'],
       ],
       'number' => [
-        ['kind' => 'field', 'id' => 'number', 'icon' => 'fa-solid fa-hashtag'],
-        ['kind' => 'field', 'id' => 'integer', 'icon' => 'fa-solid fa-1'],
-        ['kind' => 'field', 'id' => 'money', 'icon' => 'fa-solid fa-yen-sign'],
+        // 搜索关键词让「金额 / 币种」也能找到「数字」（金额是数字的「显示为」模式）
+        // Search keywords so "amount / currency" still finds Number (amount is a Display-as mode).
+        ['kind' => 'field', 'id' => 'number', 'icon' => 'fa-solid fa-hashtag', 'keywords' => 'formControl.numberKeywords'],
+        // 整数已合并进「数字」：组件库不再提供整数入口（小数位设 0 即整数）；
+        // 旧的 integer 字段/实体整数字段/明细表子字段仍按 IntegerType 兼容渲染。
+        // Integer is merged into Number: no palette entry (scale 0 = integer); legacy integer
+        // fields, entity integer fields and collection child fields keep rendering as IntegerType.
+        // 金额不再单独出现在组件库：拖「数字」后在属性面板「显示为 → 金额」切换（fieldType 仍为 money）
+        // Amount is no longer a palette entry: drop "Number" and switch Display as → Amount (fieldType stays money).
         ['kind' => 'field', 'id' => 'percent', 'icon' => 'fa-solid fa-percent'],
         ['kind' => 'field', 'id' => 'formula', 'icon' => 'fa-solid fa-square-root-variable'],
         ['kind' => 'field', 'id' => 'relationSummary', 'icon' => 'fa-solid fa-calculator'],
@@ -817,6 +826,9 @@ class ViewEditorController extends BaseController
         ];
         if ('component' === $item['kind']) {
           $entry['label'] = $item['label'] ?? ('formControl.page' . ucfirst($item['id']));
+        }
+        if (isset($item['keywords'])) {
+          $entry['keywords'] = $item['keywords'];
         }
         $group['items'][] = $entry;
       }

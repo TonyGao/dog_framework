@@ -1,0 +1,93 @@
+/**
+ * 颜色控件 / color field
+ * 色块 + 可编辑色值 + 清空按钮 + 原生取色器（仅 UI，不提交）。
+ * Swatch + editable hex + clear + native picker (UI only, not submitted).
+ */
+.ef-color-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 3px 6px;
+  box-sizing: border-box;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.ef-color-field:hover { border-color: #cbd5e1; }
+.ef-color-field:focus-within {
+  background: #fff;
+  border-color: #165DFF;
+  box-shadow: 0 0 0 3px rgba(22, 93, 255, .12);
+}
+.ef-color-swatch {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid rgba(15, 23, 42, .16);
+  border-radius: 6px;
+  background-color: var(--ef-color, transparent);
+  background-image: linear-gradient(var(--ef-color, transparent), var(--ef-color, transparent));
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35);
+  transition: transform .12s;
+}
+.ef-color-swatch:hover { transform: scale(1.06); }
+.ef-color-swatch.is-empty {
+  background-color: #fff;
+  background-image: repeating-conic-gradient(#e2e8f0 0% 25%, #fff 0% 50%);
+  background-size: 10px 10px;
+}
+.ef-color-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 28px !important;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  font-size: 13px !important;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+}
+.ef-color-value::placeholder { color: #94a3b8; text-transform: none; }
+.ef-color-clear {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.ef-color-clear:hover { background: #fff1f0; color: #f53f3f; }
+.ef-color-native {
+  position: fixed;
+  left: -9999px;
+  top: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.ef-color-no-clear .ef-color-clear { display: none; }
+.ef-color-no-value .ef-color-value { display: none; }
+.ef-color-no-value .ef-color-swatch {
+  flex: 1 1 auto;
+  width: auto;
+  height: 28px;
+}
+.ef-color-field.ef-field-invalid,
+.ef-color-field.ef-color-invalid {
+  border-color: #f53f3f;
+  background: #fff1f0;
+}

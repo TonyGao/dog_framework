@@ -1,0 +1,6 @@
+# Phone control validation messages
+phone.mobile.invalid: 'Enter a valid mobile number (11 digits, starting with 1)'
+phone.landline.invalid: 'Enter a valid landline number (e.g. 010-88886666 or 88886666)'
+phone.both.invalid: 'Enter a valid mobile or landline number'
+phone.international.invalid: 'Enter a valid international phone number (country code allowed)'
+phone.custom.invalid: 'Invalid phone number format'

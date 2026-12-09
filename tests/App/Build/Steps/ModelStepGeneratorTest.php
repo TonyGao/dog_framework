@@ -3,18 +3,21 @@
 namespace App\Tests\App\Build\Steps;
 
 use App\Service\App\Build\Steps\ModelStep;
+use App\Service\Entity\ModelFileGenerator;
 use PHPUnit\Framework\TestCase;
 
 /**
  * 验证 ModelStep 的实体文件生成器 / Verifies the entity file generator.
  *
- * 不触库、不跑迁移：直接调用私有 generateFile，生成真实 PHP 源码并做语法校验。
+ * 不触库、不跑迁移：为 ModelStep 注入统一生成器后调用私有 generateFile，生成真实 PHP 源码并做语法校验。
  */
 class ModelStepGeneratorTest extends TestCase
 {
     public function testGeneratedEntityFileIsValidAndCorrect(): void
     {
-        $step = (new \ReflectionClass(ModelStep::class))->newInstanceWithoutConstructor();
+        $ref = new \ReflectionClass(ModelStep::class);
+        $step = $ref->newInstanceWithoutConstructor();
+        $ref->getProperty('fileGenerator')->setValue($step, new ModelFileGenerator());
         $method = new \ReflectionMethod($step, 'generateFile');
 
         $code = $method->invoke(

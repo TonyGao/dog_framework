@@ -69,6 +69,7 @@
 
 .ef-checkbox-icon {
   position: relative;
+  display: inline-block;
   box-sizing: border-box;
   width: 14px;
   height: 14px;
@@ -134,4 +135,56 @@
   border-radius: 0.5px;
   transform: translate(-50%) translateY(-50%) scale(0);
   content: "";
+}
+
+/* ── 选项点击区域 / option hit area ────────────────────────────────────
+ * 整个选项（方框 + 文字）都可点，而不是只有 14px 方框；
+ * 悬浮给浅灰底作为可点提示，表格单元格里更容易选中。
+ */
+.ef-checkbox-group .ef-checkbox {
+  margin: 0;
+  padding: 5px 10px;
+  border-radius: 4px;
+  transition: background-color 0.1s;
+}
+
+.ef-checkbox-group .ef-checkbox + .ef-checkbox {
+  margin-left: 2px;
+}
+
+.ef-checkbox:hover {
+  background-color: rgb(242, 243, 245);
+}
+
+/* 设计画布/存量静态标记：没有 .ef-checkbox 的旧 label 同样放大 / legacy labels in the canvas */
+.ef-form-widget[data-field-type="checkbox"] > .ef-checkbox-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  width: 100%;
+  min-height: 30px;
+}
+
+.ef-form-widget[data-field-type="checkbox"] > .ef-checkbox-group > label:not(.ef-checkbox) {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px !important;
+  min-height: 28px;
+  padding: 4px 10px !important;
+  margin: 0 !important;
+  color: rgb(29, 33, 41) !important;
+  font-size: 13px !important;
+  line-height: 20px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.ef-form-widget[data-field-type="checkbox"] > .ef-checkbox-group > label:not(.ef-checkbox):hover {
+  background-color: rgb(242, 243, 245);
+}
+
+/* 单元格里占满宽度，点击空白处也能命中控件 / fill the cell so clicks land on the control */
+.ef-form-widget[data-field-type="checkbox"] {
+  width: 100%;
 }

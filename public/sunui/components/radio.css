@@ -107,3 +107,55 @@
   background-color: #ffffff;
   transform: scale(0.4);
 }
+
+/* ── 选项点击区域 / option hit area ────────────────────────────────────
+ * 整个选项（圆点 + 文字）都可点，而不是只有 14px 圆点；
+ * 悬浮给浅灰底作为可点提示，表格单元格里更容易选中。
+ */
+.ef-radio-group .ef-radio {
+  margin: 0;
+  padding: 5px 10px;
+  border-radius: 4px;
+  transition: background-color 0.1s;
+}
+
+.ef-radio-group .ef-radio + .ef-radio {
+  margin-left: 2px;
+}
+
+.ef-radio:hover {
+  background-color: rgb(242, 243, 245);
+}
+
+/* 设计画布/存量静态标记：没有 .ef-radio 的旧 label 同样放大 / legacy labels in the canvas */
+.ef-form-widget[data-field-type="radio"] > .ef-radio-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  width: 100%;
+  min-height: 30px;
+}
+
+.ef-form-widget[data-field-type="radio"] > .ef-radio-group > label:not(.ef-radio) {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 6px !important;
+  min-height: 28px;
+  padding: 4px 10px !important;
+  margin: 0 !important;
+  color: rgb(29, 33, 41) !important;
+  font-size: 13px !important;
+  line-height: 20px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.ef-form-widget[data-field-type="radio"] > .ef-radio-group > label:not(.ef-radio):hover {
+  background-color: rgb(242, 243, 245);
+}
+
+/* 单元格里占满宽度，点击空白处也能命中控件 / fill the cell so clicks land on the control */
+.ef-form-widget[data-field-type="radio"] {
+  width: 100%;
+}

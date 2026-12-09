@@ -10,6 +10,7 @@ use App\Entity\Organization\Department;
 use App\Entity\Organization\Employee;
 use App\Entity\Organization\Position;
 use App\Entity\Organization\PositionLevel;
+use App\Service\Organization\OrgConfigService;
 use App\Service\Organization\OrgScopeFilter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -49,7 +50,8 @@ class OrgScopeApiController extends BaseController
         if (!empty($scope['companyIds'])) {
             $allowed = array_flip($scope['companyIds']);
             $all = array_values(array_filter($all, static fn (Company $c) => isset($allowed[(string) $c->getId()])));
-        } elseif ($scopeFilter->resolvesToNothing($scope)) {
+        } elseif (!empty($scope['active'])) {
+            // 只给了部门/人员范围时，公司选择器里没有可选项
             $all = [];
         }
 
@@ -115,7 +117,8 @@ class OrgScopeApiController extends BaseController
 
                 return $deptAllowed !== null && isset($deptAllowed[(string) $d->getId()]);
             }));
-        } elseif ($scopeFilter->resolvesToNothing($scope)) {
+        } elseif (!empty($scope['active'])) {
+            // 只给了人员范围时，部门选择器里没有可选项
             $all = [];
         }
 
@@ -206,15 +209,24 @@ class OrgScopeApiController extends BaseController
             ->andWhere('(e.isSystem = false OR e.isSystem IS NULL)')
             ->orderBy('e.name', 'ASC')->setMaxResults(50);
 
-        // 可选范围限制（公司集合 / 部门子树）/ optional scope restriction
+        // 可选范围限制（公司 / 部门 / 人员，并集）/ optional scope (union)
         $scope = $scopeFilter->resolve(trim((string) $request->query->get('scope', '')));
+        $scopeOr = [];
         if (!empty($scope['companyIds'])) {
-            $qb->andWhere('e.company IN (:scopeCompanies)')->setParameter('scopeCompanies', $scope['companyIds']);
+            $scopeOr[] = 'e.company IN (:scopeCompanies)';
+            $qb->setParameter('scopeCompanies', $scope['companyIds']);
         }
         if (!empty($scope['departmentIds'])) {
-            $qb->andWhere('e.department IN (:scopeDepartments)')->setParameter('scopeDepartments', $scope['departmentIds']);
+            $scopeOr[] = 'e.department IN (:scopeDepartments)';
+            $qb->setParameter('scopeDepartments', $scope['departmentIds']);
         }
-        if ($scopeFilter->resolvesToNothing($scope)) {
+        if (!empty($scope['userIds'])) {
+            $scopeOr[] = 'e.id IN (:scopeUsers)';
+            $qb->setParameter('scopeUsers', $scope['userIds']);
+        }
+        if ($scopeOr) {
+            $qb->andWhere($qb->expr()->orX(...$scopeOr));
+        } elseif ($scopeFilter->resolvesToNothing($scope)) {
             $qb->andWhere('1 = 0');
         }
 
@@ -231,23 +243,106 @@ class OrgScopeApiController extends BaseController
     }
 
     #[Route('/positions', name: 'api_org_scope_positions', methods: ['GET'])]
-    public function positions(EntityManagerInterface $em): ApiResponse
+    public function positions(Request $request, EntityManagerInterface $em, OrgConfigService $orgConfig): ApiResponse
     {
-        $items = array_map(static fn (Position $p) => [
-            'id' => (string) $p->getId(),
-            'label' => (string) ($p->getName() ?: $p->getId()),
-        ], $em->getRepository(Position::class)->findBy([], ['name' => 'ASC']));
+        $key = trim((string) $request->query->get('key', ''));
+        $qb = $em->getRepository(Position::class)->createQueryBuilder('p')
+            // 带入部门用于区分同名岗位（如各公司的「会计」）/ join department to disambiguate same-named positions
+            ->leftJoin('p.department', 'd')->addSelect('d')
+            ->orderBy('p.name', 'ASC')
+            ->addOrderBy('d.name', 'ASC')
+            ->setMaxResults(50);
+        if ($key !== '') {
+            $qb->andWhere('p.name LIKE :k OR p.code LIKE :k')->setParameter('k', '%'.$key.'%');
+        }
+        // 可选范围：position:<id> 列表 / optional scope: position id list
+        $scope = trim((string) $request->query->get('scope', ''));
+        if ($scope !== '') {
+            $scopeIds = [];
+            foreach (OrgScopeFilter::parseTokens($scope) as [$mode, $id]) {
+                if ($mode === 'position' && $id !== '') { $scopeIds[] = $id; }
+            }
+            if ($scopeIds === []) { return ApiResponse::success(json_encode([])); }
+            $qb->andWhere('p.id IN (:scopeIds)')->setParameter('scopeIds', $scopeIds);
+        }
+        // 允许重名时用部门区分同名岗位；不允许重名时名称唯一，只显示名称。
+        // With duplicate names allowed, append the department; otherwise names are unique.
+        $showDepartment = $orgConfig->allowDuplicatePositionName();
+        $items = array_map(static function (Position $p) use ($showDepartment) {
+            $name = (string) ($p->getName() ?: $p->getId());
+            $code = (string) ($p->getCode() ?: '');
+            $dept = $p->getDepartment();
+            $deptName = $dept ? (string) ($dept->getName() ?: $dept->getAlias()) : '';
+            if ($showDepartment) {
+                if ($deptName !== '' && $code !== '') {
+                    $label = $name.'（'.$deptName.' · '.$code.'）';
+                } elseif ($deptName !== '') {
+                    $label = $name.'（'.$deptName.'）';
+                } elseif ($code !== '') {
+                    $label = $name.'（'.$code.'）';
+                } else {
+                    $label = $name;
+                }
+            } else {
+                $label = $name;
+            }
+
+            return [
+                'id' => (string) $p->getId(),
+                'label' => $label,
+                'name' => $name,
+                'code' => $code,
+                'department' => $deptName,
+            ];
+        }, $qb->getQuery()->getResult());
 
         return ApiResponse::success(json_encode($items));
     }
 
+    /**
+     * 职务级别候选项 / Position-level candidates.
+     *
+     * 与「职级管理」保持一致：只列出**启用**的级别，按级别序号升序（数字越小级别越高）；
+     * 支持按名称/编码关键字检索，标签为「名称（编码）」。
+     * Mirrors the position-level admin: enabled levels only, ordered by levelOrder, searchable
+     * by name/code, labelled as "name (code)".
+     */
     #[Route('/position-levels', name: 'api_org_scope_position_levels', methods: ['GET'])]
-    public function positionLevels(EntityManagerInterface $em): ApiResponse
+    public function positionLevels(Request $request, EntityManagerInterface $em): ApiResponse
     {
-        $items = array_map(static fn (PositionLevel $l) => [
-            'id' => (string) $l->getId(),
-            'label' => (string) ($l->getName() ?: $l->getId()),
-        ], $em->getRepository(PositionLevel::class)->findBy([], ['name' => 'ASC']));
+        $key = trim((string) $request->query->get('key', ''));
+        $qb = $em->getRepository(PositionLevel::class)->createQueryBuilder('l')
+            ->where('l.state = :state')->setParameter('state', true)
+            ->orderBy('l.levelOrder', 'ASC')
+            ->addOrderBy('l.name', 'ASC')
+            ->setMaxResults(50);
+        if ($key !== '') {
+            $qb->andWhere('l.name LIKE :k OR l.code LIKE :k')->setParameter('k', '%'.$key.'%');
+        }
+        // 可选范围：positionLevel:<id> 列表 / optional scope: position-level id list
+        $scope = trim((string) $request->query->get('scope', ''));
+        if ($scope !== '') {
+            $scopeIds = [];
+            foreach (OrgScopeFilter::parseTokens($scope) as [$mode, $id]) {
+                if (($mode === 'positionLevel' || $mode === 'position_level') && $id !== '') {
+                    $scopeIds[] = $id;
+                }
+            }
+            if ($scopeIds === []) { return ApiResponse::success(json_encode([])); }
+            $qb->andWhere('l.id IN (:scopeIds)')->setParameter('scopeIds', $scopeIds);
+        }
+        $items = array_map(static function (PositionLevel $l) {
+            $name = (string) ($l->getName() ?: $l->getId());
+            $code = (string) ($l->getCode() ?: '');
+
+            return [
+                'id' => (string) $l->getId(),
+                'label' => $code !== '' ? $name.'（'.$code.'）' : $name,
+                'name' => $name,
+                'code' => $code,
+                'levelOrder' => $l->getLevelOrder(),
+            ];
+        }, $qb->getQuery()->getResult());
 
         return ApiResponse::success(json_encode($items));
     }

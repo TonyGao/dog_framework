@@ -10,6 +10,7 @@ use App\Service\App\AppService;
 use App\Service\App\Build\BuildStepInterface;
 use App\Service\Entity\EntityService;
 use App\Service\Entity\MigrationService;
+use App\Service\Entity\ModelFileGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -34,6 +35,7 @@ final class ModelStep implements BuildStepInterface
         private readonly MigrationService $migrationService,
         private readonly AppService $appService,
         private readonly \App\Service\Organization\Option\OptionSetService $optionSetService,
+        private readonly ModelFileGenerator $fileGenerator,
         #[Autowire('%kernel.project_dir%')] private readonly string $projectDir,
     ) {}
 
@@ -220,150 +222,8 @@ final class ModelStep implements BuildStepInterface
      */
     private function generateFile(string $fqn, string $className, string $table, array $properties): string
     {
-        $namespace = substr($fqn, 0, strrpos($fqn, '\\'));
-
-        $body = '';
-        foreach ($properties as $property) {
-            $body .= $this->propertyBlock($property);
-        }
-
-        $template = <<<'PHP'
-<?php
-
-namespace __NAMESPACE__;
-
-use App\Entity\Traits\CommonTrait;
-use Doctrine\ORM\Mapping as ORM;
-use Symfony\Component\Uid\Uuid;
-
-/**
- * 自动生成的业务模型 / Auto-generated business model.
- */
-#[ORM\Entity]
-#[ORM\Table(name: '__TABLE__')]
-#[ORM\HasLifecycleCallbacks]
-class __CLASS__
-{
-    use CommonTrait;
-
-    #[ORM\Id]
-    #[ORM\Column(type: 'uuid', unique: true)]
-    private $id;
-
-__BODY__
-    public function __construct()
-    {
-        $this->id = Uuid::v4();
+        // 统一生成器：与表单模型发布共用 / shared generator with the form model publisher
+        return $this->fileGenerator->generate($fqn, $className, $table, $properties);
     }
 
-    public function getId(): ?Uuid
-    {
-        return $this->id;
-    }
-}
-
-PHP;
-
-        return str_replace(
-            ['__NAMESPACE__', '__TABLE__', '__CLASS__', '__BODY__'],
-            [$namespace, $table, $className, $body],
-            $template
-        );
-    }
-
-    private function propertyBlock(array $property): string
-    {
-        $name = (string) ($property['name'] ?? '');
-        if ($name === '') {
-            return '';
-        }
-
-        $label = (string) ($property['label'] ?? $name);
-        $type = (string) ($property['type'] ?? 'string');
-        $studly = str_replace('_', '', ucwords($name, '_'));
-
-        $attr = '';
-        $phpType = '?string';
-        $default = 'null';
-        $returnType = '?string';
-        $paramType = '?string';
-
-        switch ($type) {
-            case 'text':
-                $attr = "#[ORM\\Column(type: 'text', nullable: true)]";
-                break;
-            case 'integer':
-                $phpType = '?int';
-                $returnType = '?int';
-                $paramType = '?int';
-                $attr = "#[ORM\\Column(type: 'integer', nullable: true)]";
-                break;
-            case 'decimal':
-                $precision = (int) ($property['precision'] ?? 12);
-                $scale = (int) ($property['scale'] ?? 2);
-                $attr = "#[ORM\\Column(type: 'decimal', precision: {$precision}, scale: {$scale}, nullable: true)]";
-                break;
-            case 'boolean':
-                $phpType = 'bool';
-                $default = 'false';
-                $returnType = 'bool';
-                $paramType = 'bool';
-                $attr = "#[ORM\\Column(type: 'boolean', options: ['default' => false])]";
-                break;
-            case 'date':
-                $phpType = '?\\DateTimeInterface';
-                $returnType = '?\\DateTimeInterface';
-                $paramType = '?\\DateTimeInterface';
-                $attr = "#[ORM\\Column(type: 'date', nullable: true)]";
-                break;
-            case 'datetime':
-                $phpType = '?\\DateTimeInterface';
-                $returnType = '?\\DateTimeInterface';
-                $paramType = '?\\DateTimeInterface';
-                $attr = "#[ORM\\Column(type: 'datetime', nullable: true)]";
-                break;
-            case 'entity':
-            case 'department':
-                $target = $this->targetEntity($type, $property);
-                $join = Str::tableize($name).'_id';
-                // 单引号 PHP 字符串中仅 \\ 与 \' 是转义，反斜杠无需 addslashes /
-                // in single-quoted PHP strings only \\ and \' are escapes, so no addslashes needed
-                $attr = "#[ORM\\ManyToOne(targetEntity: '".$target."')]\n    #[ORM\\JoinColumn(name: '{$join}', referencedColumnName: 'id', onDelete: 'SET NULL', nullable: true)]";
-                $phpType = '';
-                $default = 'null';
-                $returnType = '?object';
-                $paramType = '';
-                break;
-            case 'user':
-                $phpType = 'array';
-                $default = '[]';
-                $returnType = 'array';
-                $paramType = 'array';
-                $attr = "#[ORM\\Column(type: 'json', nullable: true)]";
-                break;
-            case 'select':
-                $attr = "#[ORM\\Column(type: 'string', length: 191, nullable: true)]";
-                break;
-            case 'email':
-            case 'file':
-            default:
-                $length = (int) ($property['length'] ?? 255);
-                $attr = "#[ORM\\Column(type: 'string', length: {$length}, nullable: true)]";
-                break;
-        }
-
-        $declaration = $phpType === ''
-            ? '    private $'.$name.' = null;'
-            : '    private '.$phpType.' $'.$name.' = '.$default.';';
-
-        $param = $paramType === '' ? '$'.$name : $paramType.' $'.$name;
-
-        $block = '    /** '.$label." */\n";
-        $block .= '    '.$attr."\n";
-        $block .= $declaration."\n\n";
-        $block .= '    public function get'.$studly.'(): '.$returnType."\n    {\n        return \$this->".$name.";\n    }\n\n";
-        $block .= '    public function set'.$studly.'('.$param."): self\n    {\n        \$this->".$name.' = $'.$name.";\n\n        return \$this;\n    }\n\n";
-
-        return $block;
-    }
 }

@@ -28,6 +28,7 @@ class ViewVersionApiController extends AbstractController
         private readonly ViewVersionHistory $versionHistory,
         private readonly ViewCheckpointService $checkpointService,
         private readonly ViewVersionService $viewVersionService,
+        private readonly \App\Service\Form\ViewFieldSnapshotService $fieldSnapshotService,
         #[Autowire('%kernel.project_dir%')] private readonly string $projectDir,
     ) {}
 
@@ -162,6 +163,14 @@ class ViewVersionApiController extends AbstractController
         $view->setCurrentVersion($version);
         $this->em->persist($view);
         $this->em->flush();
+
+        // 切换版本时同步工作集（checkout），保证属性面板与运行期看到同一版本字段
+        // Keep the working set in sync with the activated version.
+        try {
+            $this->fieldSnapshotService->checkout($view, $version, true);
+        } catch (\Throwable) {
+            // 快照失败不阻断切换 / a snapshot failure must not block activation
+        }
 
         return ApiResponse::success(json_encode([
             'version' => $version,

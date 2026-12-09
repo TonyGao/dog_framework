@@ -1,72 +1,79 @@
-.ef-select-view-single:focus-within, .ef-select-view-single.ef-select-view-focus {
-  background-color: #fff;
-  border-color: rgb(22,93,255);
-  box-shadow: 0 0 0 0 rgb(190,218,255);
-}
-
-.ef-select-view-single.ef-select-view-search {
-  cursor: text;
-}
+/* 下拉选择 / select
+ * 视觉规范与框架输入框一致（.ef-input-wrapper）：14px 文本、1px #a7a7a7 边框、
+ * 悬浮/聚焦沿用品牌蓝；下拉面板、选项、多选芯片按同一套圆角/留白收敛。
+ * Matches the framework input look: 14px text, 1px #a7a7a7 border, brand-blue
+ * hover/focus; the popup, options and multi chips share one radius/spacing scale.
+ */
 
 .ef-select-view-single {
   display: inline-flex;
+  align-items: center;
   box-sizing: border-box;
   width: 100%;
-  padding-right: 12px;
-  padding-left: 12px;
-  color: rgb(29,33,41);
-  font-size: 16px;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 0 12px;
+  color: #1d2129;
+  font-size: 14px;
+  line-height: 1.5715;
   background-color: #fff;
-  border: 1px solid  #a7a7a7;
+  border: 1px solid #a7a7a7;
   border-radius: 2px;
-  cursor: text;
-  transition: color .1s cubic-bezier(0,0,1,1),border-color .1s cubic-bezier(0,0,1,1),background-color .1s cubic-bezier(0,0,1,1);
   cursor: pointer;
+  transition:
+    color 0.1s cubic-bezier(0, 0, 1, 1),
+    border-color 0.1s cubic-bezier(0, 0, 1, 1),
+    background-color 0.1s cubic-bezier(0, 0, 1, 1),
+    box-shadow 0.1s cubic-bezier(0, 0, 1, 1);
 }
 
 .ef-select-view-single.ef-input-rounded {
   border-radius: 6px;
 }
 
+.ef-select-view-single.ef-input-h32 {
+  min-height: 32px;
+}
+
+.ef-select-view-single.ef-input-h36 {
+  min-height: 36px;
+}
+
 .ef-select-view-single:hover {
   border-color: rgb(22, 93, 255);
 }
 
-.ef-select-view-single.ef-select-error:hover {
-  background-color: rgb(253, 205, 197);
-  border-color: transparent;
-}
-
-.ef-select-view-single:focus-within {
+.ef-select-view-single:focus-within,
+.ef-select-view-single.ef-select-view-focus {
   background-color: #fff;
   border-color: rgb(22 93 255 / 62%);
-  box-shadow: 0 0 0 0 rgb(190 218 255);
   outline: 3px solid rgb(22 93 255 / 23%);
+  outline-offset: 0;
 }
 
-.ef-select-view-single.ef-select-error:focus-within {
-  background-color: #fff;
-  border-color: rgb(245,63,63);
-  box-shadow: 0 0 0 0 rgb(253,205,197);
-  outline: transparent;
+.ef-select-view-single.ef-select-view-search {
+  cursor: text;
 }
 
-.ef-select-view-single.ef-select-view-size-medium .ef-select-view-input, .ef-select-view-single.ef-select-view-size-medium .ef-select-view-value {
-  padding-top: 4px;
-  padding-bottom: 4px;
-  font-size: 14px;
-  line-height: 1.5715;
-}
-
-.ef-select-view-single.ef-select-view-search .ef-select-view-input, .ef-select-view-single.ef-select-view-search .ef-select-view-value {
-  pointer-events: none;
+/* 值 / 搜索输入 / 后缀图标 / value, search input, suffix icon */
+.ef-select-view-single .ef-select-view-value {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .ef-select-view-single .ef-select-view-input {
+  flex: 1 1 auto;
   width: 100%;
-  padding-right: 0;
-  padding-left: 0;
+  min-width: 0;
+  padding: 6px 0;
   color: inherit;
+  font-size: 14px;
   line-height: 1.5715;
   background: none;
   border: none;
@@ -74,93 +81,216 @@
   outline: none;
   cursor: inherit;
   -webkit-appearance: none;
-  -webkit-tap-highlight-color: rgba(0,0,0,0);
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+}
+
+.ef-select-view-single .ef-select-view-input::placeholder {
+  color: #86909c;
+  opacity: 1;
 }
 
 .ef-select-view-single .ef-select-view-input-hidden {
   position: absolute;
-  width: 0!important;
-}
-
-.ef-select-view-single.ef-select-view-size-medium .ef-select-view-value {
-  min-height: 30px;
-}
-.ef-select-view-single.ef-select-view-size-medium .ef-select-view-input, .ef-select-view-single.ef-select-view-size-medium .ef-select-view-value {
-  padding-top: 4px;
-  padding-bottom: 4px;
-  font-size: 14px;
-  line-height: 1.5715;
-}
-.ef-select-view-single.ef-select-view-search .ef-select-view-input, .ef-select-view-single.ef-select-view-search .ef-select-view-value {
-  pointer-events: none;
-}
-
-.ef-select-view-single .ef-select-view-value {
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.ef-select-view-single .ef-select-view-suffix {
-  padding-left: 12px;
-  color: rgb(78,89,105);
-}
-.ef-select-view-single .ef-select-view-prefix, .ef-select-view-single .ef-select-view-suffix {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  white-space: nowrap;
-  user-select: none;
-}
-
-.ef-select-view-single .ef-select-view-suffix {
-  padding-left: 12px;
-  color: rgb(78,89,105);
-}
-.ef-select-view-single .ef-select-view-prefix, .ef-select-view-single .ef-select-view-suffix {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  white-space: nowrap;
-  user-select: none;
-}
-.ef-select-view-single.ef-select-view-search {
-  cursor: text;
-}
-
-.ef-select-view-clear-btn svg, .ef-select-view-icon svg {
-  display: block;
-  font-size: 12px;
-}
-.ef-icon {
-  display: inline-block;
-  width: 1em;
-  height: 1em;
-  color: inherit;
-  font-style: normal;
-  vertical-align: -2px;
-  outline: none;
-  stroke: currentColor;
-}
-
-.ef-icon {
-  display: inline-block;
-  width: 1em;
-  height: 1em;
-  color: inherit;
-  font-style: normal;
-  vertical-align: -2px;
-  outline: none;
-  stroke: currentColor;
+  width: 0 !important;
+  padding: 0;
 }
 
 .ef-select-view-single .ef-select-view-value-hidden {
   display: none;
 }
+
+.ef-select-view-single .ef-select-view-suffix {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  margin-left: 8px;
+  color: #86909c;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.ef-select-view-single .ef-select-view-prefix {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  margin-right: 8px;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.ef-select-view-single .ef-select-view-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+}
+
+.ef-select-view-single .ef-select-view-icon .ef-icon,
+.ef-select-view-clear-btn svg,
+.ef-select-view-icon svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+  color: inherit;
+  font-style: normal;
+  vertical-align: middle;
+  outline: none;
+  stroke: currentColor;
+}
+
+/* 下拉箭头：打开时翻转 / caret flips while open */
+.ef-select-view-single .ef-select-caret {
+  width: 14px;
+  height: 14px;
+  color: #86909c;
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), color 0.1s;
+}
+
+.ef-select-view-single:hover .ef-select-caret {
+  color: #4e5969;
+}
+
+.ef-select-view-single.ef-select-view-opened .ef-select-caret {
+  transform: rotate(180deg);
+}
+
+/* 清空按钮 / clear button */
+.ef-select-view-icon .fa-regular.fa-circle-xmark,
+.ef-select-view-icon .ef-select-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: #c9cdd4;
+  font-size: 13px;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: color 0.1s, background-color 0.1s;
+}
+
+.ef-select-view-icon .fa-regular.fa-circle-xmark:hover,
+.ef-select-view-icon .ef-select-clear-btn:hover {
+  color: #f53f3f;
+  background-color: #f2f3f5;
+}
+
+/* 多选：芯片左对齐、可换行 / multi: left-aligned wrapping chips */
+.ef-select-view-single.ef-select-view-multiple {
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  min-height: 32px;
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+
+.ef-select-view-single.ef-input-h36.ef-select-view-multiple {
+  min-height: 36px;
+}
+
+.ef-select-view-single.ef-select-view-search.ef-select-view-multiple .ef-select-view-value {
+  order: 1;
+  flex: 1 1 auto;
+  width: auto;
+  flex-wrap: wrap;
+  gap: 4px;
+  overflow: visible;
+  white-space: normal;
+  pointer-events: auto;
+}
+
+.ef-select-view-single.ef-select-view-multiple .ef-select-view-input {
+  order: 2;
+  flex: 1 1 40px;
+  width: auto;
+  min-width: 40px;
+  padding: 2px 0;
+}
+
+.ef-select-view-single.ef-select-view-multiple .ef-select-view-suffix {
+  order: 3;
+}
+
+/* 不搜索且已有选中值：输入框让位给芯片 / not searchable with values: hide the input */
+.ef-select-view-single.ef-select-view-multiple[data-searchable="false"][chosen="true"] .ef-select-view-input {
+  display: none;
+}
+
+.ef-select-chip {
+  display: inline-flex;
+  max-width: 100%;
+  height: 22px;
+  align-items: center;
+  padding: 0 8px;
+  color: #1d2129;
+  font-size: 12px;
+  line-height: 22px;
+  background-color: #f2f3f5;
+  border-radius: 4px;
+}
+
+.ef-select-chip-text {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ef-select-chip-close {
+  margin-left: 4px;
+  color: #86909c;
+  font-size: 10px;
+  cursor: pointer;
+  transition: color 0.1s;
+}
+
+.ef-select-chip-close:hover {
+  color: #f53f3f;
+}
+
+/* 只读 / 禁用 / read-only & disabled */
+.ef-select-view-single.ef-select-view-disabled,
+.ef-select-view-single.ef-select-view-disabled:hover,
+.ef-select-view-single.ef-select-view-disabled:focus-within {
+  color: #c9cdd4;
+  background-color: #f2f3f5;
+  border-color: transparent;
+  box-shadow: none;
+  outline: none;
+  cursor: not-allowed;
+}
+
+.ef-select-view-disabled .ef-select-view-value {
+  color: #c9cdd4;
+}
+
+.ef-select-view-disabled .ef-select-view-input::placeholder {
+  color: #c9cdd4;
+}
+
+.ef-select-view-disabled .ef-select-view-suffix {
+  visibility: hidden;
+}
+
+/* 校验失败 / invalid */
+.ef-select-view-single.ef-select-error {
+  background-color: #ffece8;
+  border-color: transparent;
+}
+
+.ef-select-view-single.ef-select-error:hover {
+  background-color: #fdcdc5;
+  border-color: transparent;
+}
+
+.ef-select-view-single.ef-select-error:focus-within {
+  background-color: #fff;
+  border-color: #f53f3f;
+  outline: transparent;
+}
+
+/* ── 下拉面板 / dropdown panel ─────────────────────────────────────────── */
 
 .ef-trigger-popup {
   position: absolute;
@@ -172,9 +302,9 @@
   box-sizing: border-box;
   padding: 4px 0;
   background-color: #fff;
-  border: 1px solid rgb(229,230,235);
-  border-radius: 4px;
-  box-shadow: 0 4px 10px #0000001a;
+  border: 1px solid #e5e6eb;
+  border-radius: 6px;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 8%);
 }
 
 .ef-scrollbar {
@@ -187,14 +317,13 @@
 }
 
 .ef-select-dropdown-list-wrapper {
-  max-height: 200px;
-  overflow-y: scroll;
+  max-height: 240px;
+  overflow-y: auto;
 }
 
 .ef-select-dropdown-list {
-  margin-top: 0;
-  margin-bottom: 0;
-  padding-left: 0;
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 
@@ -203,41 +332,73 @@
   z-index: 1;
   display: flex;
   align-items: center;
+  gap: 8px;
   box-sizing: border-box;
-  width: 100%;
-  padding: 0 12px;
-  color: rgb(29,33,41);
+  width: calc(100% - 8px);
+  height: 34px;
+  margin: 0 4px;
+  padding: 0 10px;
+  color: #1d2129;
   font-size: 14px;
-  line-height: 36px;
+  line-height: 34px;
   text-align: left;
-  background-color: #fff;
+  background-color: transparent;
+  border-radius: 4px;
   cursor: pointer;
   user-select: none;
-}
-
-.ef-select-dropdown .ef-select-option.ef-select-option-active {
-  color: rgb(29,33,41);
-  background-color: rgb(242,243,245);
-  transition: all .1s cubic-bezier(0,0,1,1);
+  transition: color 0.1s, background-color 0.1s;
 }
 
 .ef-select-dropdown .ef-select-option-content {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
   white-space: nowrap;
+  text-overflow: ellipsis;
   user-select: none;
 }
 
-.ef-select-dropdown .ef-select-option-active, .ef-select-dropdown .ef-select-option:not(.ef-select-dropdown .ef-select-option-disabled):hover {
-  color: rgb(29,33,41);
-  background-color: rgb(242,243,245);
-  transition: all .1s cubic-bezier(0,0,1,1);
+.ef-select-dropdown .ef-select-option:hover,
+.ef-select-dropdown .ef-select-option.ef-select-option-active {
+  color: #1d2129;
+  background-color: #f2f3f5;
+}
+
+.ef-select-dropdown .ef-select-option.ef-select-option-active {
+  color: #165dff;
+  background-color: #e8f3ff;
+}
+
+/* 选中项右侧对勾 / check mark on the selected option */
+.ef-select-dropdown .ef-select-option.ef-select-option-active::after {
+  content: "";
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 .ef-select-dropdown .ef-select-option-disabled {
-  color: rgb(201,205,212);
-  background-color: #fff;
+  height: auto;
+  min-height: 24px;
+  color: #86909c;
+  line-height: 1.5;
+  background-color: transparent;
   cursor: not-allowed;
 }
 
+.ef-select-dropdown .ef-select-option-disabled:hover {
+  background-color: transparent;
+}
+
+.ef-select-dropdown .ef-select-option-disabled.ef-select-option-active {
+  color: #86909c;
+  background-color: transparent;
+}
+
+/* 选项列表滚动条 / dropdown scrollbar */
 .ef-scrollbar-track {
   position: absolute;
   z-index: 100;
@@ -258,17 +419,17 @@
 }
 
 .ef-scrollbar.ef-scrollbar-type-embed:hover .ef-scrollbar-thumb {
-  opacity: .8;
+  opacity: 0.8;
 }
 
 .ef-scrollbar.ef-scrollbar-type-embed .ef-scrollbar-thumb {
   opacity: 0;
-  transition: opacity ease .2s;
+  transition: opacity ease 0.2s;
 }
 
 .ef-scrollbar-container.ef-select-dropdown-list-wrapper::-webkit-scrollbar {
   background-color: transparent;
-  width: 0px;
+  width: 0;
 }
 
 .ef-scrollbar-container.ef-select-dropdown-list-wrapper:hover::-webkit-scrollbar {
@@ -276,16 +437,60 @@
 }
 
 .ef-scrollbar-container.ef-select-dropdown-list-wrapper:hover::-webkit-scrollbar-thumb {
-  background-color: rgb(201,205,212);
-  border-radius: 6px;
   margin: 0 3px;
+  background-color: #c9cdd4;
+  border-radius: 6px;
 }
 
-.ef-select-view-single .fa-regular.fa-circle-xmark:hover {
-  cursor: pointer;
+/* 通用图标 / generic icon (kept for other controls reusing select.css) */
+.ef-icon {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  color: inherit;
+  font-style: normal;
+  vertical-align: -2px;
+  outline: none;
+  stroke: currentColor;
 }
 
-.ef-select-error {
-  background-color: rgb(255, 236, 232);
-  border-color: transparent;
+/* ── 存量设计兼容 / legacy saved designs ────────────────────────────────
+ * 旧设计文件里固化了「展开」图标（ef-icon-expand + inline rotate），
+ * 不改存量标记，只把它视觉上换成统一的下拉箭头。
+ * Legacy designs embed the old expand icon; swap its look without touching the markup.
+ */
+.ef-select-view-single .ef-select-view-icon svg.ef-icon-expand {
+  width: 14px;
+  height: 14px;
+  color: #86909c;
+  background-color: currentColor;
+  border: 0;
+  transform: none !important;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.ef-select-view-single .ef-select-view-icon svg.ef-icon-expand path {
+  display: none;
+}
+
+/* ── 存量设计里的静态占位 / legacy static placeholders ───────────────────
+ * 旧设计文件可能固化了早期预览标记（只有 value 文本 + fa-caret-down），
+ * 这里让它在设计器/预览里与新控件保持一致（高度、圆角、箭头颜色）。
+ * Old designs may embed the early preview markup; make it look like the real control.
+ */
+.ef-form-widget[data-field-type="select"] > .ef-select-view-single:not(.ef-input-h32) {
+  min-height: 36px;
+}
+
+.ef-form-widget:not(.ef-widget-no-rounded) > .ef-select-view-single {
+  border-radius: 6px;
+}
+
+.ef-select-view-single > i.fa-solid.fa-caret-down,
+.ef-select-view-single > i.fa-caret-down {
+  flex: 0 0 auto;
+  margin-left: 8px !important;
+  color: #86909c !important;
+  font-size: 12px;
 }

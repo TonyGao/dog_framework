@@ -61,8 +61,11 @@ services:
     arguments:
       $subAgents: !tagged_iterator app.view_sub_agent
 
-  # 部门显示路径配置需要项目根目录 / department display config needs the project dir
-  App\Service\Organization\DepartmentDisplayService:
+  # 组织模块配置需要项目根目录 / organization settings need the project dir
+  App\Service\Organization\OrgConfigService:
+    arguments:
+      $projectDir: '%kernel.project_dir%'
+  App\Command\EfDedupePositionsCommand:
     arguments:
       $projectDir: '%kernel.project_dir%'
   App\Service\Organization\Option\OptionConfig:
@@ -98,6 +101,7 @@ services:
     arguments:
       - '%kernel.environment%'
       - '%env(APP_VERSION)%'
+      - '%kernel.project_dir%'
   App\Command\EfInitAdminMenuCommand:
     arguments:
       - '%app.admin_menu%'

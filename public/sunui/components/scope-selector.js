@@ -22,8 +22,20 @@
     positionLevel: { key: 'scope.type.positionLevel', url: '/api/admin/org/scope/position-levels' }
   };
 
-  function t(key) {
-    return (global.t ? global.t(key) : key);
+  function t(key, params) {
+    // 透传占位参数（:type 等）/ forward placeholder params to the global translator
+    return (global.t ? global.t(key, params) : key);
+  }
+
+  // 选择弹窗的层级：必须高于宿主容器（例如「显示条件」抽屉的 1210）
+  // Picker modal stacking: stay above the host container (the condition drawer sits at 1210).
+  function pickerZIndex($host) {
+    var z = 1001;
+    $host.parents().addBack().each(function () {
+      var v = parseInt($(this).css('z-index'), 10);
+      if (!isNaN(v) && v >= 1000 && v > z) { z = v; }
+    });
+    return z + 10;
   }
 
   function ScopeSelector(el, options) {
@@ -77,10 +89,19 @@
     $input.append(this.$clear);
     $input.append(
       $('<button type="button" class="scope-search-btn" aria-label="search"><i class="fa-solid fa-magnifying-glass"></i></button>')
-        .on('click', function () { self.$search.trigger('focus'); self.search($.trim(self.$search.val())); })
+        // 放大镜：弹出当前类型对应的选择器（部门/公司/人员…）
+        // Magnifier: open the picker modal for the active type.
+        .on('click', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          self.openPicker();
+        })
     );
     $input.append(this.$results);
 
+    // 渲染目标：默认是内联下拉；弹窗打开时临时切到弹窗列表
+    // Render target: inline dropdown by default, the modal list while the picker is open.
+    this.$renderTarget = this.$results;
     this.$box = $('<div class="scope-selector"></div>');
     if (multi) { this.$box.append(this.$tabs); }
     this.$box.append($input);
@@ -90,7 +111,16 @@
       if (e.target === this) { self.$search.trigger('focus'); }
     });
 
-    this.$search.on('input', function () { self.search($.trim(self.$search.val())); });
+    // 输入防抖 + 中文输入法组合处理：避免每敲一个字母/拼音就请求一次
+    // Debounce + IME composition handling: don't fire a request per keystroke/pinyin letter.
+    this._searchTimer = null;
+    this._composing = false;
+    this.$search.on('compositionstart', function () { self._composing = true; });
+    this.$search.on('compositionend', function () { self._composing = false; self.scheduleSearch(); });
+    this.$search.on('input', function () {
+      if (self._composing) { return; }
+      self.scheduleSearch();
+    });
     this.$search.on('focus', function () { self.search($.trim(self.$search.val())); });
     // 每个实例独立的命名空间，避免相互清除文档点击处理器（否则只有最后一个实例能关闭下拉）。
     // Per-instance namespace so instances don't remove each other's document handler.
@@ -120,10 +150,23 @@
   ScopeSelector.prototype.paintTags = function () {
     var self = this;
     this.$tags.empty();
+    // 只有多类型选择器才需要类型前缀（如「公司 / 部门 / 人员」混选）；
+    // 单类型（职务级别、公司等）里前缀是冗余信息，不展示。
+    // Only mixed-type selectors need the type prefix; single-type ones omit it.
+    var showType = this.options.types.length > 1;
+    // 是否可点击打开详情抽屉：由控件的「超链接」属性决定 / clickable only when the control enables it
+    var linked = this.$el.closest('.ef-form-widget[data-field-type]').attr('data-entity-link') === 'true';
     this.value.forEach(function (item, idx) {
-      $('<span class="scope-tag"></span>')
-        .append($('<em></em>').text(t(TYPE_META[item.type].key)))
-        .append($('<a href="link" class="ef-link"></a>').text(item.name))
+      var $tag = $('<span class="scope-tag"></span>');
+      if (showType) {
+        $tag.append($('<em></em>').text(t(TYPE_META[item.type].key)));
+      }
+      if (linked) {
+        $tag.append($('<a href="javascript:void(0)" class="ef-link"></a>').text(item.name));
+      } else {
+        $tag.append($('<span class="scope-tag-value"></span>').text(item.name));
+      }
+      $tag
         .append($('<i class="fa-solid fa-xmark"></i>').on('click', function () {
           self.value.splice(idx, 1);
           self.paintTags();
@@ -146,6 +189,16 @@
     this.render();
   };
 
+  /** 防抖搜索 / debounced search */
+  ScopeSelector.prototype.scheduleSearch = function (delay) {
+    var self = this;
+    if (this._searchTimer) { clearTimeout(this._searchTimer); }
+    this._searchTimer = setTimeout(function () {
+      self._searchTimer = null;
+      self.search($.trim(self.$search.val()));
+    }, typeof delay === 'number' ? delay : 280);
+  };
+
   ScopeSelector.prototype.search = function (key) {
     var self = this;
     var meta = TYPE_META[this.activeType];
@@ -160,7 +213,10 @@
     // 可选范围限制（设计器「可选范围」）/ optional scope restriction
     var scope = this.options.scope || this.$el.attr('data-scope') || '';
     if (scope) { params.scope = scope; }
+    var target = this.$renderTarget || this.$results;
     $.get(meta.url, params).done(function (res) {
+      // 弹窗已关闭/切换，丢弃这次响应，避免把结果画到别处
+      if ((self.$renderTarget || self.$results) !== target) { return; }
       self.lastList = (res && res.data) || [];
       self.render();
     });
@@ -175,15 +231,16 @@
     var self = this;
     var list = this.lastList || [];
     var key = this.lastKey || '';
-    this.$results.empty();
+    var $target = this.$renderTarget || this.$results;
+    $target.empty();
     if (!list.length) {
-      this.$results.append($('<div class="scope-empty"></div>').text(t('scope.empty')));
-      this.$results.show();
+      $target.append($('<div class="scope-empty"></div>').text(t('scope.empty')));
+      $target.show();
       return;
     }
     var isTree = list.some(function (it) { return it.parentId !== undefined; });
     if (isTree) {
-      this.renderTree(list, key);
+      this.renderTree(list, key, $target);
     } else {
       list.forEach(function (item) {
         var id = String(item.id);
@@ -192,10 +249,10 @@
           .append($('<span></span>').text(name))
           .append(self.isChosen(id) ? $('<i class="fa-solid fa-check"></i>') : null)
           .on('click', function (e) { e.stopPropagation(); self.toggle(self.activeType, id, name); })
-          .appendTo(self.$results);
+          .appendTo($target);
       });
     }
-    this.$results.show();
+    $target.show();
   };
 
   // 关键字高亮 / Highlight the matched keyword inside a label.
@@ -216,7 +273,8 @@
     return $span;
   };
 
-  ScopeSelector.prototype.renderTree = function (list, key) {
+  ScopeSelector.prototype.renderTree = function (list, key, $target) {
+    $target = $target || this.$renderTarget || this.$results;
     var self = this;
     var map = {};
     var roots = [];
@@ -257,7 +315,7 @@
       return $li;
     }
 
-    roots.forEach(function (r) { self.$results.append(build(r, 0)); });
+    roots.forEach(function (r) { $target.append(build(r, 0)); });
   };
 
   ScopeSelector.prototype.toggle = function (type, id, name) {
@@ -290,6 +348,180 @@
     return this.value.map(function (v) { return { type: v.type, id: v.id, name: v.name }; });
   };
 
+  /**
+   * 人员：复用标准多用户选择器 / Reuse the standard multi-user picker for employees.
+   *
+   * user.js 的弹窗绑定在 .ef-user-view-single 控件上，这里临时建一个隐藏控件、预置已选人员，
+   * 打开它的弹窗；确定后把控件里的选择读回范围值，并销毁临时控件。
+   * user.js binds its modal to a .ef-user-view-single control, so we create a temporary
+   * hidden control, prefill the current users, open its modal and read the selection back.
+   */
+  ScopeSelector.prototype.openEmployeePicker = function () {
+    var self = this;
+    if (this.$empPick) { return; }
+    var seq = new Date().getTime() + '_' + Math.floor(Math.random() * 10000);
+    var inputid = 'scope-user-pick-' + seq;
+    var ns = '.scopeUserPick' + seq;
+
+    var $ctrl = $(''
+      + '<span class="ef-user-view-single ef-user ef-user-view ef-user-view-size-medium ef-user-view-search"'
+      + ' id="' + inputid + '" chosen="false" style="display:none;">'
+      + '<div class="ef-user-selection-container">'
+      + '<div class="ef-user-selection"><span class="ef-user-selection-span"><ul></ul></span></div>'
+      + '<input class="ef-user-view-input" mode="multiple" chose="false">'
+      + '<input type="hidden" value="">'
+      + '</div>'
+      + '<span class="ef-user-view-value ef-user-view-value-hidden"></span>'
+      + '<span class="ef-user-view-suffix show-user-modal"><span class="ef-user-view-icon">'
+      + '<i class="fa-solid fa-magnifying-glass"></i></span></span>'
+      + '</span>'
+    );
+    // 预置已选人员：弹窗只会追加新选择 / prefill so the modal only appends new picks
+    var $ul = $ctrl.find('.ef-user-selection-span ul');
+    this.value.filter(function (v) { return v.type === 'employee'; }).forEach(function (v) {
+      $ul.append('<li class="ef-user-selection-li"><div class="ef-user-selection-li-content">'
+        + '<a href="link" class="ef-link" id="' + String(v.id) + '">' + String(v.name) + '</a>'
+        + '<i class="fa-solid fa-xmark close-chose-user"></i></div></li>');
+    });
+
+    var cleanup = function () {
+      $ctrl.remove();
+      $(".ef-modal-container[inputid='" + inputid + "']").remove();
+      $(document).off(ns);
+      self.$empPick = null;
+    };
+
+    $('body').append($ctrl);
+    this.$empPick = $ctrl;
+    $ctrl.find('.show-user-modal').trigger('click');
+    // 标准弹窗默认 1001；这里按宿主重新抬高，放进「显示条件」抽屉等容器也不会被盖住
+    // user.js creates the modal at z-index 1001; raise it above the host container.
+    $(".ef-modal-container[inputid='" + inputid + "']").css('z-index', pickerZIndex(this.$el) + 10);
+
+    // user.js 的确定按钮在 body 上处理，这里等它把选中项追加到列表后再读回
+    // user.js handles 确定 on body; read back after it appended the picks.
+    $(document).on('click' + ns, "[type='button'].confirmUser[inputid='" + inputid + "']", function () {
+      setTimeout(function () {
+        var picked = [];
+        $ul.find('a.ef-link').each(function () {
+          var id = String($(this).attr('id') || '');
+          if (!id) { return; }
+          var text = String($(this).text() || '');
+          var name = text.split('（')[0] || text;
+          picked.push({ id: id, name: name });
+        });
+        self.value = self.value.filter(function (v) { return v.type !== 'employee'; });
+        picked.forEach(function (u) {
+          self.value.push({ type: 'employee', id: u.id, name: u.name });
+        });
+        self.paintTags();
+        self.emit();
+        cleanup();
+      }, 0);
+    });
+    $(document).on('click' + ns, ".cancelUser[inputid='" + inputid + "']", function () {
+      setTimeout(cleanup, 0);
+    });
+  };
+
+  /**
+   * 打开当前类型的选择器弹窗 / Open the picker modal for the active type.
+   * 复用同一份搜索结果渲染（树/列表），多选时保持弹窗打开，确定后关闭。
+   * Reuses the same search rendering; in multi mode the modal stays open until 确定.
+   */
+  ScopeSelector.prototype.openPicker = function () {
+    var self = this;
+    if (this.$picker && this.$picker.length) { return; }
+    var meta = TYPE_META[this.activeType];
+    if (!meta) { return; }
+    // 人员：直接复用标准的多用户选择器（树 + 详情 + 多选）
+    // Employees: delegate to the standard multi-user picker instead of the generic list.
+    if (this.activeType === 'employee') {
+      this.openEmployeePicker();
+      return;
+    }
+    this.$results.hide();
+
+    var $picker = $(''
+      + '<div class="ef-modal-container scope-picker">'
+      + '<div class="ef-modal-mask"></div>'
+      + '<div class="ef-modal-wrapper ef-modal-wrapper-align-center">'
+      + '<div class="ef-modal" style="width:640px;max-width:92vw;">'
+      + '<div class="ef-modal-header">'
+      + '<div class="ef-modal-title ef-modal-title-align-left"></div>'
+      + '<div class="ef-modal-close-btn" role="button" aria-label="Close"><span class="ef-icon-hover"><i class="fa-solid fa-xmark"></i></span></div>'
+      + '</div>'
+      + '<div class="ef-modal-body">'
+      + '<div class="scope-picker-search"><i class="fa-solid fa-magnifying-glass"></i>'
+      + '<input type="text" autocomplete="off"></div>'
+      + '<div class="scope-picker-list"></div>'
+      + '</div>'
+      + '<div class="ef-modal-footer">'
+      + '<button type="button" class="btn secondary small scope-picker-cancel"></button>'
+      + '<button type="button" class="btn primary small scope-picker-ok"></button>'
+      + '</div></div></div></div>'
+    );
+    $picker.find('.ef-modal-title').text(t('scope.pickTitle', { type: t(meta.key) }));
+    $picker.find('.scope-picker-search input')
+      .attr('placeholder', t('scope.searchPlaceholder'))
+      .val($.trim(this.$search.val()));
+    $picker.find('.scope-picker-cancel').text(t('scope.cancel'));
+    $picker.find('.scope-picker-ok').text(t('scope.confirm'));
+    // 先入 DOM 再 show()：.ef-modal-container 默认 display:none，脱离文档时 show() 不生效
+    // Append first, then show(): .ef-modal-container is display:none and show() on a
+    // detached node does not stick.
+    $('body').append($picker);
+    $picker.css('z-index', pickerZIndex(this.$el)).show();
+
+    this.$picker = $picker;
+    this._pickerSnapshot = JSON.stringify(this.value);
+    this.$renderTarget = $picker.find('.scope-picker-list');
+
+    var $input = $picker.find('.scope-picker-search input');
+    // 弹窗内同样防抖 + 输入法组合 / same debounce + IME handling inside the modal
+    this._pickerComposing = false;
+    if (this._pickerTimer) { clearTimeout(this._pickerTimer); this._pickerTimer = null; }
+    var schedulePicker = function () {
+      if (self._pickerTimer) { clearTimeout(self._pickerTimer); }
+      self._pickerTimer = setTimeout(function () {
+        self._pickerTimer = null;
+        self.search($.trim($input.val()));
+      }, 280);
+    };
+    $input.on('compositionstart', function () { self._pickerComposing = true; });
+    $input.on('compositionend', function () { self._pickerComposing = false; schedulePicker(); });
+    $input.on('input', function () {
+      if (self._pickerComposing) { return; }
+      schedulePicker();
+    });
+    $picker.find('.ef-modal-close-btn, .scope-picker-cancel').on('click', function () { self.closePicker(true); });
+    $picker.find('.scope-picker-ok').on('click', function () { self.closePicker(false); });
+    $input.trigger('focus');
+    this.search($.trim($input.val()));
+  };
+
+  /**
+   * 关闭选择器弹窗 / Close the picker modal.
+   * @param {boolean} revert 取消时回滚到打开前的值 / restore the value when cancelled
+   */
+  ScopeSelector.prototype.closePicker = function (revert) {
+    if (!this.$picker) { return; }
+    if (this._pickerTimer) { clearTimeout(this._pickerTimer); this._pickerTimer = null; }
+    if (revert && this._pickerSnapshot !== undefined) {
+      var restored = null;
+      try { restored = JSON.parse(this._pickerSnapshot); } catch (e) { restored = null; }
+      if (Array.isArray(restored) && JSON.stringify(restored) !== JSON.stringify(this.value)) {
+        this.value = restored;
+        this.paintTags();
+        this.emit();
+      }
+    }
+    this.$picker.remove();
+    this.$picker = null;
+    this._pickerSnapshot = undefined;
+    this.$renderTarget = this.$results;
+  };
+
   // 以编程方式设置当前值（用于表单控件“数据关联/自动带入”）
   // Programmatically set the current value (used by control data-link / auto-fill).
   ScopeSelector.prototype.setValue = function (value) {
@@ -311,12 +543,18 @@
       $el.data('efScopeInit', true);
       var types = String($el.attr('data-types') || 'company').split(',').filter(Boolean);
       var $hidden = $('#' + ($el.attr('data-target') || ''));
+      // 单选/多选：设计器保存的 data-multiple（1/0 或 true/false）；缺省仍按多选
+      // Honour the saved data-multiple flag; default to multiple when absent.
+      var multipleAttr = $el.attr('data-multiple');
+      var multiple = multipleAttr === undefined ? true
+        : (multipleAttr === '1' || multipleAttr === 'true');
       var raw = $el.attr('data-value') || '';
       var parsed = [];
       try { parsed = raw ? JSON.parse(raw) : []; } catch (e) { parsed = []; }
       var sel = new ScopeSelector($el[0], {
         types: types,
         value: parsed,
+        multiple: multiple,
         placeholder: $el.attr('data-placeholder') || undefined,
         onChange: function (v) {
           if ($hidden.length) { $hidden.val(JSON.stringify(v)).trigger('change'); }

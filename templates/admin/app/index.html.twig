@@ -18,6 +18,9 @@
 			</span>
 			<span class="fc-card-actions">
 				<a class="fc-card-btn" href="{{ path('admin_app_design', { id: item.id }) }}" title="{{ "app.center.actionEdit"|trans }}"><i class="fa-solid fa-pen"></i></a>
+				{% if item.status == 'published' %}
+					<a class="fc-card-btn" href="{{ path('app_runtime', { id: item.id }) }}" title="{{ "app.center.actionUse"|trans }}"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>
+				{% endif %}
 				<button type="button" class="fc-card-btn fc-copy" data-id="{{ item.id }}" title="{{ "app.center.actionCopy"|trans }}"><i class="fa-regular fa-copy"></i></button>
 				{% if item.status == 'published' %}
 					<button type="button" class="fc-card-btn fc-archive" data-id="{{ item.id }}" title="{{ "app.center.actionDisable"|trans }}"><i class="fa-solid fa-ban"></i></button>

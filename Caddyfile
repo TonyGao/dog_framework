@@ -5,33 +5,37 @@
 		# 国际化：默认时区与 Intl locale（多语言/多时区支持）
 		php_ini date.timezone Asia/Shanghai
 		php_ini intl.default_locale zh_CN
+		# Mercure SSE 是长连接，会一直占用 PHP 线程（FrankenPHP 自己的 Hub 也在同一进程里）。
+		# 默认线程数在"多标签页 + 页面请求"时会耗尽，导致睡眠唤醒后所有 SSE 同时重连、
+		# 新页面请求排队而长时间等待。这里显式放大线程池。
+		# / Mercure SSE is long-lived and holds a PHP thread (the hub runs in the same
+		# FrankenPHP process). The default pool is exhausted by many tabs + page requests,
+		# which is why everything stalls after macOS wake. Enlarge the pool explicitly.
+		num_threads 64
 	}
 	order php_server before file_server
 	order php before file_server
 	order mercure after encode
 }
 
-http://localhost:8000 {
+# HTTPS + HTTP/2：浏览器只在 TLS 上启用 HTTP/2，多路复用可避免 SSE 占满同源连接。
+# HTTPS + HTTP/2: browsers enable HTTP/2 only over TLS; multiplexing avoids SSE exhausting
+# the per-origin connection pool.
+https://localhost:8000 {
+	tls internal
 	root * public
 
 	# 1. 开启 zstd, br, gzip 压缩，大幅减小传输体积，提升加载速度
 	encode zstd br gzip
 
+	# Mercure hub 跑在本地 HTTP 端口，PHP 发布时不需要信任 Caddy 内部 CA。
+	# The hub listens on a loopback HTTP port so server-side publishing needs no local CA trust.
 	route /.well-known/mercure {
-		mercure {
-			transport bolt {
-				path /Users/tony/projects/enterprise_framework/var/mercure.db
-			}
-			# FrankenPHP 1.13 起内置 Mercure v1：顶层的 publisher_jwt/subscriber_jwt 属旧协议，
-			# 必须显式开启兼容模式（Symfony MercureBundle 发布时仍用这套 HS256 旧约定）。
-			# FrankenPHP 1.13+ ships Mercure v1: the legacy top-level JWT directives need
-			# compatibility mode until the app migrates to an `issuer` block.
-			protocol_version_compatibility 8
-			publisher_jwt !ChangeThisMercureHubJWTSecretKey!
-			subscriber_jwt !ChangeThisMercureHubJWTSecretKey!
-			cors_origins http://localhost:8000
-			publish_origins *
-			anonymous
+		reverse_proxy http://127.0.0.1:8001 {
+			# 内部 hub 按 Host 匹配站点；显式改写为上游地址 / match the upstream site address
+			header_up Host {upstream_hostport}
+			# SSE 不能缓冲 / never buffer Server-Sent Events
+			flush_interval -1
 		}
 	}
 
@@ -47,4 +51,25 @@ http://localhost:8000 {
 	}
 
 	file_server
+}
+
+# 内部 Mercure Hub（仅回环，HTTP）/ internal Mercure hub on loopback HTTP
+http://127.0.0.1:8001 {
+	route /.well-known/mercure {
+		mercure {
+			transport bolt {
+				path /Users/tony/projects/enterprise_framework/var/mercure.db
+			}
+			# FrankenPHP 1.13 起内置 Mercure v1：顶层的 publisher_jwt/subscriber_jwt 属旧协议，
+			# 必须显式开启兼容模式（Symfony MercureBundle 发布时仍用这套 HS256 旧约定）。
+			# FrankenPHP 1.13+ ships Mercure v1: the legacy top-level JWT directives need
+			# compatibility mode until the app migrates to an `issuer` block.
+			protocol_version_compatibility 8
+			publisher_jwt !ChangeThisMercureHubJWTSecretKey!
+			subscriber_jwt !ChangeThisMercureHubJWTSecretKey!
+			cors_origins https://localhost:8000 http://localhost:8000
+			publish_origins *
+			anonymous
+		}
+	}
 }

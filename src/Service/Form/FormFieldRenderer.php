@@ -18,47 +18,75 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
-use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
 use Symfony\Component\Form\FormFactoryInterface;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Validator\Constraints\Email as EmailConstraint;
+use Symfony\Component\Validator\Constraints\Range as RangeConstraint;
+use Symfony\Component\Validator\Constraints\Regex as RegexConstraint;
 use Twig\Environment as TwigEnvironment;
 
 class FormFieldRenderer
 {
+    /**
+     * 电话校验规则（正则主体，不含分隔符/锚点）/ phone rule bodies without delimiters.
+     * 允许空值，必填由 Required/NotBlank 处理 / empty values are left to the required option.
+     */
+    private const TEL_RULE_PATTERNS = [
+        'mobile' => '1[3-9]\d{9}',
+        'landline' => '(?:0\d{2,3}-?)?\d{7,8}(?:-\d{1,6})?',
+        'both' => '(?:1[3-9]\d{9}|(?:0\d{2,3}-?)?\d{7,8}(?:-\d{1,6})?)',
+        // 国际号码（E.164 风格）：可选 +，7-15 位数字
+        'international' => '\+?[1-9]\d{6,14}',
+    ];
+
     private EntityManagerInterface $em;
     private FormFactoryInterface $formFactory;
     private TwigEnvironment $twig;
     private OptionResolver $optionResolver;
     private StandaloneFieldStore $standaloneStore;
+    private ViewFieldSnapshotService $snapshotStore;
 
     public function __construct(
         EntityManagerInterface $em,
         FormFactoryInterface $formFactory,
         TwigEnvironment $twig,
         OptionResolver $optionResolver,
-        StandaloneFieldStore $standaloneStore
+        StandaloneFieldStore $standaloneStore,
+        ViewFieldSnapshotService $snapshotStore
     ) {
         $this->em = $em;
         $this->formFactory = $formFactory;
         $this->twig = $twig;
         $this->optionResolver = $optionResolver;
         $this->standaloneStore = $standaloneStore;
+        $this->snapshotStore = $snapshotStore;
     }
 
     /**
      * Build a Symfony Form from View + ViewField records (no HTML rendering).
      *
+     * 传入 $version 时优先读取该版本的字段快照（§10.8），无快照回退工作集。
+     * When $version is given the per-version field snapshot is used, falling back
+     * to the working set for legacy data.
+     *
      * @param View   $view  The view with formEntity set
      * @param object $data  The underlying entity instance
      * @return array{formView: \Symfony\Component\Form\FormView, form: \Symfony\Component\Form\FormInterface, fields: array}
      */
-    public function build(View $view, object $data, array $generalConfig = []): array
+    public function build(View $view, object $data, array $generalConfig = [], ?string $version = null): array
     {
-        $fields = $this->em->getRepository(ViewField::class)
-            ->findBy(['view' => $view], ['sortOrder' => 'ASC']);
+        $fields = null;
+        if (null !== $version && '' !== $version && null !== $this->snapshotStore->find($view, $version)) {
+            $fields = $this->snapshotStore->toViewFields($view, $version);
+        }
+        if (null === $fields) {
+            $fields = $this->em->getRepository(ViewField::class)
+                ->findBy(['view' => $view], ['sortOrder' => 'ASC']);
+        }
 
         $builder = $this->formFactory->createBuilder(
             \Symfony\Component\Form\Extension\Core\Type\FormType::class,
@@ -86,9 +114,9 @@ class FormFieldRenderer
      * @param array  $formAttr   HTML attributes for the <form> tag (e.g. ['style' => 'width: 450px;'])
      * @return array{formView: \Symfony\Component\Form\FormView, html: string}
      */
-    public function render(View $view, object $data, bool $editorMode = false, array $formAttr = [], array $generalConfig = []): array
+    public function render(View $view, object $data, bool $editorMode = false, array $formAttr = [], array $generalConfig = [], ?string $version = null, ?array $result = null): array
     {
-        $result = $this->build($view, $data, $generalConfig);
+        $result = $result ?? $this->build($view, $data, $generalConfig, $version);
 
         // 从 View.sectionConfig 推导 formAttr（仅非编辑器模式时生效）
         $sc = $view->getSectionConfig();
@@ -113,6 +141,77 @@ class FormFieldRenderer
         ]);
 
         return ['formView' => $result['formView'], 'html' => $html, 'form' => $result['form']];
+    }
+
+    /**
+     * 视图绑定模型后，字段名是否为模型属性 / whether the field maps to a model property.
+     *
+     * 已发布模型（P3.2）下字段没有 ViewField.entity 也能映射：按属性名判断。
+     * With a published model the field maps by property name even without ViewField.entity.
+     */
+    private function isMappedProperty(?View $view, string $fieldName): bool
+    {
+        $meta = $this->modelMetadata($view, null);
+        if (null === $meta) {
+            return false;
+        }
+
+        return $meta->hasField($fieldName) || $meta->hasAssociation($fieldName);
+    }
+
+    /**
+     * 明细子模型类（按约定：父类 FQN + 字段名）/ child model class by convention.
+     *
+     * @param array<int, array<string, mixed>> $entryFields
+     */
+    private function childClassFor(?View $view, string $fieldName, array $entryFields): ?string
+    {
+        $entity = $view->getFormEntity();
+        if (null === $entity || !$entity->getFqn()) {
+            return null;
+        }
+
+        $child = $entity->getFqn().str_replace('_', '', ucwords($fieldName, '_'));
+        if (!class_exists($child)) {
+            return null;
+        }
+
+        try {
+            $meta = $this->em->getClassMetadata($child);
+        } catch (\Throwable) {
+            return null;
+        }
+
+        // 子字段必须都是子类属性，否则映射会报错 / every entry field must exist on the child
+        foreach ($entryFields as $entry) {
+            $name = \is_array($entry) ? (string) ($entry['name'] ?? '') : '';
+            if ('' === $name) {
+                continue;
+            }
+            if (!$meta->hasField($name) && !$meta->hasAssociation($name)) {
+                return null;
+            }
+        }
+
+        return $child;
+    }
+
+    private function modelMetadata(?View $view, ?string $class = null): ?\Doctrine\ORM\Mapping\ClassMetadata
+    {
+        if (null === $view && null === $class) {
+            return null;
+        }
+
+        $fqn = $class ?: (string) $view?->getFormEntity()?->getFqn();
+        if ('' === $fqn || !class_exists($fqn)) {
+            return null;
+        }
+
+        try {
+            return $this->em->getClassMetadata($fqn);
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**
@@ -141,9 +240,9 @@ class FormFieldRenderer
         }
 
         // 不参与存储的控件（上传/纯展示）/ controls excluded from storage (upload / display-only)
-        $skipSave = ['file', 'image', 'attachment', 'embed', 'divider', 'descriptionText', 'link', 'staticText', 'badge', 'progress', 'autoNumber'];
+        $skipSave = ['file', 'image', 'attachment', 'embed', 'divider', 'descriptionText', 'link', 'staticText', 'badge', 'graphic', 'progress', 'autoNumber'];
 
-        $builder->addEventListener(FormEvents::POST_SET_DATA, function (FormEvent $event) use ($view, $standalone): void {
+        $builder->addEventListener(FormEvents::POST_SET_DATA, function (FormEvent $event) use ($view, $standalone, $standaloneConfigs): void {
             $form = $event->getForm();
             $owner = $event->getData();
             if (!\is_object($owner)) {
@@ -151,10 +250,16 @@ class FormFieldRenderer
             }
             $values = $this->standaloneStore->load($view, $owner);
             foreach ($standalone as $name => $type) {
-                if (!$form->has($name) || !array_key_exists($name, $values)) {
+                if (!$form->has($name)) {
                     continue;
                 }
-                $form->get($name)->setData($this->restoreValue($type, $values[$name]));
+                if (array_key_exists($name, $values)) {
+                    $form->get($name)->setData($this->restoreValue($type, $values[$name]));
+                    continue;
+                }
+                // 没有已存值：应用设计器默认值（仅下拉菜单，避免影响其它控件的既有回填逻辑）
+                // No stored value: apply the designer default (select only, leaving other controls as-is).
+                $this->applyDesignerDefault($form->get($name), $type, $standaloneConfigs[$name] ?? []);
             }
         });
 
@@ -183,44 +288,9 @@ class FormFieldRenderer
             }
 
             // 服务端二次计算：公式字段 / server-side recompute for formula fields
-            $exprLang = null;
-            foreach ($standalone as $name => $type) {
-                if ('formula' !== $type) {
-                    continue;
-                }
-                $cfg = $standaloneConfigs[$name] ?? [];
-                $expr = trim((string) ($cfg['formula'] ?? ''));
-                if ('' === $expr) {
-                    continue;
-                }
-                $exprLang = $exprLang ?? new \Symfony\Component\ExpressionLanguage\ExpressionLanguage();
-                $vars = [];
-                foreach ($values as $k => $v) {
-                    if (\is_scalar($v) && '' !== $v) {
-                        $vars[$k] = is_numeric($v) ? $v + 0 : $v;
-                    }
-                }
-                try {
-                    $result = $exprLang->evaluate($expr, $vars);
-                    if (is_numeric($result)) {
-                        $scale = (int) ($cfg['scale'] ?? 2);
-                        $result = round((float) $result, $scale);
-                        $min = $cfg['min'] ?? null;
-                        $max = $cfg['max'] ?? null;
-                        if (null !== $min && '' !== $min && $result < (float) $min) {
-                            $result = (float) $min;
-                        }
-                        if (null !== $max && '' !== $max && $result > (float) $max) {
-                            $result = (float) $max;
-                        }
-                    }
-                    $values[$name] = $result;
-                } catch (\Throwable $e) {
-                    // 公式求值失败则跳过 / skip on evaluation failure
-                }
-            }
+            $this->recomputeFormulas($standalone, $standaloneConfigs, $values);
 
-            // 关联明细汇总：对来源集合字段某列求和 / related summary: sum a column of a source collection
+            // 关联明细汇总：对来源集合字段某列聚合 / related summary: aggregate a column of a source collection
             foreach ($standalone as $name => $type) {
                 if ('relationSummary' !== $type) {
                     continue;
@@ -231,13 +301,41 @@ class FormFieldRenderer
                 if ('' === $src || '' === $col || !isset($values[$src]) || !\is_array($values[$src])) {
                     continue;
                 }
-                $sum = 0.0;
+                $numbers = [];
                 foreach ($values[$src] as $row) {
-                    if (\is_array($row) && isset($row[$col]) && is_numeric($row[$col])) {
-                        $sum += (float) $row[$col];
+                    if (\is_array($row)) {
+                        $raw = $row[$col] ?? null;
+                    } elseif (\is_object($row) && isset($row->{$col})) {
+                        $raw = $row->{$col};
+                    } else {
+                        $raw = null;
+                    }
+                    if (null !== $raw && '' !== $raw && is_numeric($raw)) {
+                        $numbers[] = (float) $raw;
                     }
                 }
-                $values[$name] = round($sum, (int) ($cfg['scale'] ?? 2));
+                $agg = (string) ($cfg['aggregate'] ?? 'sum');
+                $scale = (int) ($cfg['scale'] ?? 2);
+                $scale = max(0, min(10, $scale));
+                switch ($agg) {
+                    case 'count':
+                        $result = \count($numbers);
+                        break;
+                    case 'avg':
+                        $result = [] === $numbers ? 0.0 : array_sum($numbers) / \count($numbers);
+                        break;
+                    case 'min':
+                        $result = [] === $numbers ? 0.0 : min($numbers);
+                        break;
+                    case 'max':
+                        $result = [] === $numbers ? 0.0 : max($numbers);
+                        break;
+                    case 'sum':
+                    default:
+                        $result = array_sum($numbers);
+                        break;
+                }
+                $values[$name] = 'count' === $agg ? (int) $result : round((float) $result, $scale);
             }
 
             $this->standaloneStore->save($view, $owner, $values);
@@ -245,9 +343,259 @@ class FormFieldRenderer
     }
 
     /**
+     * 服务端复算所有公式字段 / recompute every formula field.
+     *
+     * 多轮计算让「公式引用公式」也能收敛；表达式中的明细聚合 `SUM(f_items.amount)` /
+     * `AVG` / `MIN` / `MAX` / `COUNT` 先从明细行取值算成数字，再交给 ExpressionLanguage。
+     * Several passes let formula→formula chains settle. Detail aggregates over a collection
+     * (sum/avg/min/max/count of a column) are reduced to a number before ExpressionLanguage.
+     *
+     * @param array<string, string> $standalone 字段名 => 类型 / field name => type
+     * @param array<string, array>  $configs    字段名 => 配置 / field name => config
+     * @param array<string, mixed>  $values     待保存的独立控件值 / standalone values to persist
+     */
+    private function recomputeFormulas(array $standalone, array $configs, array &$values): void
+    {
+        $formulas = [];
+        foreach ($standalone as $name => $type) {
+            if ('formula' !== $type) {
+                continue;
+            }
+            $cfg = $configs[$name] ?? [];
+            $expr = trim((string) ($cfg['formula'] ?? ''));
+            if ('' === $expr) {
+                continue;
+            }
+            $formulas[$name] = ['expr' => $expr, 'config' => $cfg];
+        }
+        if ([] === $formulas) {
+            return;
+        }
+
+        $exprLang = $this->createFormulaLanguage();
+        $snapshot = static function (array $values): array {
+            $out = [];
+            foreach ($values as $k => $v) {
+                $out[$k] = (\is_scalar($v) || null === $v) ? (string) $v : '';
+            }
+            return $out;
+        };
+
+        for ($pass = 0; $pass < 8; $pass++) {
+            $before = $snapshot($values);
+            foreach ($formulas as $name => $formula) {
+                $vars = [];
+                foreach ($values as $k => $v) {
+                    if (\is_scalar($v) && '' !== $v) {
+                        $vars[$k] = is_numeric($v) ? $v + 0 : $v;
+                    }
+                }
+                $expr = $this->reduceCollectionAggregates($formula['expr'], $values);
+                try {
+                    $result = $exprLang->evaluate($expr, $vars);
+                } catch (\Throwable) {
+                    // 求值失败：保留已提交的值 / keep the submitted value on failure
+                    continue;
+                }
+                if (!is_numeric($result)) {
+                    $values[$name] = $result;
+                    continue;
+                }
+                $cfg = $formula['config'];
+                $result = round((float) $result, (int) ($cfg['scale'] ?? 2));
+                $min = $cfg['min'] ?? null;
+                $max = $cfg['max'] ?? null;
+                if (null !== $min && '' !== $min && $result < (float) $min) {
+                    $result = (float) $min;
+                }
+                if (null !== $max && '' !== $max && $result > (float) $max) {
+                    $result = (float) $max;
+                }
+                $values[$name] = $result;
+            }
+            if ($snapshot($values) === $before) {
+                break;
+            }
+        }
+    }
+
+    /**
+     * 计算公式用的 ExpressionLanguage：注册与前端 formula.js 一致的函数。
+     * ExpressionLanguage for formulas, with the same functions the client engine exposes.
+     */
+    private function createFormulaLanguage(): \Symfony\Component\ExpressionLanguage\ExpressionLanguage
+    {
+        $exprLang = new \Symfony\Component\ExpressionLanguage\ExpressionLanguage();
+        $numbers = static function (array $args): array {
+            $out = [];
+            foreach ($args as $value) {
+                if (is_numeric($value)) {
+                    $out[] = (float) $value;
+                }
+            }
+            return $out;
+        };
+
+        // 注意：本版本 ExpressionLanguage 的求值器第一个参数是变量表 / the evaluator receives $values first
+        $exprLang->register('ROUND', static fn ($x, $n = 0) => sprintf('round(%s, %d)', $x, (int) $n),
+            static fn (array $vars, $x, $n = 0) => round((float) $x, (int) $n));
+        $exprLang->register('ABS', static fn ($x) => sprintf('abs(%s)', $x),
+            static fn (array $vars, $x) => abs((float) $x));
+        $exprLang->register('CEIL', static fn ($x) => sprintf('ceil(%s)', $x),
+            static fn (array $vars, $x) => ceil((float) $x));
+        $exprLang->register('FLOOR', static fn ($x) => sprintf('floor(%s)', $x),
+            static fn (array $vars, $x) => floor((float) $x));
+        $exprLang->register('MIN', static fn (...$args) => 'min(' . implode(', ', $args) . ')',
+            static fn (array $vars, ...$args) => [] === $numbers($args) ? 0.0 : min($numbers($args)));
+        $exprLang->register('MAX', static fn (...$args) => 'max(' . implode(', ', $args) . ')',
+            static fn (array $vars, ...$args) => [] === $numbers($args) ? 0.0 : max($numbers($args)));
+        $exprLang->register('SUM', static fn (...$args) => '(' . implode(' + ', $args ?: ['0']) . ')',
+            static fn (array $vars, ...$args) => array_sum($numbers($args)));
+        $exprLang->register('AVG', static fn (...$args) => '((' . implode(' + ', $args ?: ['0']) . ') / ' . max(1, count($args)) . ')',
+            static function (array $vars, ...$args) use ($numbers) {
+                $list = $numbers($args);
+                return [] === $list ? 0.0 : array_sum($list) / \count($list);
+            });
+        $exprLang->register('COUNT', static fn (...$args) => (string) count($args),
+            static fn (array $vars, ...$args) => \count($numbers($args)));
+
+        return $exprLang;
+    }
+
+    /**
+     * 把明细聚合 `SUM/AVG/MIN/MAX/COUNT(f_items.column)` 替换成数字字面量。
+     * Replace collection aggregates with numeric literals so the rest can be evaluated.
+     * 计数按「该列有值的行数」计算 / count counts rows whose column has a value.
+     */
+    private function reduceCollectionAggregates(string $expr, array $values): string
+    {
+        $pattern = '/\b(SUM|AVG|MIN|MAX|COUNT)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)\s*\)/i';
+
+        return (string) preg_replace_callback($pattern, static function (array $m) use ($values): string {
+            $fn = strtoupper($m[1]);
+            $rows = $values[$m[2]] ?? null;
+            if (!\is_array($rows)) {
+                return '0';
+            }
+            $column = $m[3];
+            $numbers = [];
+            foreach ($rows as $row) {
+                $raw = null;
+                if (\is_array($row)) {
+                    $raw = $row[$column] ?? null;
+                } elseif (\is_object($row)) {
+                    $raw = $row->{$column} ?? null;
+                }
+                if (null === $raw || '' === $raw || !is_numeric($raw)) {
+                    continue;
+                }
+                $numbers[] = (float) $raw;
+            }
+            if ('COUNT' === $fn) {
+                return (string) \count($numbers);
+            }
+            if ([] === $numbers) {
+                return '0';
+            }
+            $result = match ($fn) {
+                'AVG' => array_sum($numbers) / \count($numbers),
+                'MIN' => min($numbers),
+                'MAX' => max($numbers),
+                default => array_sum($numbers),
+            };
+            return is_finite($result) ? var_export((float) $result, true) : '0';
+        }, $expr);
+    }
+
+    /**
      * 还原存储值以适配字段模型（日期类型转 DateTime）。
      * Restore a stored value into the field's model (dates back to DateTime).
      */
+    /**
+     * 无已存值时应用设计器默认值（下拉 / 单选 / 复选）。
+     * Apply the designer default when nothing is stored yet (select / radio / checkbox).
+     */
+    private function applyDesignerDefault(FormInterface $field, string $type, array $config): void
+    {
+        if (!\in_array($type, ['select', 'radio', 'checkbox'], true)) {
+            return;
+        }
+        $default = $config['defaultValue'] ?? null;
+        if (null === $default || '' === $default) {
+            return;
+        }
+        $value = $default;
+        if (\is_string($value)) {
+            $trimmed = trim($value);
+            if (str_starts_with($trimmed, '[')) {
+                $decoded = json_decode($trimmed, true);
+                $value = \is_array($decoded) ? array_values(array_map('strval', $decoded)) : [];
+            }
+        }
+        // 复选始终是多值；单选/下拉按配置 multiple / checkbox is always multi-valued
+        $multiple = 'checkbox' === $type || !empty($config['multiple']);
+        if ($multiple) {
+            $value = \is_array($value) ? $value : [$value];
+        } elseif (\is_array($value)) {
+            $value = $value[0] ?? null;
+        }
+        if (null === $value || [] === $value || '' === $value) {
+            return;
+        }
+        $value = $this->mapDesignerDefaultToChoices($field, $value, $multiple);
+        if (null === $value || [] === $value || '' === $value) {
+            return;
+        }
+        try {
+            $field->setData($value);
+        } catch (\Throwable) {
+            // 默认值已不在选项里：忽略 / the default no longer matches a choice: ignore it
+        }
+    }
+
+    /**
+     * 把设计器默认值映射到表单选项值：优先按 value，其次兼容旧数据里的 label。
+     * Map designer defaults to form choice values: by value first, then fall back to a legacy label.
+     *
+     * @param string|list<string> $value
+     * @return string|list<string>|null
+     */
+    private function mapDesignerDefaultToChoices(FormInterface $field, $value, bool $multiple)
+    {
+        $choices = $field->getConfig()->getOption('choices');
+        if (!\is_array($choices) || [] === $choices) {
+            return $value;
+        }
+        $allowed = [];
+        foreach ($choices as $choiceValue) {
+            $allowed[(string) $choiceValue] = (string) $choiceValue;
+        }
+        $resolve = static function ($item) use ($choices, $allowed): ?string {
+            $item = trim((string) $item);
+            if ('' === $item) {
+                return null;
+            }
+            if (isset($allowed[$item])) {
+                return $allowed[$item];
+            }
+            // 旧设计可能把 label 写进默认值 / legacy designs may store the label
+            return \array_key_exists($item, $choices) ? (string) $choices[$item] : null;
+        };
+        if ($multiple) {
+            $out = [];
+            foreach ((array) $value as $item) {
+                $resolved = $resolve($item);
+                if (null !== $resolved && !\in_array($resolved, $out, true)) {
+                    $out[] = $resolved;
+                }
+            }
+
+            return $out;
+        }
+
+        return $resolve($value);
+    }
+
     private function restoreValue(string $type, $value)
     {
         if (\is_string($value) && '' !== $value && \in_array($type, ['date', 'datetime', 'time', 'month'], true)) {
@@ -261,6 +609,46 @@ class FormFieldRenderer
         return $value;
     }
 
+    /**
+     * 解析电话控件的校验规则 / resolve the phone rule for a tel field.
+     *
+     * 规则为 none 或自定义正则非法时返回空 pattern（不校验）。
+     * Returns an empty pattern (no validation) for "none" or an invalid custom regex.
+     *
+     * @return array{pattern: ?string, message: ?string}
+     */
+    private function resolveTelRule(array $config): array
+    {
+        $rule = (string) ($config['phoneRule'] ?? 'mobile');
+
+        if ('none' === $rule) {
+            return ['pattern' => null, 'message' => null];
+        }
+
+        if ('custom' === $rule) {
+            $pattern = trim((string) ($config['phoneRegex'] ?? ''));
+            // 允许用户写 ^...$，统一剥掉锚点后自行包裹 / accept ^...$ but normalize anchors
+            if (str_starts_with($pattern, '^')) {
+                $pattern = substr($pattern, 1);
+            }
+            if (str_ends_with($pattern, '$') && !str_ends_with($pattern, '\\$')) {
+                $pattern = substr($pattern, 0, -1);
+            }
+            $compiled = '~^(?:'.str_replace('~', '\~', $pattern).')?$~';
+            if ('' === $pattern || false === @preg_match($compiled, '')) {
+                return ['pattern' => null, 'message' => null];
+            }
+
+            return ['pattern' => $pattern, 'message' => 'phone.custom.invalid'];
+        }
+
+        if (!isset(self::TEL_RULE_PATTERNS[$rule])) {
+            $rule = 'mobile';
+        }
+
+        return ['pattern' => self::TEL_RULE_PATTERNS[$rule], 'message' => 'phone.'.$rule.'.invalid'];
+    }
+
     private function addFieldToBuilder(FormBuilderInterface $builder, ViewField $field, array $generalConfig = []): void
     {
         $fieldName = $field->getFieldName();
@@ -268,7 +656,7 @@ class FormFieldRenderer
         $fieldType = $field->getFieldType();
 
         // 布局/纯展示控件不生成表单域（由模板直接渲染）/ layout & display-only controls render markup only
-        if (\in_array($fieldType, ['section', 'divider', 'layoutRow', 'descriptionText', 'link', 'embed', 'staticText', 'badge', 'progress', 'aiFill'], true)) {
+        if (\in_array($fieldType, ['section', 'divider', 'layoutRow', 'descriptionText', 'textBlock', 'link', 'embed', 'staticText', 'badge', 'graphic', 'progress', 'aiFill'], true)) {
             return;
         }
 
@@ -276,6 +664,7 @@ class FormFieldRenderer
         $required = $config['required'] ?? false;
         $placeholder = $config['placeholder'] ?? null;
         $validation = $config['validation'] ?? [];
+        $view = $field->getView();
 
         $attr = Arr::transValtoAttr($validation);
         // 移除 attr['required']，required HTML 属性应由 form 的 required 选项控制，
@@ -325,6 +714,37 @@ class FormFieldRenderer
             'required' => $required,
         ];
 
+        // 邮箱格式：服务端补 Email 约束（标准/独立控件都生效）。
+        // Email format: add a server-side Email constraint (mapped and standalone controls).
+        if ('email' === $fieldType) {
+            $constraints = $options['constraints'] ?? [];
+            if (!\is_array($constraints)) {
+                $constraints = [$constraints];
+            }
+            $constraints[] = new EmailConstraint([
+                'mode' => EmailConstraint::VALIDATION_MODE_STRICT,
+            ]);
+            $options['constraints'] = $constraints;
+        }
+
+        // 电话格式：按设计器「校验规则」补 Regex 约束，并给浏览器端 pattern 属性。
+        // Phone format: a Regex constraint from the designer rule, plus a browser-side pattern.
+        if ('tel' === $fieldType) {
+            $telRule = $this->resolveTelRule($config);
+            if (null !== $telRule['pattern']) {
+                $constraints = $options['constraints'] ?? [];
+                if (!\is_array($constraints)) {
+                    $constraints = [$constraints];
+                }
+                $constraints[] = new RegexConstraint(
+                    pattern: '~^(?:'.$telRule['pattern'].')?$~',
+                    message: $telRule['message'],
+                );
+                $options['constraints'] = $constraints;
+                $options['attr']['pattern'] = $telRule['pattern'];
+            }
+        }
+
         // 通用配置 / common config: description, hide label, readonly, default value
         if (!empty($config['description'])) {
             $options['help'] = (string) $config['description'];
@@ -342,7 +762,7 @@ class FormFieldRenderer
         // 独立控件（表单控件调色板创建，未绑定实体属性）不映射到数据对象，仅渲染
         // standalone controls (created from the form-control palette, not bound to an
         // entity property) are render-only and not mapped to the data object
-        $isStandalone = null === $field->getEntity();
+        $isStandalone = null === $field->getEntity() && !$this->isMappedProperty($view, $fieldName);
         if ($isStandalone) {
             $options['mapped'] = false;
         }
@@ -413,7 +833,20 @@ class FormFieldRenderer
             $options['attr']['data-relation-summary'] = '1';
             $options['attr']['data-source-field'] = (string) ($config['sourceField'] ?? '');
             $options['attr']['data-column'] = (string) ($config['column'] ?? '');
+            $options['attr']['data-relation-agg'] = (string) ($config['aggregate'] ?? 'sum');
             $options['attr']['data-scale'] = (string) ($config['scale'] ?? 2);
+        }
+
+        // 颜色控件：清空/色值显示配置 / color: allow-clear & show-value
+        if ('color' === $fieldType) {
+            $allowClear = \array_key_exists('colorAllowClear', $config) ? (bool) $config['colorAllowClear'] : true;
+            $showValue = \array_key_exists('colorShowValue', $config) ? (bool) $config['colorShowValue'] : true;
+            $options['attr']['data-color-allow-clear'] = $allowClear ? 'true' : 'false';
+            $options['attr']['data-color-show-value'] = $showValue ? 'true' : 'false';
+            if (empty($options['attr']['placeholder'])) { $options['attr']['placeholder'] = '#RRGGBB'; }
+            if (isset($config['defaultValue']) && '' !== (string) $config['defaultValue']) {
+                $options['attr']['data-default-color'] = (string) $config['defaultValue'];
+            }
         }
 
         if (in_array($fieldType, ['date', 'datetime'], true)) {
@@ -470,13 +903,33 @@ class FormFieldRenderer
             }
         }
 
-        // 数值范围 min/max / numeric range
+        // 数值范围 min/max：HTML 属性 + 服务端 Range 约束（预览/自定义布局由 range_validation.js 前端校验）
+        // Numeric range: HTML attrs + a server-side Range constraint (previews use range_validation.js).
         if (\in_array($fieldType, ['number', 'money', 'integer', 'percent', 'formula'], true)) {
+            $rangeMin = null;
+            $rangeMax = null;
             if (isset($config['min']) && '' !== $config['min'] && null !== $config['min']) {
                 $options['attr']['min'] = (string) $config['min'];
+                $rangeMin = (float) $config['min'];
             }
             if (isset($config['max']) && '' !== $config['max'] && null !== $config['max']) {
                 $options['attr']['max'] = (string) $config['max'];
+                $rangeMax = (float) $config['max'];
+            }
+            if (null !== $rangeMin || null !== $rangeMax) {
+                $constraints = $options['constraints'] ?? [];
+                if (!\is_array($constraints)) {
+                    $constraints = [$constraints];
+                }
+                $range = [];
+                if (null !== $rangeMin) {
+                    $range['min'] = $rangeMin;
+                }
+                if (null !== $rangeMax) {
+                    $range['max'] = $rangeMax;
+                }
+                $constraints[] = new RangeConstraint($range);
+                $options['constraints'] = $constraints;
             }
         }
 
@@ -517,23 +970,10 @@ class FormFieldRenderer
             }
         }
 
-        // 标签输入 / tags input
-        if ($fieldType === 'tags') {
-            $options['attr']['data-tags'] = '1';
-        }
-
         // 自动编号：只读展示 / auto number (read-only display)
         if ($fieldType === 'autoNumber') {
             $options['attr']['readonly'] = 'readonly';
             $options['attr']['data-auto-number'] = '1';
-        }
-
-        if ($fieldType === 'passwordConfirm') {
-            $options['type'] = PasswordType::class;
-            $options['mapped'] = false;
-            $options['first_options'] = ['label' => $label];
-            $options['second_options'] = ['label' => $label];
-            $options['invalid_message'] = 'formFieldComp.passwordMismatch';
         }
 
         // 明细表 / 子表单集合 / detail table / sub-form collection
@@ -547,6 +987,20 @@ class FormFieldRenderer
             $options['by_reference'] = false;
             $options['delete_empty'] = true;
             $options['required'] = false;
+
+            // 已发布子模型：集合映射到子实体集合（属性同名、data_class 指向子类）
+            // Published child model: map the collection to the child entity collection.
+            $entryFields = $config['entryFields'] ?? [];
+            $childClass = $this->childClassFor($view, $fieldName, \is_array($entryFields) ? $entryFields : []);
+            if (null !== $childClass) {
+                $options['entry_options']['data_class'] = $childClass;
+                $options['entry_options']['fields'] = \array_values(\array_filter(
+                    $entryFields,
+                    static fn ($f) => \is_array($f) && '' !== (string) ($f['name'] ?? '')
+                ));
+            } else {
+                $options['mapped'] = false;
+            }
         }
 
         if ($fieldType === 'entity' && !empty($config['class'])) {
@@ -572,13 +1026,31 @@ class FormFieldRenderer
                 }
                 $options['choice_translation_domain'] = 'messages';
             }
-            if ($choices) {
-                $options['choices'] = $choices;
-                if (in_array($fieldType, ['radio', 'checkbox'], true)) {
-                    $options['expanded'] = true;
-                }
+            // 单选/复选始终以展开的选项组渲染，即使选项尚未配置，也与设计器组件一致；
+            // 否则 Symfony 会退化成下拉框样式。
+            // Radio/checkbox always render as an expanded group, even with no choices yet, to match
+            // the designer; otherwise Symfony falls back to a collapsed select.
+            if (in_array($fieldType, ['radio', 'checkbox'], true)) {
+                $options['expanded'] = true;
+                // 设计器的选项里没有空项；非必填时 Symfony 会自动补一个 “None” 占位，
+                // 这里显式关闭，预览与运行期都只显示设计器配置的选项。
+                // Designer options have no empty entry; Symfony adds a "None" placeholder for
+                // non-required expanded choices. Disable it so only the configured options render.
+                $options['placeholder'] = false;
                 if (!empty($config['multiple']) || 'checkbox' === $fieldType) {
                     $options['multiple'] = true;
+                }
+            }
+            if ($choices) {
+                $options['choices'] = $choices;
+            }
+            // 下拉视图开关：可搜索 / 可清空（未配置时默认开启）/ select view flags, default on
+            if ('select' === $fieldType) {
+                if (isset($config['searchable'])) {
+                    $options['attr']['data-searchable'] = $config['searchable'] ? 'true' : 'false';
+                }
+                if (isset($config['clearable'])) {
+                    $options['attr']['data-clearable'] = $config['clearable'] ? 'true' : 'false';
                 }
             }
         }

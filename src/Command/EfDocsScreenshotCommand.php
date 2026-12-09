@@ -40,7 +40,7 @@ class EfDocsScreenshotCommand extends Command
     {
         $this
             ->addOption('site', null, InputOption::VALUE_REQUIRED, '官网项目路径（保存截图的目标目录）', $this->defaultSitePath())
-            ->addOption('base-url', null, InputOption::VALUE_REQUIRED, '应用基础地址', 'http://localhost:8000')
+            ->addOption('base-url', null, InputOption::VALUE_REQUIRED, '应用基础地址', 'https://localhost:8000')
             ->addOption('username', 'u', InputOption::VALUE_REQUIRED, '登录用户名（需要登录时）', 'sys_admin')
             ->addOption('password', 'p', InputOption::VALUE_REQUIRED, '登录密码（需要登录时）')
             ->addOption('login', 'l', InputOption::VALUE_NONE, '先执行自动登录再截图')

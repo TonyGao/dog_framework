@@ -425,9 +425,26 @@
         paste: async () => {
           try {
             const text = await navigator.clipboard.readText();
-            const $activeCell = $table.find('td[data-cell-active="true"]');
-            if ($activeCell.length) {
-              $activeCell.text(text);
+            const $activeCells = $table.find('td[data-cell-active="true"]');
+            if ($activeCells.length) {
+              // 只写纯文本到 .cell-content，保留单元格/内容层格式与缩放手柄
+              // Write plain text into .cell-content only, keeping formatting and handles.
+              $activeCells.each(function () {
+                const $cell = $(this);
+                const $content = $cell.find('.cell-content').first();
+                if ($content.find('.ef-component, [data-field-name]').length) {
+                  return; // 含控件的单元格不覆盖 / never overwrite cells holding a control
+                }
+                if ($content.length) {
+                  $content.empty().text(text);
+                  return;
+                }
+
+                const $handles = $cell.children('.td-handle').detach();
+                $cell.contents().not($handles).remove();
+                $cell.prepend(document.createTextNode(text));
+                $cell.append($handles);
+              });
             }
           } catch (err) {
             console.error('粘贴失败:', err);

@@ -157,31 +157,77 @@ form.edit-form {
       </div>
     </div>
     {% elseif field.fieldType == 'descriptionText' %}
+    {% set _descColor = field.config.descColor|default('#334155') %}
+    {% set _descSize = field.config.descFontSize|default(13) %}
+    {% set _descAlign = field.config.descAlign|default('left') %}
+    {% set _descLink = field.config.linkUrl|default('') %}
+    {% set _descMultiline = field.config.multiline|default(false) %}
+    {% set _descRows = field.config.rows|default(3) %}
+    {% set _descTarget = field.config.linkTarget|default('blank') %}
+    {% set _descHeight = _descMultiline ? 'line-height: 1.6; min-height: ' ~ ((_descRows * 1.6)|round(2)) ~ 'em;' : '' %}
     <div class="editor-field-row ef-layout-field" data-field-name="{{ fieldName }}" style="width: 100%; display: block;">
-      <div class="ef-component ef-form-widget" data-field-name="{{ fieldName }}" data-field-type="descriptionText" style="width: 100%;"><span style="color: #334155; font-size: 13px;">{{ field.fieldLabel }}</span></div>
+      <div class="ef-component ef-form-widget ef-text-block" data-field-name="{{ fieldName }}" data-field-type="descriptionText"
+           data-desc-font-size="{{ _descSize }}" data-desc-color="{{ _descColor }}" data-desc-align="{{ _descAlign }}"
+           data-multiline="{{ _descMultiline ? 'true' : 'false' }}" data-rows="{{ _descRows }}"{% if _descLink %} data-link-url="{{ _descLink }}" data-link-target="{{ _descTarget }}"{% endif %}
+           style="width: 100%; display: block;"><a class="ef-text-block-content" draggable="false"{% if _descLink %} href="{{ _descLink }}"{% if _descTarget == 'self' %} target="_self"{% else %} target="_blank" rel="noopener noreferrer"{% endif %}{% endif %} style="display: block; width: 100%; box-sizing: border-box; color: {{ _descColor }}; font-size: {{ _descSize }}px; text-align: {{ _descAlign }}; white-space: {{ _descMultiline ? 'pre-wrap' : 'normal' }}; {{ _descHeight }} word-break: break-word; text-decoration: {{ _descLink ? 'underline' : 'none' }}; cursor: {{ _descLink ? 'pointer' : 'default' }};">{{ field.fieldLabel }}</a></div>
     </div>
     {% elseif field.fieldType == 'link' %}
+    {% set _descColor = field.config.descColor|default('#334155') %}
+    {% set _descSize = field.config.descFontSize|default(13) %}
+    {% set _descAlign = field.config.descAlign|default('left') %}
     <div class="editor-field-row ef-layout-field" data-field-name="{{ fieldName }}" style="width: 100%; display: block;">
-      <div class="ef-component ef-form-widget" data-field-name="{{ fieldName }}" data-field-type="link" style="width: 100%;"><a href="javascript:void(0)" class="ef-link">{{ field.fieldLabel }}</a></div>
+      <div class="ef-component ef-form-widget" data-field-name="{{ fieldName }}" data-field-type="link" data-text-mode="link"
+           data-link-url="{{ field.config.linkUrl|default('') }}" data-desc-font-size="{{ _descSize }}" data-desc-color="{{ _descColor }}" data-desc-align="{{ _descAlign }}" style="width: 100%;"><a href="{{ field.config.linkUrl|default('javascript:void(0)') }}" class="ef-link ef-text-block-link" style="display: inline-block; color: {{ _descColor }}; font-size: {{ _descSize }}px; text-align: {{ _descAlign }};">{{ field.fieldLabel }}</a></div>
     </div>
     {% elseif field.fieldType == 'staticText' %}
+    {% set _descColor = field.config.descColor|default('#334155') %}
+    {% set _descSize = field.config.descFontSize|default(13) %}
+    {% set _descAlign = field.config.descAlign|default('left') %}
     <div class="editor-field-row ef-layout-field" data-field-name="{{ fieldName }}" style="width: 100%; display: block;">
-      <div class="ef-component ef-form-widget" data-field-name="{{ fieldName }}" data-field-type="staticText" style="width: 100%;"><span style="color: #334155; font-size: 13px;">{{ field.fieldLabel }}</span></div>
+      <div class="ef-component ef-form-widget" data-field-name="{{ fieldName }}" data-field-type="staticText"
+           data-desc-font-size="{{ _descSize }}" data-desc-color="{{ _descColor }}" data-desc-align="{{ _descAlign }}" style="width: 100%;"><span class="ef-description-text" style="display: block; color: {{ _descColor }}; font-size: {{ _descSize }}px; text-align: {{ _descAlign }};">{{ field.fieldLabel }}</span></div>
+    </div>
+    {% elseif field.fieldType == 'graphic' %}
+    {% set _graphicKind = field.config.graphicKind|default('badge') %}
+    {% set _graphicPreset = field.config.graphicPreset|default('medal') %}
+    {% set _graphicSize = field.config.graphicSize|default('medium') %}
+    {% set _graphicColor = field.config.graphicColor|default('#165DFF') %}
+    {% set _graphicTextColor = field.config.graphicTextColor|default('#ffffff') %}
+    {% set _graphicTextFontSize = field.config.graphicTextFontSize|default(0) %}
+    {% set _graphicText = field.config.graphicText|default(field.fieldLabel) %}
+    {% set _graphicWidth = field.config.graphicWidth|default(150) %}
+    {% set _graphicSvg = field.config.graphicSvg|default('') %}
+    {% set _graphicFree = field.config.graphicPosition|default('flow') == 'free' %}
+    {% set _graphicX = field.config.graphicX|default(0) %}
+    {% set _graphicY = field.config.graphicY|default(0) %}
+    {% set _graphicZ = field.config.graphicZ|default(30) %}
+    {% set _graphicXPercent = field.config.graphicXPercent|default(-1) %}
+    {% if _graphicSvg is empty %}
+      {% set _graphicSvg = '<svg viewBox="0 0 220 140" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path d="M74 90 52 132 86 121 96 142 110 102Z" fill="currentColor" opacity="0.78"/><path d="M146 90 168 132 134 121 124 142 110 102Z" fill="currentColor" opacity="0.78"/><circle cx="110" cy="64" r="56" fill="currentColor"/><circle cx="110" cy="64" r="47" fill="none" stroke="#ffffff" stroke-width="2.5" opacity="0.85"/><circle cx="110" cy="64" r="56" fill="none" stroke="#ffffff" stroke-width="5" stroke-dasharray="2 7" opacity="0.9"/></svg>' %}
+    {% endif %}
+    <div class="editor-field-row ef-layout-field{% if _graphicFree %} ef-graphic-free-row{% endif %}" data-field-name="{{ fieldName }}" style="{% if _graphicFree %}position: absolute; left: {% if _graphicXPercent >= 0 %}{{ _graphicXPercent }}%{% else %}{{ _graphicX }}px{% endif %}; top: {{ _graphicY }}px; z-index: {{ _graphicZ }}; width: auto; display: block;{% else %}width: 100%; display: block;{% endif %}">
+      <div class="ef-component ef-form-widget ef-graphic-widget{% if _graphicFree %} ef-graphic-free{% endif %}" data-field-name="{{ fieldName }}" data-field-type="graphic" data-graphic-position="{{ _graphicFree ? 'free' : 'flow' }}"{% if _graphicFree %} data-graphic-x="{{ _graphicX }}" data-graphic-y="{{ _graphicY }}" data-graphic-z="{{ _graphicZ }}" style="width: auto;"{% else %} style="width: 100%;"{% endif %}>
+        <div class="ef-graphic ef-graphic-preset-{{ _graphicPreset }} ef-graphic-size-{{ _graphicSize }}" data-graphic-kind="{{ _graphicKind }}" data-graphic-size="{{ _graphicSize }}" data-graphic-color="{{ _graphicColor }}" data-graphic-text-color="{{ _graphicTextColor }}" data-graphic-text="{{ _graphicText }}" data-graphic-position="{{ _graphicFree ? 'free' : 'flow' }}"{% if _graphicFree %} data-graphic-x="{{ _graphicX }}" data-graphic-x-percent="{{ _graphicXPercent }}" data-graphic-y="{{ _graphicY }}" data-graphic-z="{{ _graphicZ }}"{% endif %} data-graphic-bind="{{ field.config.graphicBind|default('static') }}" data-graphic-bind-field="{{ field.config.graphicBindField|default('') }}" data-graphic-bind-template="{{ field.config.graphicBindTemplate|default('{value}') }}" data-graphic-status-map="{{ field.config.graphicStatusMap|default('')|e('html_attr') }}" data-graphic-preview-status="{{ field.config.graphicPreviewStatus|default('running') }}" data-graphic-branches="{{ field.config.graphicBranches|default('')|e('html_attr') }}" data-graphic-fallback="{{ field.config.graphicFallback|default('')|e('html_attr') }}" style="width: {{ _graphicWidth }}px; color: {{ _graphicColor }};">
+          {{ _graphicSvg|raw }}
+          <span class="ef-graphic-text" style="color: {{ _graphicTextColor }};{% if _graphicTextFontSize %} font-size: {{ _graphicTextFontSize }}px;{% endif %}">{{ _graphicText }}</span>
+        </div>
+      </div>
     </div>
     {% elseif field.fieldType == 'badge' %}
+    {% set _badgeType = field.config.badgeType|default('primary') %}
+    {% set _badgeSize = field.config.badgeSize|default('medium') %}
+    {% set _badgeText = field.config.badgeText|default(field.fieldLabel) %}
     <div class="editor-field-row ef-layout-field" data-field-name="{{ fieldName }}" style="width: 100%; display: block;">
-      <div class="ef-component ef-form-widget" data-field-name="{{ fieldName }}" data-field-type="badge" style="width: 100%;"><span class="ef-label ef-label-primary">{{ field.fieldLabel }}</span></div>
+      <div class="ef-component ef-form-widget ef-badge-widget" data-field-name="{{ fieldName }}" data-field-type="badge"
+           data-badge-type="{{ _badgeType }}" data-badge-size="{{ _badgeSize }}" data-badge-text="{{ _badgeText }}"
+           style="width: 100%;"><span class="ef-label ef-label-{{ _badgeType }} ef-badge{% if _badgeSize == 'small' %} ef-badge-sm{% elseif _badgeSize == 'large' %} ef-badge-lg{% endif %}">{{ _badgeText }}</span></div>
     </div>
     {% elseif field.fieldType == 'progress' %}
     <div class="editor-field-row ef-layout-field" data-field-name="{{ fieldName }}" style="width: 100%; display: block;">
       <div class="ef-component ef-form-widget" data-field-name="{{ fieldName }}" data-field-type="progress" style="width: 100%;"><div style="height: 8px; border-radius: 4px; background: #e2e8f0; overflow: hidden;"><div style="width: {{ field.config.progress|default(60) }}%; height: 100%; background: #3370ff;"></div></div></div>
     </div>
     {% elseif field.fieldType == 'aiFill' %}
-    <div class="editor-field-row ef-layout-field" data-field-name="{{ fieldName }}" style="width: 100%; display: block;">
-      <div class="ef-component ef-form-widget" data-field-name="{{ fieldName }}" data-field-type="aiFill" style="width: 100%;">
-        <button type="button" class="btn primary small ef-ai-fill-btn" data-ai-prompt="{{ field.config.aiPrompt|default('') }}" data-ai-role="{{ field.config.aiRole|default('lightweight') }}" disabled><i class="fa-solid fa-wand-magic-sparkles" style="margin-right: 4px;"></i>{{ field.fieldLabel }}</button>
-      </div>
-    </div>
+    {# AI 填充控件已下线：历史设计中残留的该类型渲染为空 / retired control type renders nothing #}
     {% else %}
     {% if field.config.sectionDivider is defined and field.config.sectionDivider %}
     <div class="form-section-divider"></div>
@@ -257,19 +303,58 @@ form.edit-form {
       {% if field.config.sectionDivider|default(true) %}<div style="height: 1px; background: #f1f5f9; margin: 8px 0;"></div>{% endif %}
     </div>
     {% elseif field.fieldType == 'descriptionText' %}
-    <div class="form-layout-desc" style="grid-column: 1 / -1; color: #334155; font-size: 13px;">{{ field.fieldLabel|trans }}</div>
+    {% set _descColor = field.config.descColor|default('#334155') %}
+    {% set _descSize = field.config.descFontSize|default(13) %}
+    {% set _descAlign = field.config.descAlign|default('left') %}
+    {% set _descLink = field.config.linkUrl|default('') %}
+    {% set _descMultiline = field.config.multiline|default(false) %}
+    {% set _descRows = field.config.rows|default(3) %}
+    {% set _descTarget = field.config.linkTarget|default('blank') %}
+    {% set _descHeight = _descMultiline ? 'line-height: 1.6; min-height: ' ~ ((_descRows * 1.6)|round(2)) ~ 'em;' : '' %}
+    <div class="form-layout-desc" style="grid-column: 1 / -1;"><a class="ef-text-block-content" draggable="false"{% if _descLink %} href="{{ _descLink }}"{% if _descTarget == 'self' %} target="_self"{% else %} target="_blank" rel="noopener noreferrer"{% endif %}{% endif %} style="display: block; width: 100%; box-sizing: border-box; color: {{ _descColor }}; font-size: {{ _descSize }}px; text-align: {{ _descAlign }}; white-space: {{ _descMultiline ? 'pre-wrap' : 'normal' }}; {{ _descHeight }} word-break: break-word; text-decoration: {{ _descLink ? 'underline' : 'none' }}; cursor: {{ _descLink ? 'pointer' : 'default' }};">{{ field.fieldLabel|trans }}</a></div>
     {% elseif field.fieldType == 'link' %}
-    <div class="form-layout-link" style="grid-column: 1 / -1;"><a href="{{ field.config.linkUrl|default('#') }}" class="ef-link">{{ field.fieldLabel|trans }}</a></div>
+    {% set _descColor = field.config.descColor|default('#334155') %}
+    {% set _descSize = field.config.descFontSize|default(13) %}
+    {% set _descAlign = field.config.descAlign|default('left') %}
+    <div class="form-layout-link" style="grid-column: 1 / -1;"><a href="{{ field.config.linkUrl|default('#') }}" class="ef-link" style="display: inline-block; color: {{ _descColor }}; font-size: {{ _descSize }}px; text-align: {{ _descAlign }};">{{ field.fieldLabel|trans }}</a></div>
     {% elseif field.fieldType == 'staticText' %}
-    <div class="form-layout-desc" style="grid-column: 1 / -1; color: #334155; font-size: 13px;">{{ field.fieldLabel|trans }}</div>
+    {% set _descColor = field.config.descColor|default('#334155') %}
+    {% set _descSize = field.config.descFontSize|default(13) %}
+    {% set _descAlign = field.config.descAlign|default('left') %}
+    <div class="form-layout-desc" style="grid-column: 1 / -1; color: {{ _descColor }}; font-size: {{ _descSize }}px; text-align: {{ _descAlign }};">{{ field.fieldLabel|trans }}</div>
+    {% elseif field.fieldType == 'graphic' %}
+    {% set _graphicKind = field.config.graphicKind|default('badge') %}
+    {% set _graphicPreset = field.config.graphicPreset|default('medal') %}
+    {% set _graphicSize = field.config.graphicSize|default('medium') %}
+    {% set _graphicColor = field.config.graphicColor|default('#165DFF') %}
+    {% set _graphicTextColor = field.config.graphicTextColor|default('#ffffff') %}
+    {% set _graphicTextFontSize = field.config.graphicTextFontSize|default(0) %}
+    {% set _graphicText = field.config.graphicText|default(field.fieldLabel) %}
+    {% set _graphicWidth = field.config.graphicWidth|default(150) %}
+    {% set _graphicSvg = field.config.graphicSvg|default('') %}
+    {% set _graphicFree = field.config.graphicPosition|default('flow') == 'free' %}
+    {% set _graphicX = field.config.graphicX|default(0) %}
+    {% set _graphicY = field.config.graphicY|default(0) %}
+    {% set _graphicZ = field.config.graphicZ|default(30) %}
+    {% set _graphicXPercent = field.config.graphicXPercent|default(-1) %}
+    {% if _graphicSvg is empty %}
+      {% set _graphicSvg = '<svg viewBox="0 0 220 140" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><path d="M74 90 52 132 86 121 96 142 110 102Z" fill="currentColor" opacity="0.78"/><path d="M146 90 168 132 134 121 124 142 110 102Z" fill="currentColor" opacity="0.78"/><circle cx="110" cy="64" r="56" fill="currentColor"/><circle cx="110" cy="64" r="47" fill="none" stroke="#ffffff" stroke-width="2.5" opacity="0.85"/><circle cx="110" cy="64" r="56" fill="none" stroke="#ffffff" stroke-width="5" stroke-dasharray="2 7" opacity="0.9"/></svg>' %}
+    {% endif %}
+    <div class="ef-graphic-widget{% if _graphicFree %} ef-graphic-free{% endif %}" data-field-name="{{ fieldName }}" data-field-type="graphic" data-graphic-position="{{ _graphicFree ? 'free' : 'flow' }}"{% if _graphicFree %} data-graphic-x="{{ _graphicX }}" data-graphic-x-percent="{{ _graphicXPercent }}" data-graphic-y="{{ _graphicY }}" data-graphic-z="{{ _graphicZ }}"{% endif %} style="grid-column:{% if _graphicFree %} auto{% else %} 1 / -1{% endif %};{% if _graphicFree %} position: absolute; left: {% if _graphicXPercent >= 0 %}{{ _graphicXPercent }}%{% else %}{{ _graphicX }}px{% endif %}; top: {{ _graphicY }}px; z-index: {{ _graphicZ }}; width: auto;{% endif %}">
+      <div class="ef-graphic ef-graphic-preset-{{ _graphicPreset }} ef-graphic-size-{{ _graphicSize }}" data-graphic-kind="{{ _graphicKind }}" data-graphic-size="{{ _graphicSize }}" data-graphic-color="{{ _graphicColor }}" data-graphic-text-color="{{ _graphicTextColor }}" data-graphic-text="{{ _graphicText }}" data-graphic-position="{{ _graphicFree ? 'free' : 'flow' }}"{% if _graphicFree %} data-graphic-x="{{ _graphicX }}" data-graphic-x-percent="{{ _graphicXPercent }}" data-graphic-y="{{ _graphicY }}" data-graphic-z="{{ _graphicZ }}"{% endif %} data-graphic-bind="{{ field.config.graphicBind|default('static') }}" data-graphic-bind-field="{{ field.config.graphicBindField|default('') }}" data-graphic-bind-template="{{ field.config.graphicBindTemplate|default('{value}') }}" data-graphic-status-map="{{ field.config.graphicStatusMap|default('')|e('html_attr') }}" data-graphic-preview-status="{{ field.config.graphicPreviewStatus|default('running') }}" data-graphic-branches="{{ field.config.graphicBranches|default('')|e('html_attr') }}" data-graphic-fallback="{{ field.config.graphicFallback|default('')|e('html_attr') }}" style="width: {{ _graphicWidth }}px; color: {{ _graphicColor }};">
+        {{ _graphicSvg|raw }}
+        <span class="ef-graphic-text" style="color: {{ _graphicTextColor }};{% if _graphicTextFontSize %} font-size: {{ _graphicTextFontSize }}px;{% endif %}">{{ _graphicText|trans }}</span>
+      </div>
+    </div>
     {% elseif field.fieldType == 'badge' %}
-    <div style="grid-column: 1 / -1;"><span class="ef-label ef-label-primary">{{ field.fieldLabel|trans }}</span></div>
+    {% set _badgeType = field.config.badgeType|default('primary') %}
+    {% set _badgeSize = field.config.badgeSize|default('medium') %}
+    {% set _badgeText = field.config.badgeText|default(field.fieldLabel) %}
+    <div style="grid-column: 1 / -1;"><span class="ef-label ef-label-{{ _badgeType }} ef-badge{% if _badgeSize == 'small' %} ef-badge-sm{% elseif _badgeSize == 'large' %} ef-badge-lg{% endif %}">{{ _badgeText|trans }}</span></div>
     {% elseif field.fieldType == 'progress' %}
     <div style="grid-column: 1 / -1;"><div style="height: 8px; border-radius: 4px; background: #e2e8f0; overflow: hidden;"><div style="width: {{ field.config.progress|default(60) }}%; height: 100%; background: #3370ff;"></div></div></div>
     {% elseif field.fieldType == 'aiFill' %}
-    <div style="grid-column: 1 / -1;">
-      <button type="button" class="btn primary small ef-ai-fill-btn" data-ai-prompt="{{ field.config.aiPrompt|default('') }}" data-ai-role="{{ field.config.aiRole|default('lightweight') }}"><i class="fa-solid fa-wand-magic-sparkles" style="margin-right: 4px;"></i>{{ field.fieldLabel|trans }}</button>
-    </div>
+    {# AI 填充控件已下线：历史设计中残留的该类型渲染为空 / retired control type renders nothing #}
     {% else %}
     {% if field.config.sectionDivider is defined and field.config.sectionDivider %}
     <div class="form-section-divider"></div>
@@ -551,30 +636,8 @@ form.edit-form {
   document.addEventListener('change', efApplyConditions);
   efApplyConditions();
 
-  // 计算公式客户端预览 / formula client-side preview
-  var formulaInputs = document.querySelectorAll('input[data-formula="1"]');
-  for (var fi = 0; fi < formulaInputs.length; fi++) {
-    (function(el) {
-      var expr = el.getAttribute('data-expr') || '';
-      var scale = parseInt(el.getAttribute('data-scale') || '2', 10);
-      if (!expr) { return; }
-      function calc() {
-        if (!/^[A-Za-z0-9_.+\-*/()\s]+$/.test(expr)) { return; }
-        var replaced = expr.replace(/[A-Za-z_][A-Za-z0-9_]*/g, function(name) {
-          var v = efGetFieldValue(name);
-          var num = parseFloat(Object.prototype.toString.call(v) === '[object Array]' ? v[0] : v);
-          return isNaN(num) ? '0' : String(num);
-        });
-        try {
-          var r = Function('return (' + replaced + ')')();
-          if (typeof r === 'number' && isFinite(r)) { el.value = r.toFixed(scale); }
-        } catch (e) {}
-      }
-      document.addEventListener('input', calc);
-      document.addEventListener('change', calc);
-      calc();
-    })(formulaInputs[fi]);
-  }
+  // 计算公式由公共组件 formula.js 统一处理（设计器画布 / 预览 / 运行期同一套） / formulas are
+  // evaluated by the shared formula.js component for the designer canvas, preview and runtime.
 
   // 定位：请求浏览器定位填入坐标 / location: fill coordinates from browser geolocation
   var locationInputs = document.querySelectorAll('input[data-location="1"]');

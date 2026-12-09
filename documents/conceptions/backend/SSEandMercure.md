@@ -93,3 +93,24 @@ $('#send-btn').click(function() {
 ### 总结
 
 对于你目前的 `enterprise_framework`，**采用后端 Symfony Mercure + 前端原生 EventSource / jQuery AJAX** 是最完美的架构。
+
+### 浏览器同源连接数（重要）
+
+HTTP/1.1 下浏览器对同一个源大约只有 **6 条连接**，而 SSE 是长连接。多个标签页 / iframe 各自建立 EventSource 会把额度占满，之后普通菜单和 AJAX 请求只能排队，表现为“页面突然卡住”。
+
+本项目的约定：
+
+- 只有**顶层文档**建立 SSE，iframe 复用宿主标签页的连接，不单独登记在线状态；
+- 只有页面存在 `[data-ef-presence-user]`（在线状态）或 `[data-ef-sync]`（实体同步）时，才订阅对应主题；普通列表/管理页不建立 SSE；
+- 后台标签页隐藏 10 秒后断开 SSE，切回时自动重连。
+
+### 本地开发：HTTPS + HTTP/2
+
+开发环境现在通过 Caddy 内部 CA 提供 **`https://localhost:8000`（HTTP/2）**，浏览器使用多路复用，不再受 HTTP/1.1 的 6 连接限制。
+
+- 首次使用需信任 Caddy 本地根证书：`sudo ./frankenphp trust`（或把登录钥匙串中的 Caddy Local Authority 设为信任）；
+- 浏览器/页面统一使用 `https://localhost:8000`，旧的 `http://localhost:8000` 不再提供服务；
+- Mercure Hub 监听内部回环 `http://127.0.0.1:8001`，PHP 服务端发布走该地址，避免信任本地 CA；
+- 浏览器的 SSE 通过 HTTPS 站点的 `/.well-known/mercure` 反向代理到内部 Hub（`flush_interval -1`，不缓冲）；
+- 对应环境变量：`MERCURE_URL=http://127.0.0.1:8001/.well-known/mercure`、`MERCURE_PUBLIC_URL=https://localhost:8000/.well-known/mercure`；
+- WebAuthn 允许来源同时保留 `https://localhost:8000` 与旧的 `http://localhost:8000`。

@@ -72,6 +72,10 @@ class OptionSet
     #[ORM\Column(length: 20, options: ['default' => 'draft'])]
     private string $status = 'draft';
 
+    #[ORM\ManyToOne(targetEntity: OptionFolder::class, inversedBy: 'sets')]
+    #[ORM\JoinColumn(name: 'folder_id', nullable: true, onDelete: 'SET NULL')]
+    private ?OptionFolder $folder = null;
+
     /** @var Collection<int,OptionItem> */
     #[ORM\OneToMany(targetEntity: OptionItem::class, mappedBy: 'set', cascade: ['persist', 'remove'], orphanRemoval: true)]
     #[ORM\OrderBy(['sortOrder' => 'ASC'])]
@@ -103,6 +107,18 @@ class OptionSet
     public function getName(): string
     {
         return $this->name;
+    }
+
+    public function getFolder(): ?OptionFolder
+    {
+        return $this->folder;
+    }
+
+    public function setFolder(?OptionFolder $folder): self
+    {
+        $this->folder = $folder;
+
+        return $this;
     }
 
     public function setName(string $name): self

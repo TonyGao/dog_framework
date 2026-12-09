@@ -16,26 +16,30 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 class DepartmentDisplayService
 {
-    private string $configFile;
+    // 请求内缓存：部门树页面会逐节点取路径，避免每个节点都走父链查询。
+    // Per-request caches: the department tree asks for a path per node; avoid N+1 queries.
+    private ?array $deptMap = null;
+    private array $pathCache = [];
+    private ?bool $globalFullPath = null;
 
     public function __construct(
-        string $projectDir,
-        private EntityManagerInterface $em
-    ) {
-        $this->configFile = rtrim($projectDir, '/').'/var/data/org_config.json';
-    }
+        private EntityManagerInterface $em,
+        private OrgConfigService $config
+    ) {}
 
     public function isGlobalFullPath(): bool
     {
-        $config = $this->read();
-        return array_key_exists('departmentFullPath', $config) ? (bool) $config['departmentFullPath'] : true;
+        if ($this->globalFullPath === null) {
+            $this->globalFullPath = (bool) $this->config->get('departmentFullPath', true);
+        }
+
+        return $this->globalFullPath;
     }
 
     public function setGlobalFullPath(bool $value): void
     {
-        $config = $this->read();
-        $config['departmentFullPath'] = $value;
-        $this->write($config);
+        $this->globalFullPath = $value;
+        $this->config->set('departmentFullPath', $value);
     }
 
     public function shouldShowFullPath(Department $department): bool
@@ -47,24 +51,56 @@ class DepartmentDisplayService
 
     /**
      * 部门完整路径：集团/公司用简称，部门用名称。 / Full path: alias for group/company, name for department.
+     *
+     * 从已加载的部门映射里沿 parent 走，避免 Gedmo `getPath()` 每层都查库。
+     * Walk the eagerly loaded department map instead of Gedmo getPath() (which queries per level).
      */
     public function fullPath(Department $department): string
     {
-        $repo = $this->em->getRepository(Department::class);
-        $name = '';
-        foreach ($repo->getPath($department) as $node) {
-            // 集团唯一，不拼入路径 / the corporation is unique, exclude it from the path
-            if ('corperations' === $node->getType()) {
-                continue;
-            }
-            if ('company' === $node->getType()) {
-                $name .= $node->getAlias().'/';
-            } elseif ('department' === $node->getType()) {
-                $name .= $node->getName().'/';
-            }
+        $deptId = (string) $department->getId();
+        if (isset($this->pathCache[$deptId])) {
+            return $this->pathCache[$deptId];
         }
 
-        return rtrim($name, '/');
+        $this->buildDeptMap();
+        $segments = [];
+        $node = $department;
+        $guard = 0;
+        while ($node && $guard++ < 100) {
+            $type = (string) $node->getType();
+            // 集团唯一，不拼入路径 / the corporation is unique, exclude it from the path
+            if ('corperations' === $type) {
+                break;
+            }
+            if ('company' === $type) {
+                $segments[] = (string) ($node->getAlias() ?: $node->getName());
+            } elseif ('department' === $type) {
+                $segments[] = (string) $node->getName();
+            }
+
+            $parent = $node->getParent();
+            if (!$parent) {
+                break;
+            }
+            $parentId = (string) $parent->getId();
+            $node = $this->deptMap[$parentId] ?? $parent;
+        }
+
+        $path = implode('/', array_reverse($segments));
+
+        return $this->pathCache[$deptId] = $path;
+    }
+
+    /** 一次加载全部部门，父链在内存里走 / load all departments once for in-memory parent walks */
+    private function buildDeptMap(): void
+    {
+        if ($this->deptMap !== null) {
+            return;
+        }
+        $this->deptMap = [];
+        foreach ($this->em->getRepository(Department::class)->findAll() as $department) {
+            $this->deptMap[(string) $department->getId()] = $department;
+        }
     }
 
     /**
@@ -77,27 +113,5 @@ class DepartmentDisplayService
         }
 
         return (string) ($department->getName() ?: $department->getAlias());
-    }
-
-    private function read(): array
-    {
-        if (!is_file($this->configFile)) {
-            return [];
-        }
-        $data = json_decode((string) file_get_contents($this->configFile), true);
-
-        return is_array($data) ? $data : [];
-    }
-
-    private function write(array $config): void
-    {
-        $dir = dirname($this->configFile);
-        if (!is_dir($dir)) {
-            @mkdir($dir, 0775, true);
-        }
-        file_put_contents(
-            $this->configFile,
-            json_encode($config, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
-        );
     }
 }

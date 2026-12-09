@@ -10,6 +10,24 @@ $(document).ready(function () {
     return Math.random().toString(36).substr(2, 9);
   }
 
+  /**
+   * 单元格是否为空：没有文字、没有控件/媒体。
+   * 只有空单元格允许拖入控件；有文字或已有控件的单元格不接受放置。
+   *
+   * Whether a table cell is empty (no text, no control/media). Only empty cells accept drops.
+   */
+  function efIsEmptyTableCell($cell) {
+    if (!$cell || !$cell.length) { return false; }
+    var $td = $cell.is('td, th') ? $cell : $cell.closest('td, th');
+    var $scope = $td.length ? $td.find('.cell-content').first() : $cell;
+    if (!$scope.length) { $scope = $td.length ? $td : $cell; }
+    if ($scope.find('.ef-form-widget, .ef-form-label, .ef-component, table').length) { return false; }
+    if ($scope.find('img, video, audio, iframe, picture').length) { return false; }
+    var text = String($scope.text() || '').replace(/\u00a0/g, ' ').trim();
+    return text === '';
+  }
+  window.efIsEmptyTableCell = efIsEmptyTableCell;
+
   function transformSection (section) {
     section.css({ 'background-color': 'white' }); // 移除 background-color 样式
     section.children('.section-content').css({ 'background-color': 'white', 'min-height': '0px' }); // 清除子元素的背景色
@@ -260,6 +278,30 @@ $(document).ready(function () {
   // Form controls can be dragged from the palette into a table cell; structural controls like the
   // detail collection stay click-to-create.
   var EF_CELL_DROP_EXCLUDE = ['collection'];
+
+  /** 创建一个控件节点 / build a form widget node for the palette drag */
+  function createDraggedWidget(fieldType, fieldName) {
+    // 合并后的「文本」按展示文本落地，占满单元格
+    // Merged "Text" is a display text and fills the cell.
+    var canvasType = (fieldType === 'textBlock') ? 'descriptionText' : fieldType;
+    var $widget = $('<div class="ef-component ef-form-widget"></div>')
+      .attr('data-field-type', canvasType)
+      .attr('data-field-name', fieldName);
+    if (fieldType === 'textBlock') {
+      $widget.addClass('ef-text-block').css({ width: '100%', display: 'flex' });
+    }
+    if (window.efFormWidgetHtml) { $widget.append(window.efFormWidgetHtml(fieldType)); }
+    return $widget;
+  }
+
+  /** 鼠标位置在 section 内容区内的坐标 / pointer position inside section content */
+  function dropPointInSection($section, clientX, clientY) {
+    if (!$section || !$section.length) { return { x: 0, y: 0 }; }
+    var el = $section[0];
+    var rect = el.getBoundingClientRect();
+    return { x: clientX - rect.left + el.scrollLeft, y: clientY - rect.top + el.scrollTop };
+  }
+
   $('.designer-palette').on('mousedown', '.palette-item[data-kind="field"]', function (e) {
     var $item = $(this);
     var fieldType = $item.attr('data-field-type');
@@ -277,25 +319,54 @@ $(document).ready(function () {
       $('.ef-drop-hover').removeClass('ef-drop-hover');
       var $under = $(document.elementFromPoint(moveEvent.clientX, moveEvent.clientY));
       var $cell = $under.closest('.ef-table td, .ef-table th');
-      if ($cell.length) { $cell.addClass('ef-drop-hover'); }
+      if ($cell.length && efIsEmptyTableCell($cell)) {
+        $cell.addClass('ef-drop-hover');
+      } else if (fieldType === 'graphic') {
+        // 图形可以盖在表格/空白处：高亮 section 内容区 / a graphic may be stamped anywhere
+        var $section = $under.closest('.section-content');
+        if ($section.length) { $section.addClass('ef-drop-hover'); }
+      }
     });
 
-    $(document).on('mouseup.userdrag', function () {
+    $(document).on('mouseup.userdrag', function (upEvent) {
       $(document).off('mousemove.userdrag mouseup.userdrag');
       placeholder.remove();
       var $cell = $('.ef-table td.ef-drop-hover, .ef-table th.ef-drop-hover').first();
+      var $sectionTarget = $('.section-content.ef-drop-hover').first();
       $('.ef-drop-hover').removeClass('ef-drop-hover');
-      if (!$cell.length) return;
+
+      var fieldName = (window.efNewFieldName ? window.efNewFieldName(fieldType) : ('f_' + fieldType + '_1'));
+
+      // 图形落在非空单元格/空白处：作为自由定位印章 / graphic dropped outside an empty cell becomes a free stamp
+      if ((!$cell.length || !efIsEmptyTableCell($cell)) && fieldType === 'graphic' && $sectionTarget.length) {
+        var $freeWidget = createDraggedWidget(fieldType, fieldName);
+        $sectionTarget.append($freeWidget);
+        var point = dropPointInSection($sectionTarget, upEvent.clientX, upEvent.clientY);
+        var $graphicEl = $freeWidget.find('.ef-graphic').first();
+        var gw = ($graphicEl.length ? $graphicEl.outerWidth() : 0) || 120;
+        var gh = ($graphicEl.length ? $graphicEl.outerHeight() : 0) || 90;
+        if (window.efGraphicSetFree) {
+          window.efGraphicSetFree($freeWidget, true, {
+            x: Math.max(0, point.x - gw / 2),
+            y: Math.max(0, point.y - gh / 2)
+          });
+        }
+        $freeWidget.addClass('selected');
+        $(document).trigger('componentSelected', [$freeWidget[0]]);
+        if (window.efPromptFieldAlias) { window.efPromptFieldAlias(); }
+        return;
+      }
+
+      if (!$cell.length || !efIsEmptyTableCell($cell)) return;
 
       var $content = $cell.find('.cell-content').first();
       if (!$content.length) return;
 
-      var fieldName = (window.efNewFieldName ? window.efNewFieldName(fieldType) : ('f_' + fieldType + '_1'));
-      var $widget = $('<div class="ef-component ef-form-widget"></div>')
-        .attr('data-field-type', fieldType)
-        .attr('data-field-name', fieldName);
-      if (window.efFormWidgetHtml) { $widget.append(window.efFormWidgetHtml(fieldType)); }
+      var $widget = createDraggedWidget(fieldType, fieldName);
       $content.append($widget);
+      // 拖入单元格后立即挂载组织类选择器，避免控件空白、要再点一下才出现
+      // Mount org selectors right after dropping into a cell, so the control is visible immediately.
+      if (typeof window.efHydrateAllOrgWidgets === 'function') { window.efHydrateAllOrgWidgets(); }
 
       // 选中新加入的控件
       $('.ef-component').removeClass('selected');
@@ -336,7 +407,7 @@ $(document).ready(function () {
       var $under = $(document.elementFromPoint(moveEvent.clientX, moveEvent.clientY));
       var $cell = $under.closest('.ef-table td, .ef-table th');
       if ($cell.length) {
-        $cell.addClass('ef-drop-hover');
+        if (efIsEmptyTableCell($cell)) { $cell.addClass('ef-drop-hover'); }
       } else {
         var $sc = $under.closest('.section-content');
         if ($sc.length) { $sc.addClass('ef-drop-hover'); }
@@ -354,6 +425,13 @@ $(document).ready(function () {
       $(document).off('mousemove.drag mouseup.drag');
       placeholder.remove(); // 移除虚框
       $('.ef-drop-hover').removeClass('ef-drop-hover');
+
+      // 有文字或已有控件的单元格不接受控件（表格组件本来就不会放入单元格）
+      // Cells with text or an existing control do not accept dropped components.
+      if (componentType !== 'table') {
+        var $hoveredCell = $('.ef-table td:hover, .ef-table th:hover').first();
+        if ($hoveredCell.length && !efIsEmptyTableCell($hoveredCell)) { return; }
+      }
 
       // 检查放置位置：item-block > 表格单元格 > section-content
       // drop target priority: submit block > table cell > section content
@@ -577,6 +655,9 @@ $(document).ready(function () {
 
             // 鼠标按下时开始选择 拖动形成单元格选区 步骤1
             newComponent.on('mousedown', 'td, th', function (e) {
+              // 单元格内嵌入的控件由控件自身处理（选中/拖动）/ embedded controls handle themselves
+              var $embedded = $(e.target).closest('.ef-component');
+              if ($embedded.length && !$embedded.hasClass('ef-table-component')) { return; }
               // 如果单元格处于编辑状态，允许默认的文本选择行为
               const $contentDiv = $(this).find('.cell-content');
               if (($contentDiv.length && $contentDiv.attr('contenteditable') === 'true') ||
@@ -932,6 +1013,9 @@ $(document).ready(function () {
 
             // 鼠标按下开始选择
             newComponent.on('mousedown', 'th, td', function (e) {
+              // 单元格内嵌入的控件由控件自身处理（选中/拖动）/ embedded controls handle themselves
+              var $embedded = $(e.target).closest('.ef-component');
+              if ($embedded.length && !$embedded.hasClass('ef-table-component')) { return; }
               // 检查是否有任何单元格处于编辑状态
               const hasEditingCell = newComponent.find('td[contenteditable="true"], th[contenteditable="true"]').length > 0;
 

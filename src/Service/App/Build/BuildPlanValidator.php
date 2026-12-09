@@ -2,6 +2,8 @@
 
 namespace App\Service\App\Build;
 
+use App\Service\Form\FieldTypeMap;
+
 /**
  * 构建方案校验器 / Build plan validator.
  *
@@ -12,7 +14,11 @@ namespace App\Service\App\Build;
  */
 final class BuildPlanValidator
 {
-    /** 允许的字段类型（与 Str::convertFormType 对齐）/ Allowed property types. */
+    /**
+     * 允许的模型列类型，统一由 FieldTypeMap 提供 / model column types come from FieldTypeMap.
+     *
+     * @deprecated 使用 FieldTypeMap::columnTypes()；保留常量仅为兼容。/ use FieldTypeMap::columnTypes().
+     */
     public const ALLOWED_TYPES = [
         'string', 'text', 'integer', 'decimal', 'boolean', 'date', 'datetime',
         'select', 'entity', 'department', 'user', 'email', 'file',
@@ -105,7 +111,7 @@ final class BuildPlanValidator
             $names[$name] = true;
 
             $type = (string) ($property['type'] ?? 'string');
-            if (!\in_array($type, self::ALLOWED_TYPES, true)) {
+            if (!\in_array($type, FieldTypeMap::columnTypes(), true)) {
                 throw new \InvalidArgumentException('app.build.error.property_type_unknown:'.$type);
             }
             if ($type === 'entity' && empty($property['targetEntity'])) {

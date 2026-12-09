@@ -2,6 +2,15 @@
   position: relative;
 }
 
+/* 设计器表格的单元格作为下拉弹层等绝对定位元素的基准，与编辑器一致；
+   否则弹层会以整张表为基准，飘到表格左上角。
+   Designer table cells are the containing block for dropdown popups etc., matching the editor;
+   otherwise a popup positions against the whole table and lands at its top-left. */
+table.ef-table td,
+table.ef-table th {
+  position: relative;
+}
+
 .ef-table .ef-spin {
   display: flex;
   flex-direction: column;

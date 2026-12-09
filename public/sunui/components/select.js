@@ -1,4 +1,143 @@
 $(document).ready(function () {
+  // 下拉菜单：单选 / 多选（chips）、可搜索、可清空、只读
+  // Select: single / multi (chips), searchable, clearable, read-only.
+  var CHEVRON_SVG = `
+  <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" class="ef-icon ef-select-caret" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 9l6 6 6-6"></path>
+  </svg>
+`;
+  var SEARCH_SVG = `
+    <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" class="ef-icon ef-icon-search" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter">
+      <path d="M33.072 33.071c6.248-6.248 6.248-16.379 0-22.627-6.249-6.249-16.38-6.249-22.628 0-6.248 6.248-6.248 16.379 0 22.627 6.248 6.248 16.38 6.248 22.628 0Zm0 0 8.485 8.485"></path>
+    </svg>
+  `;
+  var CLEAR_ICON = '<i class="fa-regular fa-circle-xmark"></i>';
+
+  function viewPanel($view) {
+    return $('#' + ($view.attr('contentid') || ''));
+  }
+
+  function isMulti($view) {
+    return $view.attr('data-multiple') === 'true';
+  }
+
+  function isDisabled($view) {
+    return $view.attr('data-disabled') === 'true';
+  }
+
+  /** 选中值来自同名隐藏域（多选时每个值一个）/ selected values live in component="select" hidden inputs */
+  function hiddenInputs($view) {
+    return $view.prevAll('input[component="select"]');
+  }
+
+  function selectedValues($view) {
+    var values = [];
+    // prevAll 是逆序，按文档顺序还原（chips 与隐藏域顺序一致）/ prevAll is reversed: restore document order
+    hiddenInputs($view).get().reverse().forEach(function (el) {
+      var value = $(el).val();
+      if (value !== null && String(value) !== '') {
+        values.push(String(value));
+      }
+    });
+    return values;
+  }
+
+  function optionLabelMap($view) {
+    var map = {};
+    viewPanel($view).find('.ef-select-option').each(function () {
+      var value = String($(this).attr('value'));
+      map[value] = $.trim($(this).children('.ef-select-option-content').first().text());
+    });
+    return map;
+  }
+
+  function setSuffix($view, hasValue) {
+    if (!$view.attr('data-name')) {
+      return;
+    }
+    var $icon = $view.children('.ef-select-view-suffix').find('.ef-select-view-icon');
+    if (!$icon.length) {
+      return;
+    }
+    if (isDisabled($view)) {
+      $icon.empty();
+      return;
+    }
+    $icon.html(hasValue && $view.attr('data-clearable') !== 'false' ? CLEAR_ICON : CHEVRON_SVG);
+  }
+
+  function setPlaceholder($view, hasChips) {
+    var $input = $view.children('.ef-select-view-input');
+    if (!$input.length) {
+      return;
+    }
+    if ($view.attr('data-placeholder') === undefined) {
+      $view.attr('data-placeholder', $input.attr('placeholder') || '');
+    }
+    $input.attr('placeholder', hasChips ? '' : ($view.attr('data-placeholder') || ''));
+  }
+
+  /** 多选：把选中值渲染成 chips / render selected values as chips */
+  function renderChips($view, values) {
+    var $value = $view.children('.ef-select-view-value');
+    if (!$value.length) {
+      return;
+    }
+    var labels = optionLabelMap($view);
+    $value.empty().toggleClass('ef-select-view-value-hidden', values.length === 0);
+    $.each(values, function (idx, value) {
+      var $chip = $('<span class="ef-select-chip"></span>').attr('data-value', value);
+      $('<span class="ef-select-chip-text"></span>')
+        .text(labels[value] !== undefined ? labels[value] : value)
+        .appendTo($chip);
+      if (!isDisabled($view) && $view.attr('data-clearable') !== 'false') {
+        $('<i class="fa-solid fa-xmark ef-select-chip-close"></i>').appendTo($chip);
+      }
+      $value.append($chip);
+    });
+    $view.attr('chosen', values.length ? 'true' : 'false');
+    setSuffix($view, values.length > 0);
+    setPlaceholder($view, values.length > 0);
+  }
+
+  /** 多选：重建隐藏域（name 已带 []）+ chips / rebuild hidden inputs and chips */
+  function writeMulti($view, values) {
+    var name = $view.attr('data-name') || '';
+    hiddenInputs($view).remove();
+    $.each(values, function (idx, value) {
+      $('<input type="hidden" component="select">')
+        .attr({ name: name, value: value })
+        .insertBefore($view);
+    });
+    renderChips($view, values);
+    hiddenInputs($view).first().trigger('change');
+  }
+
+  function markOptions($view) {
+    var values = selectedValues($view);
+    viewPanel($view).find('.ef-select-option').each(function () {
+      $(this).toggleClass('ef-select-option-active', values.indexOf(String($(this).attr('value'))) !== -1);
+    });
+  }
+
+  function toggleMulti($view, value) {
+    var values = selectedValues($view);
+    var index = values.indexOf(String(value));
+    if (index === -1) {
+      values.push(String(value));
+    } else {
+      values.splice(index, 1);
+    }
+    writeMulti($view, values);
+    markOptions($view);
+  }
+
+  /** 关闭所有下拉面板与打开态 / close every dropdown panel and the open state */
+  function closePanels() {
+    $('.ef-trigger-popup.ef-trigger-position-bl').hide();
+    $('.ef-select-view-opened').removeClass('ef-select-view-opened');
+  }
+
   function syncSelectPopupSize(selectInput, contentId) {
     const panel = $('#' + contentId);
     if (panel.length === 0) {
@@ -31,64 +170,41 @@ $(document).ready(function () {
     });
   }
 
-  let elements = document.getElementsByClassName('ef-select');
-  let config = {
-    prevent_repeat: true,
-  };
-
-  /**
-   * 遍历class是ef-select的dom，获取id，存储selectList对象数组中
-   *
-   * selectList对象格式
-   * {
-   *  selectEleId: '557919876',
-   *  activeEle: '1999887089',
-   *  list: [
-   *    { id: "1999887089", idx: 1, value: 'Beijing' },
-   *    { id: "717768562", idx: 1, value: 'Shanghai' },
-   *    { id: "446617704", idx: 1, value: 'Guangzhou' },
-   *    { id: "475261113", idx: 1, value: 'Shenzhen' },
-   *    { id: "407502384", idx: 1, value: 'Chengdu' },
-   *    { id: "622693981", idx: 1, value: 'Wuhan' },
-   *  ]
-   * }
-   */
-
-  $.each($('.ef-select'), function () {
-    let selectList = {};
-    let selectEleId = $(this).attr('id');
-    selectList['selectEleId'] = selectEleId;
-  });
-
-  $('body').on('click', '.ef-select-view-search', function () {
-    let isSelected = $(this).attr('chosen');
-    if (isSelected !== 'true') {
-      $(this).toggleClass('ef-select-view-opened');
-      $(this).find('input:first').focus();
-      $(this).find('svg').remove();
-      let searchIcon = `
-      <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" class="ef-icon ef-icon-search" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter">
-        <path d="M33.072 33.071c6.248-6.248 6.248-16.379 0-22.627-6.249-6.249-16.38-6.249-22.628 0-6.248 6.248-6.248 16.379 0 22.627 6.248 6.248 16.38 6.248 22.628 0Zm0 0 8.485 8.485"></path>
-      </svg>
-    `;
-      $(this).find('.ef-select-view-icon').html(searchIcon);
+  $('body').on('click', '.ef-select-view-search', function (event) {
+    if ($(event.target).closest('.ef-select-chip-close').length) {
+      return;
+    }
+    var $view = $(this);
+    if (isDisabled($view)) {
+      return;
+    }
+    if (!$view.attr('contentid')) {
+      return; // 画布预览没有下拉面板 / canvas preview has no dropdown panel
     }
 
-    let id = $(this).attr('id');
-    let contentId = $(this).attr('contentid');
-    let height = $(this).outerHeight();
-    let top = $(this).position().top + height + 6;
-    let left = $(this).position().left;
+    let isSelected = $view.attr('chosen');
+    $view.addClass('ef-select-view-opened');
+    if (isSelected !== 'true' && $view.attr('data-searchable') !== 'false') {
+      $view.find('input:first').focus();
+      $view.find('.ef-select-view-icon svg').remove();
+      $view.find('.ef-select-view-icon').html(SEARCH_SVG);
+    }
 
-    let elementOffset = $(this).offset(); // 获取元素相对于文档的偏移位置
-    let elementWidth = $(this).outerWidth(); // 获取元素的宽度
+    let id = $view.attr('id');
+    let contentId = $view.attr('contentid');
+    let height = $view.outerHeight();
+    let top = $view.position().top + height + 6;
+    let left = $view.position().left;
+
+    let elementOffset = $view.offset(); // 获取元素相对于文档的偏移位置
+    let elementWidth = $view.outerWidth(); // 获取元素的宽度
 
     let documentWidth = $('#app').width(); // 获取文档的宽度
     let rightDistance = documentWidth - (elementOffset.left + elementWidth);
     const panel = $('#' + contentId);
     const desiredWidth = elementWidth;
 
-    syncSelectPopupSize($(this), contentId);
+    syncSelectPopupSize($view, contentId);
 
     if (rightDistance < desiredWidth - elementWidth) {
       // If it overflows the right edge of the document
@@ -115,20 +231,25 @@ $(document).ready(function () {
 
     autoFitDropdownWidth(panel);
 
+    if (isMulti($view)) {
+      markOptions($view);
+    }
+
+    $('.ef-select-view-opened').not($view).removeClass('ef-select-view-opened');
     $('.ef-trigger-popup.ef-trigger-position-bl')
       .not('#' + contentId)
       .hide();
   });
 
-  let selectIcon = `
-  <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" class="ef-icon ef-icon-expand" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter" style="transform: rotate(-45deg);">
-    <path d="M7 26v14c0 .552.444 1 .996 1H22m19-19V8c0-.552-.444-1-.996-1H26"></path>
-  </svg>
-`;
-
   $('body').on('focusout', '.ef-select-view-input', function (event) {
-    $(this).parent().find('svg').remove();
-    $(this).parent().find('.ef-select-view-icon').html(selectIcon);
+    var $view = $(this).closest('.ef-select-view');
+    $(this).val('');
+    if ($view.attr('data-name')) {
+      setSuffix($view, selectedValues($view).length > 0);
+    } else {
+      $(this).parent().find('svg').remove();
+      $(this).parent().find('.ef-select-view-icon').html(CHEVRON_SVG);
+    }
   });
 
   $(document).on('click', function (event) {
@@ -137,81 +258,87 @@ $(document).ready(function () {
         '.ef-trigger-popup-wrapper, .ef-select-view-single'
       ).length
     ) {
-      $('.ef-trigger-popup.ef-trigger-position-bl').hide();
+      closePanels();
     }
   });
 
-  $('body').on('click', '.ef-select-option', function (event) {
-    // 检查事件的目标元素是否是 span 元素
-    if ($(event.target).is('span')) {
-      $(this).closest('.ef-select-option').trigger('click');
+  // 选取选项（单选：关闭面板；多选：切换选中并保持面板打开）
+  $('body').on('click', '.ef-select-option', function () {
+    var $option = $(this);
+    if ($option.hasClass('ef-select-option-disabled')) {
+      return;
+    }
+    var $panel = $option.closest('.ef-trigger-popup');
+    var $view = $('#' + $panel.attr('parentId'));
+    if (!$view.length) {
+      return;
+    }
+    var value = String($option.attr('value'));
+
+    if (isMulti($view)) {
+      toggleMulti($view, value);
+      return;
     }
 
-    if ($(event.target).is('li')) {
-      $(event.target)
-        .siblings('.ef-select-option-active')
-        .removeClass('ef-select-option-active');
-      $(event.target).addClass('ef-select-option-active');
-    }
+    let labelHtml = $option.children('.ef-select-option-content').first().html();
+    hiddenInputs($view).val(value).attr('value', value);
+    $view
+      .children('.ef-select-view-input')
+      .addClass('ef-select-view-input-hidden');
+    $view
+      .children('.ef-select-view-value')
+      .html(labelHtml)
+      .removeClass('ef-select-view-value-hidden');
+    $view.attr('chosen', 'true');
+    setSuffix($view, true);
+    hiddenInputs($view).trigger('change');
+
+    closePanels();
   });
 
-  // 选取选项
-  $('body')
-    .not('.ef-select-option-disabled')
-    .on('click', '.ef-select-option', function () {
-      let val = $(this).children('.ef-select-option-content').html();
-      let value = $(this).attr('value');
-      let selectContent = $(this).closest(
-        '.ef-trigger-popup.ef-trigger-position-bl'
-      );
-      let id = selectContent.attr('parentId');
-      let selectInput = $('#' + id);
-      selectInput.prev('input').val(value).attr('value', value);
-      selectInput.removeClass('ef-select-error');
-      selectInput
-        .children('.ef-select-view-input')
-        .addClass('ef-select-view-input-hidden');
-      selectInput
-        .children('.ef-select-view-value')
-        .html(val)
-        .removeClass('ef-select-view-value-hidden');
+  // 多选：移除单个标签 / multi: remove one chip
+  $('body').on('click', '.ef-select-chip-close', function (event) {
+    event.stopPropagation();
+    var $chip = $(this).closest('.ef-select-chip');
+    var $view = $chip.closest('.ef-select-view');
+    if (!$view.length || isDisabled($view)) {
+      return;
+    }
+    var values = selectedValues($view);
+    var index = values.indexOf(String($chip.attr('data-value')));
+    if (index !== -1) {
+      values.splice(index, 1);
+    }
+    writeMulti($view, values);
+    markOptions($view);
+  });
 
-      let closeIon = '<i class="fa-regular fa-circle-xmark"></i>';
-      selectInput.children().find('.ef-select-view-icon').html(closeIon);
-      selectInput.attr('chosen', 'true');
-
-      // Trigger change event on the hidden input
-      selectInput.prev("input[component='select']").trigger('change');
-
-      selectContent.hide();
-    });
-
-  // 删掉选中的选项
+  // 清空（单选：清空值；多选：清空全部）/ clear one value or all chips
   $('body').on(
     'click',
     '.ef-select-view-icon .fa-regular.fa-circle-xmark, .ef-select-view-icon .ef-select-clear-btn',
     function (event) {
       event.stopPropagation();
-      let selectInput = $(this).closest('.ef-select-view-single');
-      selectInput.attr('chosen', 'false');
-      selectInput
+      var $view = $(this).closest('.ef-select-view');
+      if (!$view.length || isDisabled($view)) {
+        return;
+      }
+      if (isMulti($view)) {
+        writeMulti($view, []);
+        markOptions($view);
+        return;
+      }
+      $view.attr('chosen', 'false');
+      $view
         .children('.ef-select-view-input')
         .removeClass('ef-select-view-input-hidden');
-      selectInput
+      $view
         .children('.ef-select-view-value')
-        .addClass('ef-select-view-value-hidden');
-      selectInput.children('.ef-select-view-value').html('');
-
-      let selectIcon = `
-    <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" class="ef-icon ef-icon-expand" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter" style="transform: rotate(-45deg);">
-      <path d="M7 26v14c0 .552.444 1 .996 1H22m19-19V8c0-.552-.444-1-.996-1H26"></path>
-    </svg>
-    `;
-      selectInput.children().find('.ef-select-view-icon').html(selectIcon);
-
-      // 设置相应的 hidden input 的值为空并触发change事件
-      const hiddenInput = selectInput.prev("input[type='hidden']");
-      hiddenInput.val('').trigger('change');
+        .addClass('ef-select-view-value-hidden')
+        .html('');
+      $view.attr('chosen', 'false');
+      setSuffix($view, false);
+      hiddenInputs($view).val('').removeAttr('value').trigger('change');
     }
   );
 
@@ -234,6 +361,10 @@ $(document).ready(function () {
     'input change',
     '.ef-select-view-input',
     _.debounce(function () {
+      var $view = $(this).closest('.ef-select-view');
+      if ($view.attr('data-searchable') === 'false' || isDisabled($view)) {
+        return;
+      }
       if (flag) {
         let contentId = $(this).parent().attr('contentid');
         let optionList = $('#' + contentId)
@@ -280,7 +411,7 @@ $(document).ready(function () {
     $(this).val('');
   });
 
-  // ── 键盘导航：上下箭头 + 回车选中（select 下拉）──
+  // ── 键盘导航：上下箭头 + 回车选中（多选回车=切换，面板保持打开）──
   $(document).on('keydown', function (e) {
     const key = e.key;
     if (key !== 'ArrowDown' && key !== 'ArrowUp' && key !== 'Enter' && key !== 'Escape') return;
@@ -295,7 +426,7 @@ $(document).ready(function () {
     e.preventDefault();
 
     if (key === 'Escape') {
-      panel.hide();
+      closePanels();
       return;
     }
 
@@ -329,6 +460,20 @@ $(document).ready(function () {
       } else if (optionEl.offsetTop + optionEl.offsetHeight > listEl.scrollTop + listEl.clientHeight) {
         listEl.scrollTop = optionEl.offsetTop + optionEl.offsetHeight - listEl.clientHeight;
       }
+    }
+  });
+
+  // 初始化：多选回显 chips、单选图标状态 / init: chips for multi, icon state for single
+  $('.ef-select').each(function () {
+    var $view = $(this);
+    if (!$view.attr('data-name')) {
+      return;
+    }
+    if (isMulti($view)) {
+      renderChips($view, selectedValues($view));
+      setSuffix($view, selectedValues($view).length > 0);
+    } else {
+      setSuffix($view, selectedValues($view).length > 0);
     }
   });
 });

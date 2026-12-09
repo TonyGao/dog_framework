@@ -22,6 +22,13 @@
      * @param {Object} options
      */
     init: function (options = {}) {
+      // iframe 复用宿主标签页的 SSE 连接：浏览器的同源连接数有限（HTTP/1.1 约 6 个），
+      // 多个 iframe 各占一条会把连接额度吃满，导致后续菜单/接口请求排队。
+      // Iframes reuse the host tab's SSE connection: each iframe opening its own long-lived
+      // EventSource can exhaust the browser's per-origin connection limit (6 on HTTP/1.1).
+      if (window.top !== window.self) {
+        return;
+      }
       if (!this.config.hubUrl) {
         console.warn('Mercure Hub URL not found in meta tags.');
         return;
@@ -35,6 +42,7 @@
       this._bindAutoSync();
       this._observeDOM(); // 开启 DOM 监听，自动处理动态加载的内容
       this._initPresence(); // 订阅在线状态主题（Mercure SSE）
+      this._bindVisibility(); // 后台标签页释放 SSE 连接额度 / free a connection when hidden
     },
 
     /**
@@ -90,11 +98,11 @@
       };
 
       this.eventSource.onerror = (err) => {
-        // 浏览器会自动重连
-        if (
-          this.eventSource.readyState === EventSource.CLOSED ||
-          this.eventSource.readyState === EventSource.CONNECTING
-        ) {
+        // 浏览器会自动重连，只有彻底 CLOSED 才立即判定断线。
+        // CONNECTING 是正常重连过程，若也判定断线会与 onopen 形成"探测→重连"抖动循环。
+        // The browser retries automatically; only a fully CLOSED stream is a hard failure.
+        // Treating CONNECTING as disconnected causes a probe/reconnect churn loop.
+        if (this.eventSource && this.eventSource.readyState === EventSource.CLOSED) {
           this._handleDisconnection();
         }
       };
@@ -152,6 +160,7 @@
           self._bindAutoSync();
         }
         if (hasNewPresence) {
+          if (!self.topics.has(self.config.presenceTopic)) { self._initPresence(); }
           self._applyPresenceDom();
         }
       });
@@ -311,22 +320,34 @@
     _startReconnectionProbe: function () {
       if (this.reconnectProbeTimer) clearInterval(this.reconnectProbeTimer);
 
-      this.reconnectProbeTimer = setInterval(() => {
-        console.debug('[Mercure] Probing server status...');
-        // 发送一个极轻量级的 HEAD 请求探测服务器
-        $.ajax({
-          url: '/',
-          method: 'HEAD',
-          cache: false, // 禁用缓存，确保真实探测服务器
-          timeout: 2000,
-          success: () => {
-            this._handleReconnection();
-          },
-          error: () => {
-            // 依然失败
-          },
-        });
-      }, 5000); // 缩短探测间隔至 5 秒，让恢复感知更灵敏
+      // 指数退避 + 抖动，避免睡眠唤醒后所有标签页同时探测/重连（重连风暴）。
+      // Exponential backoff with jitter so tabs don't stampede after a wake-up.
+      this._probeAttempts = 0;
+      const schedule = () => {
+        const base = Math.min(5000 * Math.pow(2, this._probeAttempts), 30000);
+        const delay = base + Math.floor(Math.random() * 2000);
+        this.reconnectProbeTimer = setTimeout(() => {
+          this._probeAttempts++;
+          if (navigator.onLine === false) {
+            schedule();
+            return;
+          }
+          console.debug('[Mercure] Probing server status...');
+          $.ajax({
+            url: '/',
+            method: 'HEAD',
+            cache: false,
+            timeout: 3000,
+            success: () => {
+              this._handleReconnection();
+            },
+            error: () => {
+              schedule();
+            },
+          });
+        }, delay);
+      };
+      schedule();
     },
 
     /**
@@ -344,6 +365,31 @@
     },
 
     /**
+     * 后台标签页释放 SSE 连接 / release the SSE connection while the tab is hidden.
+     *
+     * 浏览器同源连接数有限（HTTP/1.1 约 6 条），多个标签页各保持一条 SSE 会占满额度，
+     * 菜单/接口请求只能排队。隐藏 10 秒后断开，切回时自动重连。
+     * Browsers allow ~6 connections per origin on HTTP/1.1; several tabs holding SSE leave
+     * no room for normal requests. Disconnect 10s after hiding, reconnect when visible.
+     */
+    _bindVisibility: function () {
+      if (this._visibilityBound) { return; }
+      this._visibilityBound = true;
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          if (this._hideTimer) { clearTimeout(this._hideTimer); }
+          this._hideTimer = setTimeout(() => {
+            this._hideTimer = null;
+            this.disconnect();
+          }, 10000);
+          return;
+        }
+        if (this._hideTimer) { clearTimeout(this._hideTimer); this._hideTimer = null; }
+        this.connect();
+      });
+    },
+
+    /**
      * 开启在线状态（连接式，无周期性心跳）/ enable connect-based presence (no periodic heartbeat).
      *
      * 在线 = 浏览器持有 Mercure SSE 连接：
@@ -351,6 +397,10 @@
      *   - 页面关闭 / 离开时注销（navigator.sendBeacon /api/presence/offline）。
      */
     startHeartbeat: function () {
+      // iframe 内不单独登记在线，由宿主标签页负责 / no separate presence from iframes
+      if (window.top !== window.self) {
+        return;
+      }
       // 清理旧的定时器 / 连接
       if (this.presenceSource) {
         this.presenceSource.close();
@@ -380,15 +430,34 @@
 
       console.log('[Presence] Watchdog started.');
 
-      // 前 10 秒不检查，给连接建立时间 / skip checks for the first 10s
+      // 前 30 秒不检查，给连接建立时间；后台标签页不做判断（浏览器会节流定时器，
+      // 容易造成误判→断开→重连的抖动）。连续两次异常才判定断线。
+      // Skip the first 30s (connection setup) and background tabs (throttled timers
+      // cause false positives). Require two consecutive failures before disconnecting.
       const watchdogStartTime = Date.now();
+      let failures = 0;
 
       this.watchdogTimer = setInterval(() => {
         if (this.isDisconnected) return;
-        if (Date.now() - watchdogStartTime < 10000) return;
+        if (Date.now() - watchdogStartTime < 30000) return;
+        if (document.visibilityState === 'hidden') {
+          failures = 0;
+          return;
+        }
+        // 没有订阅主题时不建立 SSE，也不判定断线 / no SSE without topics
+        if (this.topics.size === 0) {
+          failures = 0;
+          return;
+        }
 
         const sse = this.eventSource;
-        if (sse && sse.readyState !== EventSource.OPEN) {
+        if (sse && sse.readyState === EventSource.OPEN) {
+          failures = 0;
+          return;
+        }
+
+        failures++;
+        if (failures >= 2) {
           console.warn('[Mercure] SSE connection is not OPEN. Triggering disconnection...');
           this._handleDisconnection();
         }
@@ -402,14 +471,51 @@
       if (this._presenceLifecycleBound) return;
       this._presenceLifecycleBound = true;
 
+      // 仅用 pagehide（覆盖关闭/跳转/进 bfcache），避免 beforeunload 重复上报
+      // Use pagehide only (close/navigation/bfcache) so the offline beacon isn't sent twice.
       const unregister = () => this._unregisterPresence();
       window.addEventListener('pagehide', unregister);
-      window.addEventListener('beforeunload', unregister);
+
+      // 睡眠唤醒 / 网络恢复后立即自愈，而不是等看门狗（最多 30s+）慢慢发现。
+      // Heal immediately after wake / network recovery instead of waiting for the watchdog.
+      const heal = () => {
+        this._registerPresence();
+        if (this.isDisconnected) {
+          this._probeNow();
+          return;
+        }
+        const sse = this.eventSource;
+        if (!sse || (sse.readyState !== EventSource.OPEN && sse.readyState !== EventSource.CONNECTING)) {
+          this.connect();
+        }
+      };
 
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') {
-          this._registerPresence();
-        }
+        if (document.visibilityState === 'visible') heal();
+      });
+      window.addEventListener('online', heal);
+      window.addEventListener('pageshow', heal);
+      // 不再监听 window focus：切换窗口/DevTools 会频繁触发，造成看起来像轮询的重复登记
+      // No window focus listener: switching windows/devtools fires it often and looks like polling.
+    },
+
+    /**
+     * 立即探测一次（用于唤醒/恢复网络）/ run one probe immediately (wake/network recovery).
+     */
+    _probeNow: function () {
+      if (this.reconnectProbeTimer) {
+        clearInterval(this.reconnectProbeTimer);
+        clearTimeout(this.reconnectProbeTimer);
+        this.reconnectProbeTimer = null;
+      }
+      this._probeAttempts = 0;
+      $.ajax({
+        url: '/',
+        method: 'HEAD',
+        cache: false,
+        timeout: 3000,
+        success: () => this._handleReconnection(),
+        error: () => this._startReconnectionProbe(),
       });
     },
 
@@ -448,12 +554,15 @@
      * 注销在线（页面关闭/离开）/ unregister online (page close/leave).
      */
     _unregisterPresence: function () {
+      // 注销后清掉登记去重标记，让下一个页面能立即重新登记在线（否则跳转后会被 30s 去重挡住）
+      // Clear the dedupe mark so the next page can register online immediately after navigation.
+      try { sessionStorage.removeItem('ef_presence_registered'); } catch (e) { /* ignore */ }
       const url = '/api/presence/offline';
       try {
         if (navigator.sendBeacon) {
           navigator.sendBeacon(url);
         } else {
-          $.ajax({ url: url, method: 'POST', async: false });
+          $.ajax({ url, method: 'POST', async: false });
         }
       } catch (e) {
         /* ignore */
@@ -466,6 +575,12 @@
      * 订阅在线状态主题并做一次快照对齐 / subscribe to the presence topic and seed from a snapshot.
      */
     _initPresence: function () {
+      // 只有页面上确实有在线状态元素时才订阅 /presence，避免每个页面都占用一条 SSE。
+      // Only subscribe to /presence when the page actually renders presence markers, so plain
+      // pages don't consume one of the browser's few connections per origin.
+      if ($('[data-ef-presence-user]').length === 0) {
+        return;
+      }
       this.subscribe(this.config.presenceTopic);
       this._refreshPresenceSnapshot();
     },
@@ -486,7 +601,9 @@
         /* ignore */
       }
 
-      $.get('/api/presence/online').done((res) => {
+      // 加超时：服务繁忙时不让快照请求长期挂起（挂起会占用浏览器同源连接）
+      // Timeout so a busy server can't leave the snapshot request pending and block other requests.
+      $.ajax({ url: '/api/presence/online', method: 'GET', timeout: 6000 }).done((res) => {
         const users = (res && res.data && res.data.users) || [];
         try {
           sessionStorage.setItem('ef_presence_snapshot', JSON.stringify(users));
@@ -495,6 +612,8 @@
           /* ignore */
         }
         this._applyPresenceSnapshot(users);
+      }).fail(() => {
+        // 超时/失败时保留 SSE 推送与已有状态 / keep SSE updates and the existing map
       });
     },
 

@@ -1202,6 +1202,7 @@ h1, h2, h3 {
 /* 控件隐藏边框 / hide control border (per-field "显示边框" = off) */
 .ef-form-widget.ef-widget-no-border .ef-input,
 .ef-form-widget.ef-widget-no-border .ef-input-wrapper,
+.ef-form-widget.ef-widget-no-border .ef-tags-input,
 .ef-form-widget.ef-widget-no-border .ef-user-view,
 .ef-form-widget.ef-widget-no-border .ef-select-view,
 .ef-form-widget.ef-widget-no-border .ef-textarea,
@@ -1263,12 +1264,18 @@ h1, h2, h3 {
   outline: 1px dashed #1890ff;
   outline-offset: 0;
 }
+/* 文本控件不为文字加悬停虚线框（选中时整块已有高亮）/ no dashed hover frame on text-block text */
+.ef-form-widget.ef-text-block:hover > .ef-text-block-content,
+.ef-form-widget.ef-text-block:hover > .ef-description-text {
+  outline: none;
+}
 /* 悬停时不呈现输入框自身的 hover 边框（保持默认边框色） */
 .ef-form-widget:not(.ef-widget-no-border):hover .ef-user-view,
 .ef-form-widget:not(.ef-widget-no-border):hover .ef-department-view-single,
 .ef-form-widget:not(.ef-widget-no-border):hover .scope-input,
 .ef-form-widget:not(.ef-widget-no-border):hover .ef-select-view-single,
 .ef-form-widget:not(.ef-widget-no-border):hover .ef-input-wrapper,
+.ef-form-widget:not(.ef-widget-no-border):hover .ef-tags-input,
 .ef-form-widget:not(.ef-widget-no-border):hover .ef-textarea {
   border-color: #a7a7a7 !important;
 }
@@ -1279,6 +1286,7 @@ h1, h2, h3 {
 .ef-form-widget:not(.ef-widget-no-border) .scope-input:focus-within,
 .ef-form-widget:not(.ef-widget-no-border) .ef-select-view-single:focus-within,
 .ef-form-widget:not(.ef-widget-no-border) .ef-input-wrapper:focus-within,
+.ef-form-widget:not(.ef-widget-no-border) .ef-tags-input:focus-within,
 .ef-form-widget:not(.ef-widget-no-border) .ef-textarea:focus-within {
   border-color: #a7a7a7 !important;
   box-shadow: none !important;
@@ -1291,3 +1299,74 @@ h1, h2, h3 {
   outline: none !important;
   box-shadow: none !important;
 }
+
+/* 表格内控件拖动 / dragging a form control between table cells */
+.ef-form-widget.ef-widget-dragging {
+  opacity: .45;
+}
+.ef-widget-drag-ghost {
+  position: fixed;
+  z-index: 100000;
+  pointer-events: none;
+  border: 1px dashed #3b82f6;
+  border-radius: 4px;
+  background: rgba(59, 130, 246, .08);
+  box-sizing: border-box;
+}
+.ef-table td.ef-widget-drop-hover,
+.ef-table th.ef-widget-drop-hover {
+  outline: 2px dashed #3b82f6 !important;
+  outline-offset: -2px;
+  background-color: rgba(59, 130, 246, .08);
+}
+
+/* 文本控件：占满所在行/单元格，表现为纯文本 / text block fills its row or cell and looks like text */
+.ef-form-widget.ef-text-block {
+  display: flex !important;
+  align-items: center;
+  align-self: stretch;
+  width: 100% !important;
+  min-width: 0;
+}
+.ef-form-widget.ef-text-block .ef-text-block-content,
+.ef-form-widget.ef-text-block .ef-description-text {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+
+/* 自由定位图形：编辑器里悬停/拖动反馈 / free graphics: hover and drag feedback */
+#canvas .ef-graphic-free:hover { outline: 1px dashed rgba(22, 93, 255, 0.55); outline-offset: 3px; }
+#canvas .ef-graphic-free.ef-graphic-dragging { outline: 2px dashed #165DFF; outline-offset: 3px; }
+#canvas .ef-graphic-free { cursor: move; }
+
+/* 跟随布局的图形在 section 里（不在单元格内）：提示可拖入单元格 / flow graphic outside a cell is draggable */
+#canvas .section-content > .ef-form-widget[data-field-type="graphic"] > .ef-graphic { cursor: grab; }
+#canvas .section-content > .ef-form-widget[data-field-type="graphic"]:hover > .ef-graphic {
+  outline: 1px dashed rgba(22, 93, 255, 0.55);
+  outline-offset: 3px;
+}
+#canvas .section-content > .ef-form-widget[data-field-type="graphic"].ef-widget-dragging > .ef-graphic { cursor: grabbing; }
+
+/* 文字图形等比缩放手柄 / proportional resize handles */
+#canvas .ef-graphic { max-width: none; }
+.ef-graphic-resize-handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  box-sizing: border-box;
+  background: #fff;
+  border: 2px solid #165DFF;
+  border-radius: 2px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .25);
+  z-index: 30;
+}
+.ef-graphic-resize-handle[data-dir="se"] { right: -6px; bottom: -6px; cursor: nwse-resize; }
+.ef-graphic-resize-handle[data-dir="sw"] { left: -6px; bottom: -6px; cursor: nesw-resize; }
+.ef-graphic-resize-handle[data-dir="ne"] { right: -6px; top: -6px; cursor: nesw-resize; }
+.ef-graphic-resize-handle[data-dir="nw"] { left: -6px; top: -6px; cursor: nwse-resize; }
+.ef-graphic.ef-graphic-resizing { user-select: none; }
+body.ef-graphic-resizing-cursor,
+body.ef-graphic-resizing-cursor * { cursor: nwse-resize !important; }

@@ -15,6 +15,14 @@
             $('<div id="css-selection-overlay" style="position:absolute;pointer-events:none;border:2px solid #3b82f6;background:rgba(59,130,246,0.08);z-index:9999;display:none;transition:all 0.1s">').appendTo('#canvas');
         }
         selectionOverlay = $('#css-selection-overlay');
+        // 画布里可能已经带着一份（随设计一起保存下来的），这里统一外观并保持隐藏，
+        // 避免旧的内联样式（例如调试时改成的红框）跟着设计显示出来。
+        // A copy may arrive with the saved design; normalize its look and keep it hidden.
+        selectionOverlay.css({
+            position: 'absolute', pointerEvents: 'none',
+            border: '2px solid #3b82f6', background: 'rgba(59,130,246,0.08)',
+            zIndex: 9999, display: 'none', transition: 'all 0.1s'
+        });
     }
 
     function bindCanvasClick() {
@@ -68,8 +76,14 @@
         // 用捕获阶段监听整个文档的 scroll，保证拾取框始终跟随被滚动的内容。
         // A table scrolls inside itself; scroll does not bubble to #canvas. Capture scroll on the
         // document so the CSS pick overlay keeps following the scrolled content.
-        document.addEventListener('scroll', function() {
-            if (selectedEl) updateOverlay();
+        // 只处理画布自身/其内部的滚动：右侧属性栏等外部容器滚动时拾取框无需重算，
+        // 更不该因此被显示出来（画布内元素的位置不会因面板滚动而改变）。
+        // Only canvas-related scrolls matter: the panel's own scroll must not touch the overlay.
+        document.addEventListener('scroll', function(e) {
+            if (!selectedEl) return;
+            var target = e.target;
+            if (target !== document && target !== window && !$(target).closest('#canvas').length) return;
+            updateOverlay();
         }, true);
     }
 
@@ -82,14 +96,22 @@
         return el && $(el).closest('table, .ef-table-component').length > 0;
     }
 
+    // 表单控件与表格由各自的选中样式表达，CSS 拾取框对它们一律隐藏。
+    // 关键：隐藏后任何滚动都不能再把它显示回来——右侧属性栏的滚动会触发 document 捕获监听，
+    // 之前就是这里把「已隐藏的拾取框」重新画到部门等控件上，看起来像控件多了蓝色边框。
+    // Form fields and tables have their own selection UI; the pick overlay stays hidden and is
+    // never re-shown by a scroll (the properties panel's scroll used to resurrect it).
+    function isOverlaySuppressed(el) {
+        return isFormFieldEl(el) || isTableEl(el);
+    }
+
     function selectElement(el) {
-        if (el && el.id === 'canvas') { clearSelection(); return; }
+        if (el && (el.id === 'canvas' || el.id === 'css-selection-overlay' || el.id === 'css-drag-rect')) { clearSelection(); return; }
         if (el && $(el).closest('.section-header, .section-controls, .add-section-button, .ef-table-controls').length) return;
         // 表单控件 / 表格单元格：优先各自的选中面板，不叠加 CSS 选择框、不切到 CSS tab
-        var isFormField = isFormFieldEl(el);
-        var isTable = isTableEl(el);
+        var suppressed = isOverlaySuppressed(el);
         selectedEl = el;
-        if (isFormField || isTable) {
+        if (suppressed) {
             if (selectionOverlay) selectionOverlay.hide();
             updateCssPanel();
             dispatchEvent('cssElementSelected', { element: el });
@@ -119,10 +141,9 @@
             }
         });
         if (elements.length > 0) {
-            var isFormField = isFormFieldEl(elements[0]);
-            var isTable = isTableEl(elements[0]);
+            var suppressed = isOverlaySuppressed(elements[0]);
             selectedEl = elements[0];
-            if (isFormField || isTable) {
+            if (suppressed) {
                 if (selectionOverlay) selectionOverlay.hide();
                 updateCssPanel();
                 dispatchEvent('cssElementSelected', { element: selectedEl, elements: elements });
@@ -137,6 +158,9 @@
 
     function updateOverlay() {
         if (!selectedEl || !selectionOverlay) return;
+        // 表单控件 / 表格：拾取框保持隐藏（滚动不得把它重新显示出来）
+        // Keep it hidden for form fields / tables — scrolling must not bring it back.
+        if (isOverlaySuppressed(selectedEl)) { selectionOverlay.hide(); return; }
         var $el = $(selectedEl);
         var canvasOffset = $('#canvas').offset();
         var elOffset = $el.offset();
@@ -156,7 +180,10 @@
         var $el = $(selectedEl);
         var tagName = selectedEl.tagName.toLowerCase();
         var idInfo = selectedEl.id ? '#' + selectedEl.id : '';
-        var classes = (selectedEl.className || '').split(' ').filter(Boolean);
+        // SVG 元素的 className 不是字符串（SVGAnimatedString），统一读 class 属性
+        // SVG elements expose SVGAnimatedString for className; read the class attribute.
+        var classAttr = selectedEl.getAttribute ? (selectedEl.getAttribute('class') || '') : '';
+        var classes = classAttr.split(/\s+/).filter(Boolean);
         var classInfo = classes.length ? '.' + classes.join('.') : '';
         $('#css-selected-info').text('<' + tagName + idInfo + classInfo + '>');
         var inlineStyle = $el.attr('style') || '';
@@ -257,8 +284,12 @@
             }
         });
         $('#css-select-children').on('click', function() {
-            if (selectedEl && selectedEl.children.length > 0) {
-                selectElement(selectedEl.children[0]);
+            if (!selectedEl || selectedEl.children.length === 0) return;
+            for (var i = 0; i < selectedEl.children.length; i++) {
+                var child = selectedEl.children[i];
+                if (child.id === 'css-selection-overlay' || child.id === 'css-drag-rect') continue;
+                selectElement(child);
+                return;
             }
         });
     }

@@ -896,23 +896,72 @@ $(document).ready(function() {
         return $el;
     }
 
-    function markComponentSelected($el) {
+    /**
+     * 给可见盒模型加选中描边 / draw the selection outline on the visible box.
+     * display:contents 的包装器取第一个子元素；控件预览重绘后也要重新应用。
+     * display:contents wrappers use their first child; re-apply after a preview re-render.
+     */
+    function applySelectedVisual($el) {
+        if (!$el || !$el.length) { return; }
         const $target = getSelectableChild($el);
+        $target.addClass('selected-visual').css({
+            outline: '3px solid #1890ff',
+            outlineOffset: '0'
+        });
+    }
+    window.efApplySelectedVisual = applySelectedVisual;
+
+    /**
+     * 表格单元格内控件的右上角删除图标 / delete icon for a control inside a table cell.
+     * 控件预览重绘会替换内部节点，图标需要能重新挂上。
+     * Preview re-renders replace inner nodes, so the icon must be re-attachable.
+     */
+    function applyWidgetDeleteButton($el) {
+        if (!$el || !$el.length) { return; }
+        if (!$el.hasClass('ef-form-widget') || !$el.closest('.ef-table').length || !$el.closest('.canvas, #canvas').length) { return; }
+        if ($el.find('.ef-widget-delete-btn').length) { return; }
+        const $target = getSelectableChild($el);
+        $target.css('position', 'relative');
+        const $del = $('<span class="ef-widget-delete-btn" title="' + t('viewEditor.deleteControl') + '"><i class="fa fa-times"></i></span>');
+        $del.on('mousedown', function(e) {
+            e.stopPropagation();
+            e.preventDefault();
+        });
+        $del.on('click', function(e) {
+            e.stopPropagation();
+            e.preventDefault();
+            $(this).closest('.ef-form-widget').remove();
+            clearComponentSelection();
+            $(document).trigger('componentDeselected');
+        });
+        $target.append($del);
+    }
+
+    /** 选中外观（描边 + 删除图标）/ selection chrome (outline + delete icon) */
+    function applySelectedChrome($el) {
+        applySelectedVisual($el);
+        applyWidgetDeleteButton($el);
+    }
+    window.efApplySelectedChrome = applySelectedChrome;
+
+    function markComponentSelected($el) {
         // 表格区域内不再保留关闭图标 / drop any leftover close icon inside a table
         if ($el.closest('.ef-table').length) {
             $el.closest('.ef-table').find('.ef-component-close-btn').remove();
         }
         $el.addClass('selected');
-        $target.addClass('selected-visual').css({
-            outline: '3px solid #1890ff',
-            outlineOffset: '0'
-        });
+        applySelectedVisual($el);
+        const $target = getSelectableChild($el);
         // 在组件右上角添加关闭图标。
         // 表格（及其单元格内组件）不再显示该删除图标——表格删除改用右下角的删除按钮。
         // Skip the close icon for the table and components inside a table; table deletion now uses
         // the quick-action button at the bottom-right.
         if (!$el.closest('.ef-table').length && $el.closest('.canvas, #canvas').length && !$el.find('.ef-component-close-btn').length) {
-            $target.css('position', 'relative');
+            // 自由定位图形已经是 absolute，不能改成 relative（会丢失坐标）。
+            // A free graphic is already absolute; changing it to relative would lose its position.
+            if (!$el.hasClass('ef-graphic-free')) {
+                $target.css('position', 'relative');
+            }
             const $btn = $(t('viewEditorSecPropsJs.js5'));
             $btn.on('mousedown', function(e) {
                 e.stopPropagation();
@@ -926,26 +975,21 @@ $(document).ready(function() {
             $target.prepend($btn);
         }
 
-        // 表格单元格内的控件：表格区域不显示通用关闭图标，这里给选中的控件补一个小的“删除”图标
-        // Controls inside table cells: the generic close icon is suppressed for tables, so give the
-        // selected control its own small delete icon at the top-right.
-        if ($el.hasClass('ef-form-widget') && $el.closest('.ef-table').length && $el.closest('.canvas, #canvas').length && !$el.find('.ef-widget-delete-btn').length) {
-            $target.css('position', 'relative');
-            const $del = $('<span class="ef-widget-delete-btn" title="' + t('viewEditor.deleteControl') + '"><i class="fa fa-times"></i></span>');
-            $del.on('mousedown', function(e) {
-                e.stopPropagation();
-                e.preventDefault();
-            });
-            $del.on('click', function(e) {
-                e.stopPropagation();
-                e.preventDefault();
-                $(this).closest('.ef-form-widget').remove();
-                clearComponentSelection();
-                $(document).trigger('componentDeselected');
-            });
-            $target.append($del);
-        }
+        applyWidgetDeleteButton($el);
     }
+
+    /**
+     * 统一的画布组件选中入口 / shared canvas component selection.
+     *
+     * 自由定位图形没有 .editor-field-row 包裹，点击时不会触发行选择器；
+     * 这里复用同一套清除/高亮/事件逻辑。
+     */
+    window.efSelectCanvasComponent = function ($el) {
+        if (!$el || !$el.length) { return; }
+        clearComponentSelection();
+        markComponentSelected($el);
+        $(document).trigger('componentSelected', [$el[0]]);
+    };
 
     // 监听组件选择变化
     $('#canvas').on('click', '.ef-table', function(e) {
@@ -1201,6 +1245,11 @@ $(document).ready(function() {
     $(document).on('mousedown', '.ef-table .ef-form-widget, .ef-table .ef-form-label', function(e) {
         if ($(e.target).closest('.drag-handle').length) return;
         e.preventDefault();
+        // 选中控件时不再冒泡：属性面板可能重绘控件预览，事件目标会脱离文档，
+        // 画布的 mousedown 反选逻辑会误判为点击空白处而取消选择。
+        // Stop bubbling: showing the panel may re-render the widget, detaching the event target,
+        // and the canvas mousedown handler would then wrongly deselect the control.
+        e.stopPropagation();
         const $target = $(this);
         // 取消单元格聚焦（去掉蓝色边框）/ clear the cell's focus (remove the blue border)
         $('.ef-table td[data-cell-active="true"], .ef-table th[data-cell-active="true"], .ef-table-component td[data-cell-active="true"], .ef-table-component th[data-cell-active="true"]').removeAttr('data-cell-active');
@@ -1254,6 +1303,8 @@ $(document).ready(function() {
     $(document).on('mousedown', '.canvas, #canvas', function(e) {
         // 浮动 label 编辑器（在 body 层）不属于画布组件，不触发反选
         if ($(e.target).closest('[data-ef-label-editor]').length) return;
+        // 事件目标在处理过程中被重绘替换时不做反选 / skip when the target was re-rendered during handling
+        if (!e.target.isConnected) return;
         // 字段行的选择/反选由 .editor-field-row 自身 handler 管理
         if (!$(e.target).closest('.ef-table, .ef-text, .ef-image, .ef-form-label, .ef-form-widget, .item-block.selected, .ef-row.selected, .editor-field-row').length) {
             clearComponentSelection();

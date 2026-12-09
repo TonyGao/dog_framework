@@ -50,6 +50,8 @@ $(document).ready(function () {
     if (!$ctrl || !$ctrl.length) { return; }
     var mode = $ctrl.find('.ef-department-view-input').attr('mode') || 'single';
     var $btn = $ctrl.children('.ef-department-view-clear-btn');
+    // 多选时右侧留出图标区 / reserve the right icon gutter in multiple mode
+    $ctrl.toggleClass('is-multiple', mode === 'multiple');
     if (mode !== 'multiple') { $btn.remove(); return; }
     if (!$btn.length) {
       var label = escAttr(deptClearLabel());
@@ -614,10 +616,14 @@ $(document).ready(function () {
       // 公司变了则重新加载树
       if (companyChanged) {
         let requestUrl = departmentInput.attr('data-modal-url') || '/admin/org/department/singleSelect';
-        let requestData = companyId ? { companyId: companyId } : {};
-        let cacheKey = companyId
-          ? 'org.singleDepartment.v7.' + companyId
-          : 'org.singleDepartment.v7';
+        // 可选范围也要带给弹窗（树要按范围裁剪）/ pass the scope so the modal tree is pruned
+        let deptScope = departmentInput.attr('data-scope') || '';
+        let requestData = {};
+        if (companyId) { requestData.companyId = companyId; }
+        if (deptScope) { requestData.scope = deptScope; }
+        let cacheKey = 'org.singleDepartment.v9'
+          + (companyId ? '.' + companyId : '')
+          + (deptScope ? '.' + deptScope : '');
         modal.find('.department-tree-wrapper').html('');
         const cached = await Common.getCache(cacheKey);
         if (cached !== null) {
@@ -750,13 +756,17 @@ $(document).ready(function () {
       modal.show();
       renderDepartmentPlaceholder(modal);
 
-      // 构建缓存key和请求URL，考虑companyId
-      let cacheKey = companyId
-        ? 'org.singleDepartment.v7.' + companyId
-        : 'org.singleDepartment.v7';
+      // 构建缓存key和请求URL，考虑 companyId 与可选范围
+      // Cache key / request include companyId and the optional scope.
+      let deptScope2 = departmentInput.attr('data-scope') || '';
+      let cacheKey = 'org.singleDepartment.v9'
+        + (companyId ? '.' + companyId : '')
+        + (deptScope2 ? '.' + deptScope2 : '');
       // Support custom modal URL from data attribute, fallback to default
       let requestUrl = departmentInput.attr('data-modal-url') || '/admin/org/department/singleSelect';
-      let requestData = companyId ? { companyId: companyId } : {};
+      let requestData = {};
+      if (companyId) { requestData.companyId = companyId; }
+      if (deptScope2) { requestData.scope = deptScope2; }
 
       // 调用部门接口，如果已经调用过就不再调用了，而是直接使用缓存
       let singleDepCache = await Common.getCache(cacheKey);

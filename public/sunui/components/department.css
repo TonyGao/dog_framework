@@ -355,17 +355,21 @@
   cursor: pointer;
 }
 
-/* 多选部门：一键清空按钮（位于放大镜左侧，有已选项时显示）/
-   clear-all button for multiple-select controls (left of the magnifier, shown when items exist) */
+/* 多选部门：一键清空按钮（整体选中值区域右上角，放大镜上方，有已选项时显示）/
+   clear-all button for multiple-select controls (top-right of the value area, above the magnifier) */
 .ef-department-view-single .ef-department-view-clear-btn {
   position: absolute;
-  right: 36px;
-  top: 50%;
-  transform: translateY(-50%);
-  height: auto;
-  padding-left: 0;
-  color: rgb(78, 89, 105);
+  right: 6px;
+  top: 2px;
+  transform: none;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 0;
   display: none;
+  align-items: center;
+  justify-content: center;
+  color: rgb(78, 89, 105);
   z-index: 2;
 }
 .ef-department-view-single .ef-department-view-clear-btn.is-visible {
@@ -375,6 +379,9 @@
   color: #ef4444;
   cursor: pointer;
 }
+/* 多选时右侧留出图标区：已选标签及其「编码」等展示不会被图标压住
+   Right gutter in multiple mode so tags / extra info never sit under the icons. */
+.ef-department-view-single.is-multiple { padding-right: 44px; }
 
 .ef-trigger-popup-close-button {
   position: absolute;

@@ -23,12 +23,21 @@
     return DEFAULT_BG;
   }
 
+  /** 常规底色 / regular (filled) background */
+  function regularColor(w) {
+    return w.getAttribute('data-regular-bg') || '';
+  }
+
   // 控件是否有值 / whether the control currently has a value
   function hasValue(w) {
     var type = w.getAttribute('data-field-type') || '';
     if (type === 'user') { return w.querySelectorAll('.ef-user-selection-li').length > 0; }
     if (type === 'department') { return w.querySelectorAll('.ef-department-selection-li').length > 0; }
+    // 公司 / 职务级别 / 岗位等通用范围选择器 / all generic scope selectors
+    if (w.querySelector('.ef-org-selector')) { return w.querySelectorAll('.scope-tag').length > 0; }
     if (type === 'company') { return w.querySelectorAll('.scope-tag').length > 0; }
+    // 标签输入以 chips 判断是否有值 / tags: chips are the value
+    if (type === 'tags') { return w.querySelectorAll('.ef-tag').length > 0; }
 
     var els = w.querySelectorAll('input:not([type="hidden"]), textarea, select');
     for (var i = 0; i < els.length; i++) {
@@ -46,21 +55,25 @@
   }
 
   function controlEl(w) {
-    return w.querySelector('.ef-user-view, .ef-input-wrapper, .ef-select-view, .ef-textarea-wrapper, .ef-textarea');
+    return w.querySelector('.ef-user-view, .ef-input-wrapper, .ef-select-view, .ef-textarea-wrapper, .ef-textarea, .ef-tags-input, .scope-input');
   }
 
   // 按“是否有值”应用/去除底色 / apply or remove the background based on the value
   function apply(w) {
-    if (!w || w.getAttribute('data-required') !== 'true') { return; }
+    if (!w) { return; }
+    var required = w.getAttribute('data-required') === 'true';
+    var regular = regularColor(w);
+    if (!required && regular === '') { return; }
     var control = controlEl(w);
-    if (hasValue(w)) {
-      w.classList.remove('ef-widget-required');
-      if (control) { control.style.backgroundColor = ''; } else { w.style.backgroundColor = ''; }
-    } else {
-      w.classList.add('ef-widget-required');
-      var color = defaultColor(w);
-      if (control) { control.style.backgroundColor = color; } else { w.style.backgroundColor = color; }
-    }
+    // 旧版保存可能把必填底色写进了控件根节点：有子控件时清掉，避免底色一直残留
+    // Older saves may have painted the root node; clear it when a child control exists.
+    if (control && w.style && w.style.backgroundColor) { w.style.backgroundColor = ''; }
+
+    var empty = required && !hasValue(w);
+    var color = empty ? defaultColor(w) : regular;
+    w.classList.toggle('ef-widget-required', empty);
+    if (control) { control.style.backgroundColor = color || ''; }
+    else { w.style.backgroundColor = color || ''; }
   }
 
   // 监听控件内部变化（标签增删、弹窗确定、数据关联带入等）
@@ -74,14 +87,17 @@
   }
 
   function bind(w) {
-    if (!w || w.getAttribute('data-required') !== 'true') { return; }
+    if (!w) { return; }
+    var required = w.getAttribute('data-required') === 'true';
+    var regular = w.getAttribute('data-regular-bg');
+    if (!required && (regular === null || regular === '')) { return; }
     apply(w);
-    observe(w);
+    if (required) { observe(w); }
   }
 
   function init(root) {
     var scope = root || document;
-    var list = scope.querySelectorAll('.ef-form-widget[data-required="true"]');
+    var list = scope.querySelectorAll('.ef-form-widget[data-required="true"], .ef-form-widget[data-regular-bg]');
     for (var i = 0; i < list.length; i++) { bind(list[i]); }
   }
 
@@ -97,7 +113,7 @@
         muts.forEach(function (m) {
           Array.prototype.forEach.call(m.addedNodes, function (n) {
             if (!n || n.nodeType !== 1) { return; }
-            if (n.matches && n.matches('.ef-form-widget[data-required="true"]')) { bind(n); }
+            if (n.matches && n.matches('.ef-form-widget[data-required="true"], .ef-form-widget[data-regular-bg]')) { bind(n); }
             if (n.querySelectorAll) { init(n); }
           });
         });

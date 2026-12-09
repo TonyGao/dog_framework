@@ -286,28 +286,51 @@
         break;
         
       case 'paste':
-        // 粘贴内容到所有选中的单元格
+        // 粘贴内容到所有选中的单元格：只写入纯文本，保留单元格自身的格式（背景/边框/对齐/内容层样式）
+        // Paste plain text into the selected cells; keep each cell's own formatting.
         navigator.clipboard.readText().then(text => {
           const pasteLines = text.split('\n');
-          
+          let pasted = 0;
+          let skipped = 0;
+
           $targetCells.each(function(index) {
             const $currentCell = $(this);
             // 保存现有的td-handle元素
             const $handles = $currentCell.find('.td-handle').detach();
-            
+
             // 如果有多行内容，按顺序分配给不同单元格
             const contentIndex = index < pasteLines.length ? index : 0;
             const cellContent = pasteLines[contentIndex] || '';
-            
-            // 设置新内容
-            $currentCell.html(cellContent);
-            
+
+            const $content = $currentCell.find('.cell-content').first();
+            // 含控件的单元格不覆盖，避免误删表单项 / never overwrite cells that hold a control
+            if ($content.find('.ef-component, [data-field-name]').length) {
+              $currentCell.append($handles);
+              skipped++;
+              return;
+            }
+
+            // 只替换文本节点：保留 .cell-content 的 style/class 与单元格样式
+            // Replace text only so the cell keeps its style and classes.
+            if ($content.length) {
+              $content.empty().text(cellContent);
+            } else {
+              $currentCell.children().not($handles).remove();
+              $currentCell.append(document.createTextNode(cellContent));
+            }
+
             // 重新添加td-handle元素
             $currentCell.append($handles);
+            pasted++;
           });
-          
+
           if (window.$.alert) {
-            window.$.alert.success(t('viewEditorTableCtxJs.js3', {p1: $targetCells.length}));
+            if (skipped > 0) {
+              window.$.alert.warning(t('viewEditorTableCtxJs.js15', {p1: skipped}), { percent: '40%', closable: true });
+            }
+            if (pasted > 0) {
+              window.$.alert.success(t('viewEditorTableCtxJs.js3', {p1: pasted}));
+            }
           }
         }).catch(() => {
           if (window.$.alert) {
@@ -418,6 +441,8 @@
           const className = $templateCell.attr('class') || '';
           const rowspan = $templateCell.attr('rowspan') || '1';
           const colspan = $templateCell.attr('colspan') || '1';
+          // 手动设置的边框需一并继承 / inherit hand-set borders (data-custom-border)
+          const customBorder = $templateCell.attr('data-custom-border');
           
           // 移除选中状态的outline样式
           style = style.replace(/outline:\s*[^;]+;?/g, '');
@@ -443,6 +468,7 @@
             'key-event': 'dblclick',
             'key-scope': '.ef-table-component'
           });
+          if (customBorder) { $newCell.attr('data-custom-border', customBorder); }
           
           // 添加内容div（沿用模板单元格的文字格式）
           const $contentDiv = buildContentDivFromTemplate($templateCell);
@@ -480,10 +506,6 @@
       const $tableComponent = $table.closest('.ef-table-component');
       window.viewEditor.bindTableComponentEvents($tableComponent);
     }
-    
-    if (window.$.alert) {
-      window.$.alert.success(t('viewEditorTableCtxJs.js6', {p1: count}));
-    }
   }
   
   // 插入列
@@ -509,6 +531,8 @@
         const templateClass = $targetCell.attr('class') || '';
         const templateRowspan = $targetCell.attr('rowspan') || '1';
         const templateColspan = $targetCell.attr('colspan') || '1';
+        // 手动设置的边框需一并继承 / inherit hand-set borders (data-custom-border)
+        const templateCustomBorder = $targetCell.attr('data-custom-border');
         
         // 移除选中状态的outline样式
         templateStyle = templateStyle.replace(/outline:\s*[^;]+;?/g, '');
@@ -531,6 +555,7 @@
           'key-event': 'dblclick',
           'key-scope': '.ef-table-component'
         });
+        if (templateCustomBorder) { $newCell.attr('data-custom-border', templateCustomBorder); }
         
         // 添加内容div（沿用模板单元格的文字格式）
         const $contentDiv = buildContentDivFromTemplate($targetCell);

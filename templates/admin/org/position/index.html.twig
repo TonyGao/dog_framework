@@ -116,6 +116,31 @@
 		
 		// 为新增岗位按钮绑定点击事件
 		$(document).ready(function() {
+			// 把重名开关放进表格工具栏 / move the switch into the datagrid toolbar
+			var $settingsBar = $('#position-settings-bar');
+			var $toolbarContent = $('.org-structure-container .toolbar-box.sortable-toolbar-box .toolbar-content').first();
+			if ($settingsBar.length && $toolbarContent.length) {
+				$toolbarContent.append($settingsBar);
+				// inline-flex：块级 flex 会强制另起一行 / inline-flex keeps it on the button line
+				$settingsBar.css({ display: 'inline-flex', verticalAlign: 'middle' });
+			}
+			// 岗位重名开关：立即保存 / allow-duplicate setting: save immediately
+			$('#position-allow-duplicate-wrapper').on('click', function () {
+				var $sw = $(this);
+				setTimeout(function () {
+					var on = $sw.attr('aria-checked') === 'true';
+					$.ajax({
+						url: '{{ path('org_position_allow_duplicate_name') }}',
+						method: 'POST',
+						contentType: 'application/json',
+						data: JSON.stringify({ allow: on })
+					}).fail(function (xhr) {
+						// 失败回滚开关 / revert on failure
+						$sw.attr('aria-checked', on ? 'false' : 'true');
+						alert(window.apiMsg ? window.apiMsg(xhr) : t('posIndex.saveSettingFailed'));
+					});
+				}, 0);
+			});
 			$('#add-position-button').on('click', function() {
 				openPositionCreateDrawer();
 			});
@@ -258,6 +283,13 @@
 {% block app_content_container %}
 	<div class="org-structure-container">
 		<div class="outside-wrapper" style="padding: 20px;">
+			<div class="position-settings" id="position-settings-bar" style="display:none;align-items:center;gap:8px;padding:0 6px;flex:0 0 auto;flex-wrap:nowrap;white-space:nowrap;">
+				<span style="font-size:13px;color:#334155;">{{ 'posIndex.allowDuplicateName'|trans }}</span>
+				<div class="ef-switch ef-switch-type-circle{{ allowDuplicateName ?? true ? ' ef-switch-checked' : '' }}" id="position-allow-duplicate-wrapper" role="switch" tabindex="0" aria-checked="{{ allowDuplicateName ?? true ? 'true' : 'false' }}">
+					<div class="ef-switch-handle"></div>
+					<input type="hidden" id="position-allow-duplicate" value="{{ allowDuplicateName ?? true ? '1' : '0' }}">
+				</div>
+			</div>
 			{{ grid.dataGrid(
                     tableData|default([]),
                     columns|default([]),

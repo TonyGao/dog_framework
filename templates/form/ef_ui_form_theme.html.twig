@@ -22,6 +22,20 @@
 
 {# Widgets #}
 
+{%- block color_widget -%}
+    {# 颜色控件：色块 + 可编辑色值 + 清空 + 原生取色器（不提交）/ color: swatch + hex + clear + native picker #}
+    {%- set _allowClear = attr['data-color-allow-clear']|default('true') != 'false' -%}
+    {%- set _showValue = attr['data-color-show-value']|default('true') != 'false' -%}
+    {%- set _initial = value is not empty ? value : (attr['data-default-color']|default('')) -%}
+    {%- set attr = attr|merge({'class': ('ef-color-value ef-input ef-input-size-medium ' ~ (attr.class|default('')))|trim}) -%}
+    <span class="ef-color-field{% if not _allowClear %} ef-color-no-clear{% endif %}{% if not _showValue %} ef-color-no-value{% endif %}" data-color-field>
+        <button type="button" class="ef-color-swatch{% if _initial is empty %} is-empty{% endif %}" style="--ef-color: {{ _initial|default('transparent') }};" aria-label="{{ 'formControl.pickColor'|trans }}"></button>
+        <input type="text" {{ block('widget_attributes') }}{% if value is not empty %} value="{{ value }}"{% endif %} autocomplete="off" spellcheck="false">
+        {% if _allowClear %}<button type="button" class="ef-color-clear" aria-label="{{ 'formControl.clearColor'|trans }}"><i class="fa-solid fa-xmark"></i></button>{% endif %}
+        <input type="color" class="ef-color-native" value="{{ _initial is not empty ? _initial : '#000000' }}" tabindex="-1" aria-hidden="true">
+    </span>
+{%- endblock -%}
+
 {%- block form_widget_simple -%}
     {%- if attr is not defined or attr is not iterable -%}
         {%- set attr = {} -%}
@@ -86,6 +100,39 @@
                {% if disabled %} disabled="disabled" {% endif %}/>
     {%- endif -%}
 {%- endblock form_widget_simple -%}
+
+{# 标签输入 / Tags input: chips + 隐藏域提交 JSON 数组 / chips + hidden JSON value #}
+{%- block tags_widget -%}
+    {%- if attr is not defined or attr is not iterable -%}
+        {%- set attr = {} -%}
+    {%- endif -%}
+    {%- set isReadonly = attr.readonly is defined and attr.readonly -%}
+    {%- set isRounded = attr.rounded is defined and attr.rounded -%}
+    {%- set rawValue = value is iterable ? value|json_encode : value -%}
+    {%- set tagList = tags|default([]) -%}
+    <div class="ef-tags-input{% if isRounded %} ef-tags-rounded{% endif %}{% if isReadonly %} ef-tags-readonly{% endif %}{% if disabled %} ef-tags-disabled{% endif %}"
+         data-tags-widget="1"
+         data-tags-remove-label="{{ 'formControl.tagsRemove'|trans }}">
+        <span class="ef-tags-list">
+            {%- for tag in tagList -%}
+                <span class="ef-tag" data-value="{{ tag }}">
+                    <span class="ef-tag-text">{{ tag }}</span>
+                    {%- if not isReadonly and not disabled -%}
+                        <button type="button" class="ef-tag-remove"
+                                title="{{ 'formControl.tagsRemove'|trans }}"
+                                aria-label="{{ 'formControl.tagsRemove'|trans }}">&times;</button>
+                    {%- endif -%}
+                </span>
+            {%- endfor -%}
+        </span>
+        <input type="text" class="ef-tags-entry"
+               placeholder="{{ attr.placeholder|default('') }}"
+               autocomplete="off"
+               {% if isReadonly or disabled %} readonly="readonly"{% endif %}
+               {% if disabled %} disabled="disabled"{% endif %}>
+        <input type="hidden" {{ block('widget_attributes') }} value="{{ rawValue }}">
+    </div>
+{%- endblock tags_widget -%}
 
 {%- block textarea_widget -%}
   {%- set isReadonly = attr.readonly is defined and attr.readonly -%}
@@ -188,14 +235,10 @@
   <div {{ block('widget_container_attributes') }} class="ef-{{ is_radio ? 'radio' : 'checkbox' }}-group ef-{{ is_radio ? 'radio' : 'checkbox' }}-group-direction-horizontal">
     {%- for child in form %}
       <label class="ef-{{ is_radio ? 'radio' : 'checkbox' }}{% if child.vars.checked %} ef-{{ is_radio ? 'radio' : 'checkbox' }}-checked{% endif %}">
-        <input type="{{ is_radio ? 'radio' : 'checkbox' }}" id="{{ child.vars.id }}" name="{{ child.vars.full_name }}" class="ef-{{ is_radio ? 'radio' : 'checkbox' }}-target" value="{{ child.vars.value }}" {% if child.vars.checked %}checked="checked"{% endif %} {% if child.vars.disabled %}disabled="disabled"{% endif %} />
+        <input type="{{ is_radio ? 'radio' : 'checkbox' }}" id="{{ child.vars.id }}" name="{{ child.vars.full_name }}" class="ef-{{ is_radio ? 'radio' : 'checkbox' }}-target" value="{{ child.vars.value }}" {% if child.vars.checked %}checked="checked"{% endif %} {% if child.vars.disabled %}disabled="disabled"{% endif %}{% if is_radio and child.vars.required|default(false) %} required="required"{% endif %} />
         <span class="ef-icon-hover ef-{{ is_radio ? 'radio' : 'checkbox' }}-icon-hover{% if child.vars.checked %} ef-icon-hover-disabled{% endif %}">
           {% if is_radio %}
-            <span class="ef-radio-icon">
-              {%- if child.vars.checked -%}
-                <svg aria-hidden="true" focusable="false" viewBox="0 0 1024 1024" width="200" height="200" fill="currentColor" class="ef-radio-icon-check"><path d="M512 960c-247.039484 0-448-200.960516-448-448S264.960516 64 512 64s448 200.960516 448 448-200.960516 448-448 448z m0-85.333333c200.277935 0 362.666667-162.388732 362.666667-362.666667S712.277935 149.333333 512 149.333333 149.333333 311.722065 149.333333 512s162.388732 362.666667 362.666667 362.666667z m0-192c-94.256516 0-170.666667-76.410151-170.666667-170.666667S417.743484 341.333333 512 341.333333s170.666667 76.410151 170.666667 170.666667-76.410151 170.666667-170.666667 170.666667z" p-id="840"></path></svg>
-              {%- endif -%}
-            </span>
+            <span class="ef-radio-icon"></span>
           {% else %}
             <div class="ef-checkbox-icon">
               {%- if child.vars.checked -%}
@@ -229,11 +272,7 @@
   <label class="ef-radio{% if checked %} ef-radio-checked{% endif %}">
     <input type="radio" class="ef-radio-target" {{ block('widget_attributes') }}{% if value is defined %} value="{{ value }}"{% endif %}{% if checked %} checked="checked"{% endif %} />
     <span class="ef-icon-hover ef-radio-icon-hover{% if checked %} ef-icon-hover-disabled{% endif %}">
-        <span class="ef-radio-icon">
-          {%- if checked -%}
-            <svg aria-hidden="true" focusable="false" viewBox="0 0 1024 1024" width="200" height="200" fill="currentColor" class="ef-radio-icon-check"><path d="M512 960c-247.039484 0-448-200.960516-448-448S264.960516 64 512 64s448 200.960516 448 448-200.960516 448-448 448z m0-85.333333c200.277935 0 362.666667-162.388732 362.666667-362.666667S712.277935 149.333333 512 149.333333 149.333333 311.722065 149.333333 512s162.388732 362.666667 362.666667 362.666667z m0-192c-94.256516 0-170.666667-76.410151-170.666667-170.666667S417.743484 341.333333 512 341.333333s170.666667 76.410151 170.666667 170.666667-76.410151 170.666667-170.666667 170.666667z" p-id="840"></path></svg>
-          {%- endif -%}
-        </span>
+        <span class="ef-radio-icon"></span>
     </span>
   </label>
 {%- endblock radio_widget %}
@@ -395,7 +434,16 @@
 {%- block choice_widget_collapsed -%}
     {% set selectInputId = random() %}
     {% set selectContentId = random() %}
-    {% set isDefault = value is not empty %}
+    {%- set isMultiple = multiple|default(false) -%}
+    {%- set isReadonly = attr.readonly is defined and attr.readonly -%}
+    {%- set isDisabled = isReadonly or (disabled|default(false)) -%}
+    {%- set isSearchable = attr['data-searchable']|default('true') != 'false' -%}
+    {%- set isClearable = attr['data-clearable']|default('true') != 'false' -%}
+    {%- set selectedValues = isMultiple
+        ? (value is iterable ? value|filter(v => v is not none and v != '') : (value is not empty ? [value] : []))
+        : (value is not empty ? [value] : []) -%}
+    {%- set isDefault = selectedValues|length > 0 -%}
+    {%- set placeholderText = attr.placeholder is defined and attr.placeholder ? attr.placeholder : 'formControl.pickPlaceholder'|trans -%}
     {% set real_id = id %}
     {% set id = id ~ '_hidden' %}
     {%- set wrapper_class = attr.wrapper_class|default('') -%}
@@ -403,21 +451,33 @@
         {%- set wrapper_class = wrapper_class ~ ' ef-input-rounded' -%}
     {%- endif -%}
     {%- set wrapper_style = '' -%}
-    {%- if attr.height|default(false) -%}
+    {# 多选要随 chips 换行，不能锁死高度 / multi chips wrap, so no fixed height #}
+    {%- if attr.height|default(false) and not isMultiple -%}
         {%- set wrapper_class = wrapper_class ~ ' ef-input-h' ~ attr.height -%}
         {%- set wrapper_style = 'height: ' ~ attr.height ~ 'px;' -%}
     {%- endif -%}
-    {%- set attr = attr|merge({'wrapper_class': false, 'rounded': false, 'height': false}) -%}
-    <input type="hidden" component="select" {{ block('widget_attributes') }} {% if isDefault %} value="{{ value }}" {% endif %}/>
+    {%- set attr = attr|merge({'wrapper_class': false, 'rounded': false, 'height': false, 'data-searchable': false, 'data-clearable': false}) -%}
+    {%- if isMultiple -%}
+        {%- for selectedValue in selectedValues -%}
+            <input type="hidden" component="select" name="{{ full_name }}" value="{{ selectedValue }}"/>
+        {%- endfor -%}
+    {%- else -%}
+        <input type="hidden" component="select" {{ block('widget_attributes') }} {% if isDefault %} value="{{ value }}" {% endif %}/>
+    {%- endif -%}
     <span
-      class="ef-select-view-single ef-select ef-select-view ef-select-view-size-medium ef-select-view-search {{ wrapper_class }}"
+      class="ef-select-view-single ef-select ef-select-view ef-select-view-size-medium ef-select-view-search {{ wrapper_class }}{% if isMultiple %} ef-select-view-multiple{% endif %}{% if isDisabled %} ef-select-view-disabled{% endif %}"
       style="{{ wrapper_style }}"
       chosen="{{ isDefault ? 'true' : 'false' }}"
       for="{{ label }}"
       id="{{ selectInputId }}"
       contentId="{{ selectContentId }}"
+      data-multiple="{{ isMultiple ? 'true' : 'false' }}"
+      data-searchable="{{ isSearchable ? 'true' : 'false' }}"
+      data-clearable="{{ isClearable ? 'true' : 'false' }}"
+      data-name="{{ full_name }}"
+      {%- if isDisabled %} data-disabled="true"{% endif %}
       >
-      <input id="{{ real_id }}" class="ef-select-view-input {% if isDefault %} ef-select-view-input-hidden {% endif %}" placeholder="{{ attr.placeholder is defined and attr.placeholder ? attr.placeholder : 'Please select ...' }}">
+      <input id="{{ real_id }}" class="ef-select-view-input{% if not isMultiple and isDefault %} ef-select-view-input-hidden{% endif %}" placeholder="{{ placeholderText }}"{% if not isSearchable %} readonly="readonly" tabindex="-1"{% endif %}{% if isDisabled %} disabled="disabled"{% endif %}>
       {% set defaultLabel = '' %}
       {% set defaultTranslationParams = {} %}
       {%- for key, choice_attr in preferred_choices -%}
@@ -446,17 +506,47 @@
           {%- set defaultTranslationParams = choice_attr.labelTranslationParameters|default({}) -%}
         {%- endif -%}
       {%- endfor -%}
-      <span class="ef-select-view-value {% if not isDefault %} ef-select-view-value-hidden {% endif %}">{{ defaultLabel != '' ? (choice_translation_domain is same as(false) ? defaultLabel : defaultLabel|trans(defaultTranslationParams, choice_translation_domain)) : '' }}</span>
+      {# 选项 label 表：多选标签芯片回显 / value→label map for multi-select chips #}
+      {%- set labelMap = {} -%}
+      {%- for mapKey, mapChoice in preferred_choices -%}
+          {%- if mapChoice is iterable -%}
+              {%- for mapChild in mapChoice -%}
+                  {%- set labelMap = labelMap|merge({ (mapChild.value ~ ''): mapChild.label }) -%}
+              {%- endfor -%}
+          {%- else -%}
+              {%- set labelMap = labelMap|merge({ (mapChoice.value ~ ''): mapChoice.label }) -%}
+          {%- endif -%}
+      {%- endfor -%}
+      {%- for mapKey, mapChoice in choices -%}
+          {%- if mapChoice is iterable -%}
+              {%- for mapChild in mapChoice -%}
+                  {%- set labelMap = labelMap|merge({ (mapChild.value ~ ''): mapChild.label }) -%}
+              {%- endfor -%}
+          {%- else -%}
+              {%- set labelMap = labelMap|merge({ (mapChoice.value ~ ''): mapChoice.label }) -%}
+          {%- endif -%}
+      {%- endfor -%}
+      <span class="ef-select-view-value {% if not isDefault %} ef-select-view-value-hidden {% endif %}">
+        {%- if isMultiple -%}
+            {%- for selectedValue in selectedValues -%}
+                {%- set selectedKey = selectedValue ~ '' -%}
+                {%- set selectedLabel = labelMap[selectedKey] is defined ? labelMap[selectedKey] : selectedKey -%}
+                <span class="ef-select-chip" data-value="{{ selectedKey }}"><span class="ef-select-chip-text">{{ choice_translation_domain is same as(false) ? selectedLabel : selectedLabel|trans({}, choice_translation_domain) }}</span>{% if not isDisabled and isClearable %}<i class="fa-solid fa-xmark ef-select-chip-close"></i>{% endif %}</span>
+            {%- endfor -%}
+        {%- else -%}
+            {{ defaultLabel != '' ? (choice_translation_domain is same as(false) ? defaultLabel : defaultLabel|trans(defaultTranslationParams, choice_translation_domain)) : '' }}
+        {%- endif -%}
+      </span>
       <span class="ef-select-view-suffix">
         <span class="ef-select-view-icon">
-          {% if isDefault %}
+          {% if isDefault and isClearable and not isDisabled %}
             <i class="fa-regular fa-circle-xmark"></i>
-          {% endif %}
-
-          {% if not isDefault %}
-            <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" class="ef-icon ef-icon-expand" stroke-width="4" stroke-linecap="butt" stroke-linejoin="miter" style="transform: rotate(-45deg);">
-              <path d="M7 26v14c0 .552.444 1 .996 1H22m19-19V8c0-.552-.444-1-.996-1H26"></path>
+          {% else %}
+            {% if not isDisabled %}
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" class="ef-icon ef-select-caret" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 9l6 6 6-6"></path>
             </svg>
+            {% endif %}
           {% endif %}
         </span>
       </span>
@@ -464,7 +554,7 @@
     <div class="ef-trigger-popup ef-trigger-position-bl"
          trigger-placement="bl"
          for="{{ label }}"
-         style="z-index: 1001; pointer-events: auto; min-width: 360px; max-width: 520px;"
+         style="z-index: 1001; pointer-events: auto;"
          id="{{ selectContentId }}"
          parentId="{{ selectInputId }}"
         >
@@ -669,55 +759,6 @@
     }
     </script>
 {%- endblock collection_widget -%}
-
-{%- block repeated_row -%}
-    {%- set first_id = form.first.vars.id -%}
-    {%- set second_id = form.second.vars.id -%}
-    <div class="ef-repeated-wrapper" data-first-id="{{ first_id }}" data-second-id="{{ second_id }}">
-        {{- form_row(form.first) -}}
-        {{- form_row(form.second) -}}
-    </div>
-    <script>
-    if (typeof window.efRepeatedInitialized === 'undefined') {
-        window.efRepeatedInitialized = true;
-        document.addEventListener('input', function(e) {
-            if (e.target.tagName === 'INPUT') {
-                document.querySelectorAll('.ef-repeated-wrapper').forEach(wrapper => {
-                    const firstId = wrapper.getAttribute('data-first-id');
-                    const secondId = wrapper.getAttribute('data-second-id');
-                    if (e.target.id === firstId || e.target.id === secondId) {
-                        const firstInput = document.getElementById(firstId);
-                        const secondInput = document.getElementById(secondId);
-                        
-                        if (firstInput && secondInput) {
-                            let errorMsg = secondInput.closest('.ef-form-item-wrapper-col')?.querySelector('.ef-repeated-error');
-                            if (!errorMsg) {
-                                const col = secondInput.closest('.ef-form-item-wrapper-col');
-                                if (col) {
-                                    errorMsg = document.createElement('div');
-                                    errorMsg.className = 'ef-repeated-error';
-                                    errorMsg.style.cssText = 'color: #ff4d4f; font-size: 12px; margin-top: 4px; display: none;';
-                                    errorMsg.textContent = '两次输入的内容不一致';
-                                    col.appendChild(errorMsg);
-                                }
-                            }
-                            
-                            const wrapperEl = secondInput.closest('.ef-input-wrapper');
-                            if (secondInput.value && firstInput.value !== secondInput.value) {
-                                if (errorMsg) errorMsg.style.display = 'block';
-                                if (wrapperEl) wrapperEl.style.borderColor = '#ff4d4f';
-                            } else {
-                                if (errorMsg) errorMsg.style.display = 'none';
-                                if (wrapperEl) wrapperEl.style.borderColor = '';
-                            }
-                        }
-                    }
-                });
-            }
-        });
-    }
-    </script>
-{%- endblock repeated_row -%}
 
 {% block reset_widget -%}
   {%- if attr is not defined or attr is not iterable -%}

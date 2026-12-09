@@ -17,6 +17,7 @@ class ViewVersionService
         private readonly EntityManagerInterface $em,
         private readonly ViewPathResolver $pathResolver,
         private readonly \App\Service\Organization\Option\ViewOptionBindingService $optionBindingService,
+        private readonly \App\Service\Form\ViewFieldSnapshotService $fieldSnapshotService,
     ) {}
 
     /**
@@ -104,6 +105,16 @@ class ViewVersionService
             $this->optionBindingService->pinLatest((string) $view->getId());
         } catch (\Throwable) {
             // 选项绑定失败不应阻断版本创建 / option pinning must not break version creation
+        }
+
+        // 字段快照：新版本继承来源版本的字段快照（空白版本为空快照）
+        // Field snapshot: the new version inherits the source snapshot (blank = empty).
+        try {
+            $this->fieldSnapshotService->copy($view, $source === 'blank' ? null : $source, $target);
+            // 新版本成为当前版本：把工作集切到新版本快照，保持后续保存/校验一致
+            $this->fieldSnapshotService->checkout($view, $target, true);
+        } catch (\Throwable) {
+            // 快照失败不应阻断版本创建 / snapshot failure must not break version creation
         }
 
         return $version;

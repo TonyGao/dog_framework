@@ -1,0 +1,6 @@
+# 电话控件校验文案 / phone control validation messages
+phone.mobile.invalid: '请输入正确的手机号（11 位数字，以 1 开头）'
+phone.landline.invalid: '请输入正确的座机号（如 010-88886666 或 88886666）'
+phone.both.invalid: '请输入正确的手机号或座机号'
+phone.international.invalid: '请输入正确的国际电话号码（可带国家区号）'
+phone.custom.invalid: '电话格式不正确'

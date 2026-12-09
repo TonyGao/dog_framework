@@ -819,17 +819,18 @@ const CalMgr = (function ($) {
             return;
         }
         var html = '';
-        list.forEach(function (t) {
-            var isSystem = t.isSystem;
-            var color = t.color || '#6b7280';
-            html += '<tr class="ef-table-tr" data-key="' + esc(t.key) + '" data-editing="false">'
+        // 注意：循环变量不要命名为 t，会遮蔽全局翻译函数 t() / don't shadow the global t() helper
+        list.forEach(function (type) {
+            var isSystem = type.isSystem;
+            var color = type.color || '#6b7280';
+            html += '<tr class="ef-table-tr" data-key="' + esc(type.key) + '" data-editing="false">'
                 + '<td class="ef-table-td"><span class="ef-table-cell ef-table-cell-align-center">'
                 + '<span class="type-color-dot color-dot-trigger" data-color="' + esc(color) + '" style="display:inline-block;width:28px;height:28px;border-radius:6px;background:' + color + ';box-shadow:0 0 0 2px #fff,0 0 0 3px #e5e7eb;vertical-align:middle;"></span>'
                 + '</span></td>'
-                + '<td class="ef-table-td"><span class="ef-table-cell ef-table-cell-align-left"><code class="type-key">' + esc(t.key) + '</code></span></td>'
+                + '<td class="ef-table-td"><span class="ef-table-cell ef-table-cell-align-left"><code class="type-key">' + esc(type.key) + '</code></span></td>'
                 + '<td class="ef-table-td"><span class="ef-table-cell ef-table-cell-align-left">'
-                + '<span class="type-label-view">' + esc(t.label) + '</span>'
-                + '<span class="ef-input-wrapper ef-input-rounded" style="display:none;"><input type="text" class="ef-input ef-input-size-medium text type-label-input" value="' + esc(t.label) + '"></span>'
+                + '<span class="type-label-view">' + esc(type.label) + '</span>'
+                + '<span class="ef-input-wrapper ef-input-rounded" style="display:none;"><input type="text" class="ef-input ef-input-size-medium text type-label-input" value="' + esc(type.label) + '"></span>'
                 + '</span></td>'
                 + '<td class="ef-table-td"><span class="ef-table-cell ef-table-cell-align-center">' + (isSystem ? t('calendar.js8') : t('calendar.js9')) + '</span></td>'
                 + '<td class="ef-table-td"><span class="ef-table-cell ef-table-cell-align-center">'

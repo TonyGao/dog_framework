@@ -69,7 +69,7 @@ class ColorPicker {
     this.colorInput.value = '#' + this.currentRgb.r.toString(16).padStart(2, '0') + this.currentRgb.g.toString(16).padStart(2, '0') + this.currentRgb.b.toString(16).padStart(2, '0');
     this.hexInput.value = color;
     this.opacitySlider.value = Math.round(this.currentAlpha * 100);
-    this.opacityText.value = Math.round(this.currentAlpha * 100) + '%';
+    this.opacityText.textContent = Math.round(this.currentAlpha * 100) + '%';
   }
   
   /**
@@ -153,19 +153,29 @@ class ColorPicker {
     colorPreview.className = 'color-preview';
     this.colorPreview = colorPreview;
     previewWrap.appendChild(colorPreview);
-    customColorContainer.appendChild(previewWrap);
+    // 原生取色器铺满色块并透明：一个色块即唯一取色入口
+    // The native picker covers the swatch invisibly, so the swatch is the single picker entry.
+    previewWrap.title = t('formControl.pickColor');
+
+    // 色块与色值同一行：flex 布局，避免行内块空白换行
+    // Swatch and hex share one row via flex, so inline-block whitespace cannot wrap them.
+    const customColorRow = document.createElement('div');
+    customColorRow.className = 'custom-color-row';
+    customColorRow.appendChild(previewWrap);
     
     // 自定义颜色输入
     const customColorInput = document.createElement('div');
     customColorInput.className = 'custom-color-input';
     
-    // 颜色选择器
+    // 颜色选择器（透明覆盖在色块上）/ native picker (invisible, covering the swatch)
     const colorInput = document.createElement('input');
     colorInput.type = 'color';
     colorInput.value = this.currentColor;
+    colorInput.setAttribute('aria-label', t('formControl.pickColor'));
     colorInput.addEventListener('input', (e) => this.handleCustomColorChange(e));
     colorInput.addEventListener('change', (e) => this.handleCustomColorSubmit(e));
     this.colorInput = colorInput;
+    previewWrap.appendChild(colorInput);
     
     // 颜色代码输入框
     const hexInput = document.createElement('input');
@@ -193,9 +203,9 @@ class ColorPicker {
     });
     this.hexInput = hexInput;
     
-    customColorInput.appendChild(colorInput);
     customColorInput.appendChild(hexInput);
-    customColorContainer.appendChild(customColorInput);
+    customColorRow.appendChild(customColorInput);
+    customColorContainer.appendChild(customColorRow);
     
     // 透明度滑块
     const opacityRow = document.createElement('div');
@@ -357,31 +367,39 @@ class ColorPicker {
           vertical-align: middle;
         }
         
+        .color-picker .custom-color-row {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+
         .color-picker .custom-color-input {
-          display: inline-block;
-          vertical-align: middle;
-          width: calc(100% - 50px);
+          flex: 1 1 auto;
+          min-width: 0;
         }
         
         .color-picker input[type="color"] {
-          width: 40px;
-          height: 30px;
-          border: none;
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          margin: 0;
           padding: 0;
-          background: none;
+          border: 0;
+          opacity: 0;
           cursor: pointer;
-          vertical-align: middle;
         }
         
         .color-picker .hex-input {
-          width: calc(100% - 50px);
+          width: 100%;
           height: 30px;
           border: 1px solid #ddd;
           border-radius: 4px;
           padding: 0 8px;
-          margin-left: 5px;
+          margin-left: 0;
           vertical-align: middle;
           font-size: 14px;
+          box-sizing: border-box;
         }
         
         .color-picker .opacity-row {
@@ -448,13 +466,20 @@ class ColorPicker {
           display: inline-block;
           vertical-align: middle;
           position: relative;
+          flex: 0 0 30px;
           width: 30px;
           height: 30px;
-          margin-right: 10px;
+          margin-right: 0;
           border-radius: 4px;
           overflow: hidden;
           background: repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 0 0 / 10px 10px;
           border: 1px solid #ddd;
+          cursor: pointer;
+          transition: border-color .15s, box-shadow .15s;
+        }
+        .color-preview-wrap:hover {
+          border-color: #4a86e8;
+          box-shadow: 0 0 0 2px rgba(74, 134, 232, .18);
         }
         .color-preview-wrap .color-preview {
           width: 100%;

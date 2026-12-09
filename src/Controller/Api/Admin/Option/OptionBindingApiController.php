@@ -86,12 +86,34 @@ class OptionBindingApiController extends BaseController
     {
         $payload = $request->toArray();
         try {
-            $result = $service->promoteByFieldName($id, (string) ($payload['fieldName'] ?? ''));
+            $result = $service->promoteByFieldName($id, (string) ($payload['fieldName'] ?? ''), isset($payload['name']) ? (string) $payload['name'] : null);
         } catch (\InvalidArgumentException $e) {
             return ApiResponse::error('', $e->getMessage());
         }
 
         return ApiResponse::success(json_encode($result), 200, 'option.msg.promoted');
+    }
+
+    /**
+     * 视图编辑器：直接编辑引用选项集的选项（保存并发布新版本）。
+     * Editor: edit the referenced set's items and publish a new version.
+     */
+    #[Route('/views/{id}/field-options', name: 'api_option_field_options_save', methods: ['POST'])]
+    public function saveFieldOptions(string $id, Request $request, ViewOptionBindingService $service): ApiResponse
+    {
+        $payload = $request->toArray();
+        try {
+            $result = $service->saveFieldOptions(
+                $id,
+                (string) ($payload['fieldName'] ?? ''),
+                (array) ($payload['choices'] ?? []),
+                isset($payload['note']) ? (string) $payload['note'] : null
+            );
+        } catch (\InvalidArgumentException $e) {
+            return ApiResponse::error('', $e->getMessage());
+        }
+
+        return ApiResponse::success(json_encode($result), 200, 'option.msg.updated');
     }
 
     #[Route('/fields/{fieldId}/bind', name: 'api_option_field_bind', methods: ['POST'])]

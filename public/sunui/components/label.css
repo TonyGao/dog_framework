@@ -127,3 +127,124 @@
   border-color: #1b1c1d !important;
   color: #fff !important;
 }
+/* 徽章控件：颜色与尺寸 / badge tones and sizes */
+.ef-label.ef-label-primary {
+  background-color: #165DFF !important;
+  border-color: #165DFF !important;
+  color: #fff !important;
+}
+.ef-label.ef-label-success {
+  background-color: #00b42a !important;
+  border-color: #00b42a !important;
+  color: #fff !important;
+}
+.ef-label.ef-label-warning {
+  background-color: #ff7d00 !important;
+  border-color: #ff7d00 !important;
+  color: #fff !important;
+}
+.ef-label.ef-label-danger {
+  background-color: #f53f3f !important;
+  border-color: #f53f3f !important;
+  color: #fff !important;
+}
+.ef-label.ef-label-info {
+  background-color: #0fc6c2 !important;
+  border-color: #0fc6c2 !important;
+  color: #fff !important;
+}
+
+.ef-badge {
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  line-height: 1.5;
+}
+.ef-badge.ef-badge-sm { font-size: 11px; padding: 2px 8px; }
+.ef-badge.ef-badge-lg { font-size: 14px; padding: 4px 12px; }
+
+/* 文字图形：SVG 装饰 + 可编辑文字层 / text graphic: SVG decoration + editable text layer */
+.ef-graphic {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  line-height: 0;
+  vertical-align: middle;
+}
+.ef-graphic > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.ef-graphic-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 12%;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  word-break: break-word;
+  pointer-events: none;
+}
+.ef-graphic-size-small .ef-graphic-text { font-size: 11px; }
+.ef-graphic-size-large .ef-graphic-text { font-size: 15px; }
+.ef-graphic-tag .ef-graphic-text { padding-left: 30%; padding-right: 8%; }
+.ef-graphic-seal .ef-graphic-text,
+.ef-graphic-stamp .ef-graphic-text { padding: 0 16%; font-size: 14px; }
+.ef-graphic-size-small.ef-graphic-seal .ef-graphic-text,
+.ef-graphic-size-small.ef-graphic-stamp .ef-graphic-text { font-size: 12px; }
+.ef-graphic-size-large.ef-graphic-seal .ef-graphic-text,
+.ef-graphic-size-large.ef-graphic-stamp .ef-graphic-text { font-size: 17px; }
+
+/* 徽章文字位于奖章圆盘内 / badge text sits inside the medal disc */
+.ef-graphic-badge .ef-graphic-text { padding-bottom: 8%; }
+
+/* 文字图形库：文字层与各造型的文字位置 / library text layer and per-preset placement */
+.ef-graphic-text { white-space: pre-wrap; }
+.ef-graphic-preset-medal .ef-graphic-text { padding-bottom: 8%; }
+.ef-graphic-preset-starburst-ribbon .ef-graphic-text { padding-bottom: 10%; }
+.ef-graphic-preset-arch .ef-graphic-text { padding-top: 4%; }
+.ef-graphic-preset-hang-tag .ef-graphic-text { padding-top: 16%; }
+.ef-graphic-preset-arrow-tag .ef-graphic-text { padding-left: 20%; padding-right: 6%; }
+.ef-graphic-preset-shield .ef-graphic-text { padding-top: 4%; }
+.ef-graphic-preset-folded-corner .ef-graphic-text { padding-right: 10%; }
+
+/* 第二批图形：文字位置 / second batch text placement */
+.ef-graphic-preset-vintage-ribbon .ef-graphic-text { padding-bottom: 4%; }
+.ef-graphic-preset-welcome-ribbon .ef-graphic-text { padding-bottom: 8%; }
+.ef-graphic-preset-quality-ribbon .ef-graphic-text { padding-bottom: 2%; }
+.ef-graphic-preset-premium-circle .ef-graphic-text { padding-bottom: 8%; }
+.ef-graphic-preset-welcome-label .ef-graphic-text { padding-bottom: 18%; }
+.ef-graphic-preset-ornate-label-alt .ef-graphic-text { padding-bottom: 8%; }
+.ef-graphic-preset-special-ribbon .ef-graphic-text { padding-bottom: 2%; }
+
+/* 第二批绶带文字略小，单行更贴近真实丝带 / second-batch ribbons: single-line smaller text */
+.ef-graphic-preset-vintage-ribbon .ef-graphic-text,
+.ef-graphic-preset-welcome-ribbon .ef-graphic-text,
+.ef-graphic-preset-quality-ribbon .ef-graphic-text,
+.ef-graphic-preset-invitation-ribbon .ef-graphic-text,
+.ef-graphic-preset-special-ribbon .ef-graphic-text,
+.ef-graphic-preset-limited-ribbon .ef-graphic-text { font-size: 12px; }
+
+/* 部门章 / 财务章 / 人名章的文字位置 / department, finance and personal seals */
+.ef-graphic-preset-department-seal .ef-graphic-text { padding: 0 18%; }
+.ef-graphic-preset-finance-stamp .ef-graphic-text { padding: 12% 10% 8%; }
+.ef-graphic-preset-person-seal .ef-graphic-text { padding: 0 14%; }
+
+/* 自由定位的文字图形：像盖章一样覆盖在表单任意位置 / free-positioned text graphics */
+.ef-graphic-free { position: absolute; z-index: 30; }
+.ef-graphic-free.ef-graphic-dragging { opacity: 0.92; }
+.ef-graphic-free .ef-graphic { margin: 0; }
+.ef-graphic-free-row { position: absolute; z-index: 30; width: auto; display: block; }
+
+/* 自由定位时控件包装器必须有盒模型（画布里默认 display:contents）/ a free widget needs a box */
+.ef-graphic-free.ef-form-widget,
+.ef-graphic-free.ef-component { display: block !important; width: auto; }
+
+/* 自由定位图形的包含块：运行期/预览页也必须有定位上下文 / containing block for free graphics */
+.section-content { position: relative; }
+.edit-form { position: relative; }

@@ -31,8 +31,23 @@
         var v = $(this).attr('id'); if (v) { ids.push(String(v)); }
       });
       if (!ids.length) {
-        var hv = $w.find('.ef-user-selection-container input[type="hidden"]').last().val();
-        if (hv) { ids.push(String(hv)); }
+        // 隐藏域可能是 JSON 数组（多选）/ 单个 id（单选）/ 空数组；空数组不能当成一个「id」
+        // The hidden input may hold a JSON array, a single id, or []; an empty array is not an id.
+        var hv = String($w.find('.ef-user-selection-container input[type="hidden"]').last().val() || '').trim();
+        if (hv !== '') {
+          var parsed = null;
+          try { parsed = JSON.parse(hv); } catch (e) { parsed = null; }
+          if (Array.isArray(parsed)) {
+            parsed.forEach(function (it) {
+              if (it && typeof it === 'object' && it.id) { ids.push(String(it.id)); }
+              else if (typeof it === 'string' && it !== '') { ids.push(it); }
+            });
+          } else if (typeof parsed === 'string' && parsed !== '') {
+            ids.push(parsed);
+          } else if (parsed === null) {
+            ids.push(hv);
+          }
+        }
       }
       return ids;
     }
@@ -42,7 +57,7 @@
       });
       return ids;
     }
-    if (type === 'company') {
+    if (type === 'company' || type === 'positionLevel' || type === 'position') {
       var raw = $w.find('input[type="hidden"]').last().val() || '';
       try {
         var arr = JSON.parse(raw);
@@ -57,8 +72,9 @@
     return $w.attr('data-multiple') === 'true' || $w.find('.ef-org-selector').attr('data-multiple') === '1';
   }
 
-  // 公司（通用范围选择器）带入（可多个）/ apply to the company scope selector (possibly several)
-  function setCompany($w, objs) {
+  // 通用范围选择器带入（公司/职务级别/岗位，可多个）
+  // Apply to a generic scope selector (company / position level / position, possibly several).
+  function setScopeValue($w, objs, type) {
     var $sel = $w.find('.ef-org-selector');
     if (!$sel.length) { return; }
     var inst = $sel.data('efScopeInstance');
@@ -69,7 +85,7 @@
       var id = String(o.id);
       if (seen[id]) { return; }
       seen[id] = true;
-      value.push({ type: 'company', id: o.id, name: o.name });
+      value.push({ type: type || 'company', id: o.id, name: o.name });
     });
     if (!isMultiple($w)) { value = value.slice(0, 1); }
     if (inst && typeof inst.setValue === 'function') {
@@ -122,8 +138,11 @@
   }
 
   function applyTarget(targetType, $target, objs) {
-    if (targetType === 'company') { setCompany($target, objs); }
-    else if (targetType === 'department') { setDepartment($target, objs); }
+    if (targetType === 'company' || targetType === 'positionLevel' || targetType === 'position') {
+      setScopeValue($target, objs, targetType);
+    } else if (targetType === 'department') {
+      setDepartment($target, objs);
+    }
   }
 
   // 目标的「默认值」（组织类为 [{type,id,name}]）/ the target's configured default value
@@ -145,7 +164,7 @@
   function applyLink($target) {
     var targetType = $target.attr('data-field-type');
     var sourceField = $target.attr('data-link-source');
-    if (!sourceField || (targetType !== 'company' && targetType !== 'department')) { return; }
+    if (!sourceField || ['company', 'department', 'positionLevel', 'position'].indexOf(targetType) === -1) { return; }
 
     var attr = $target.attr('data-link-attribute') || targetType;
     var $src = widgetByField(sourceField);
@@ -153,14 +172,19 @@
 
     var ids = getSelectedIds($src);
     var key = ids.join(',');
-    if (lastSourceId.get($target[0]) === key) { return; } // 未变化 / unchanged
+    var hadPrevious = lastSourceId.has($target[0]);
+    if (hadPrevious && lastSourceId.get($target[0]) === key) { return; } // 未变化 / unchanged
     lastSourceId.set($target[0], key);
 
-    // 来源无值：若目标配置了「默认值」则回退到默认值，否则清空。
-    // 由此「数据关联」只在来源有值时覆盖默认值 / empty source falls back to the default value.
+    // 来源被清空：**保留目标当前值**，只有来源选了新值才更新。
+    // 首次渲染（还没有记录过来源值）才做「来源为空 → 回退默认值」。
+    // Source cleared: keep the target as-is; only a new source selection updates it.
+    // On the very first evaluation (no previous source value) fall back to the default.
     if (!ids.length) {
-      var defaults = defaultObjs($target);
-      applyTarget(targetType, $target, defaults);
+      if (!hadPrevious) {
+        var defaults = defaultObjs($target);
+        if (defaults) { applyTarget(targetType, $target, defaults); }
+      }
       return;
     }
 

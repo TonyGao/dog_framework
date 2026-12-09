@@ -1,0 +1,16 @@
+{% extends "admin/layout.html.twig" %}
+
+{% block app_content_container %}
+	<div class="view-page-container" style="padding: 24px; background: #f2f3f5; min-height: 100%;">
+		<div style="max-width: 900px; margin: 0 auto;">
+			<div style="font-size: 18px; font-weight: 700; color: #1e293b; margin-bottom: 8px;">{{ application.name }}</div>
+			<div style="background: #fff; border: 1px solid #e5e6eb; border-radius: 8px; padding: 40px; text-align: center; color: #94a3b8; font-size: 13px;">
+				{% if notPublished %}
+					{{ "app.runtime.notPublished"|trans }}
+				{% else %}
+					{{ "app.runtime.empty"|trans }}
+				{% endif %}
+			</div>
+		</div>
+	</div>
+{% endblock %}

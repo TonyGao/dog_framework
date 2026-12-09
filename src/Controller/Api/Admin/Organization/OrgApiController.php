@@ -7,6 +7,7 @@ use App\Entity\Organization\Department;
 use App\Entity\Organization\Position;
 use App\Entity\Organization\PositionLevel;
 use App\Entity\Platform\Entity;
+use App\Service\Organization\OrgEntityFieldProvider;
 use App\Service\Platform\DataGridService;
 use App\Service\Platform\CacheConfig;
 use Doctrine\ORM\EntityManagerInterface;
@@ -186,15 +187,20 @@ class OrgApiController extends AbstractController
          ->setParameter('companyId', $payload['companyId']);
     }
 
-    // 可选范围限制 / optional scope restriction
+    // 可选范围限制：公司/部门可混合，取并集 / optional scope: union of company & department sets
     $scope = $scopeFilter->resolve((string) ($payload['scope'] ?? ''));
+    $scopeOr = [];
     if (!empty($scope['companyIds'])) {
-      $qb->andWhere('d.company IN (:scopeCompanies)')->setParameter('scopeCompanies', $scope['companyIds']);
+      $scopeOr[] = 'd.company IN (:scopeCompanies)';
+      $qb->setParameter('scopeCompanies', $scope['companyIds']);
     }
     if (!empty($scope['departmentIds'])) {
-      $qb->andWhere('d.id IN (:scopeDepartments)')->setParameter('scopeDepartments', $scope['departmentIds']);
+      $scopeOr[] = 'd.id IN (:scopeDepartments)';
+      $qb->setParameter('scopeDepartments', $scope['departmentIds']);
     }
-    if ($scopeFilter->resolvesToNothing($scope)) {
+    if ($scopeOr) {
+      $qb->andWhere($qb->expr()->orX(...$scopeOr));
+    } elseif (!empty($scope['active'])) {
       $qb->andWhere('1 = 0');
     }
     
@@ -607,15 +613,24 @@ class OrgApiController extends AbstractController
          ->setParameter('companyId', $companyId);
     }
 
-    // 可选范围限制 / optional scope restriction
+    // 可选范围限制：以组织树为准——公司范围展开为其下部门，再与部门/人员范围取并集。
+    // Optional scope follows the org tree: company scope expands to its departments, then union
+    // with department / explicit user sets. (Employee.company and department trees can disagree
+    // in imported data, so the tree is the source of truth for the picker.)
     $scope = $scopeFilter->resolve((string) ($payload['scope'] ?? ''));
-    if (!empty($scope['companyIds'])) {
-      $qb->andWhere('e.company IN (:scopeCompanies)')->setParameter('scopeCompanies', $scope['companyIds']);
+    $scopeOr = [];
+    $scopeDepartments = $scopeFilter->departmentIds($scope);
+    if (!empty($scopeDepartments)) {
+      $scopeOr[] = 'e.department IN (:scopeDepartments)';
+      $qb->setParameter('scopeDepartments', $scopeDepartments);
     }
-    if (!empty($scope['departmentIds'])) {
-      $qb->andWhere('e.department IN (:scopeDepartments)')->setParameter('scopeDepartments', $scope['departmentIds']);
+    if (!empty($scope['userIds'])) {
+      $scopeOr[] = 'e.id IN (:scopeUsers)';
+      $qb->setParameter('scopeUsers', $scope['userIds']);
     }
-    if ($scopeFilter->resolvesToNothing($scope)) {
+    if ($scopeOr) {
+      $qb->andWhere($qb->expr()->orX(...$scopeOr));
+    } elseif ($scopeFilter->resolvesToNothing($scope)) {
       $qb->andWhere('1 = 0');
     }
 
@@ -676,6 +691,25 @@ class OrgApiController extends AbstractController
   }
 
   /**
+   * 组织类对象可展示字段（供设计器「显示信息 / 超链接 → 显示属性」动态列出）
+   * Displayable fields of org objects for the designer's dynamic field pickers.
+   *
+   * GET /api/admin/org/entity-fields?type=user|department|company|positionLevel|position
+   * 以 EntityProperty 元数据为准，实体新增属性后自动出现。
+   * Backed by EntityProperty metadata, so newly added entity properties appear automatically.
+   */
+  #[Route('/api/admin/org/entity-fields', name: 'api_org_entity_fields', methods: ['GET'])]
+  public function entityFields(Request $request, OrgEntityFieldProvider $fields): ApiResponse
+  {
+    $type = (string) $request->query->get('type', '');
+    if ($fields->entityClass($type) === null) {
+      return ApiResponse::error('', 'orgDetail.badType');
+    }
+
+    return ApiResponse::success(json_encode($fields->schema($type)));
+  }
+
+  /**
    * 解析组织对象的关联属性（用于表单控件“数据关联/自动带入”）。
    * Resolve an org object's related attributes (for control data-linking / auto-fill).
    *
@@ -683,7 +717,7 @@ class OrgApiController extends AbstractController
    * 返回 / returns: { company: {id,name}|null, department: {id,name,path}|null }
    */
   #[Route('/api/admin/org/relations', name: 'api_org_relations', methods: ['GET'])]
-  public function relations(Request $request, EntityManagerInterface $em, \App\Service\Organization\DepartmentDisplayService $display): Response
+  public function relations(Request $request, EntityManagerInterface $em, \App\Service\Organization\DepartmentDisplayService $display, OrgEntityFieldProvider $fields): Response
   {
     $type = (string) $request->query->get('type', '');
     $id = (string) $request->query->get('id', '');
@@ -691,21 +725,83 @@ class OrgApiController extends AbstractController
     $company = null;
     $department = null;
     $employee = null;
+    $entity = null;
+    $extra = [];
+
+    // 部分 getter 声明了非空返回类型但字段可能为 null，安全调用 / guard nullable getters.
+    $val = static function (callable $fn) {
+      try { return $fn(); } catch (\Throwable $e) { return null; }
+    };
 
     if ($id !== '') {
       if ($type === 'user') {
         $employee = $em->getRepository(Employee::class)->find($id);
         if ($employee) {
+          $entity = $employee;
           $company = $employee->getCompany();
           $department = $employee->getDepartment();
         }
       } elseif ($type === 'department') {
         $dept = $em->getRepository(Department::class)->find($id);
         if ($dept) {
+          $entity = $dept;
           $company = $dept->getCompany();
+          $extra['code'] = (string) ($val(fn () => $dept->getCode()) ?: '');
+          $parent = $val(fn () => $dept->getParent());
+          if ($parent && (string) $val(fn () => $parent->getType()) !== 'corperations') {
+            $extra['parent'] = (string) ($parent->getName() ?: $parent->getAlias());
+          }
+          $extra['manager'] = (string) ($val(fn () => $dept->getBuMenJingLi()) ?: '');
         }
       } elseif ($type === 'company') {
         $company = $em->getRepository(Company::class)->find($id);
+        if ($company) {
+          $entity = $company;
+          $extra['code'] = (string) ($val(fn () => $company->getCode()) ?: '');
+          $parent = $val(fn () => $company->getParent());
+          if ($parent) {
+            $extra['parent'] = (string) ($parent->getName() ?: $parent->getAlias());
+          }
+          $extra['phone'] = (string) ($val(fn () => $company->getPhone()) ?: '');
+          $extra['email'] = (string) ($val(fn () => $company->getEmail()) ?: '');
+          $extra['address'] = (string) ($val(fn () => $company->getAddress()) ?: '');
+        }
+      } elseif ($type === 'positionLevel') {
+        // 职级信息（供「显示信息」展示）/ position-level details for the "display info" feature
+        $level = $em->getRepository(PositionLevel::class)->find($id);
+        if ($level) {
+          $entity = $level;
+          $extra['code'] = (string) ($val(fn () => $level->getCode()) ?: '');
+          $order = $val(fn () => $level->getLevelOrder());
+          if ($order !== null) { $extra['levelOrder'] = (string) $order; }
+          $salary = static function ($v): string {
+            if ($v === null || $v === '') { return ''; }
+            return rtrim(rtrim(number_format((float) $v, 2, '.', ''), '0'), '.');
+          };
+          $min = $val(fn () => $level->getSalaryMin());
+          $max = $val(fn () => $level->getSalaryMax());
+          $minText = $salary($min);
+          $maxText = $salary($max);
+          if ($minText !== '' && $maxText !== '') {
+            $extra['salary'] = $minText.' - '.$maxText;
+          } elseif ($minText !== '' || $maxText !== '') {
+            $extra['salary'] = $minText !== '' ? $minText : $maxText;
+          }
+          $extra['description'] = (string) ($val(fn () => $level->getDescription()) ?: '');
+        }
+      } elseif ($type === 'position') {
+        $position = $em->getRepository(Position::class)->find($id);
+        if ($position) {
+          $entity = $position;
+          // 岗位自身的职务级别（供数据关联带入）/ the position's level for data-linking
+          $positionLevel = $val(fn () => $position->getLevel());
+          if ($positionLevel && $positionLevel->getId()) {
+            $extra['positionLevel'] = [
+              'id' => (string) $positionLevel->getId(),
+              'name' => $this->positionLevelLabel($positionLevel),
+            ];
+          }
+        }
       }
     }
 
@@ -720,7 +816,7 @@ class OrgApiController extends AbstractController
           'path' => $display->displayName($department),
         ]
         : null,
-    ];
+    ] + $extra;
 
     // 人员扩展属性：供「显示信息」（选中人员后额外展示的对象属性）
     // Extra user attributes for the "display fields" feature.
@@ -732,11 +828,47 @@ class OrgApiController extends AbstractController
         ? ['id' => (string) $position->getId(), 'name' => (string) $position->getName()]
         : null;
       $data['positionLevel'] = ($level && $level->getId())
-        ? ['id' => (string) $level->getId(), 'name' => (string) $level->getName()]
+        ? ['id' => (string) $level->getId(), 'name' => $this->positionLevelLabel($level)]
         : null;
     }
 
+    // 设计器「显示信息」勾选的动态属性（按 EntityProperty 元数据解析）
+    // Dynamic attributes picked in the designer, resolved from EntityProperty metadata.
+    $requested = trim((string) $request->query->get('fields', ''));
+    if ($entity && $requested !== '') {
+      $labels = [];
+      foreach (array_filter(array_map('trim', explode(',', $requested))) as $key) {
+        if ($key === '') {
+          continue;
+        }
+        // 动态字段的标签随数据返回，供「显示信息」直接展示 / labels for dynamic fields
+        $label = $fields->label($type, $key);
+        if ($label !== null) {
+          $labels[$key] = $label;
+        }
+        if (array_key_exists($key, $data)) {
+          continue;
+        }
+        $value = $fields->value($type, $entity, $key);
+        if ($value !== null) {
+          $data[$key] = $value;
+        }
+      }
+      if ($labels !== []) {
+        $data['_labels'] = $labels;
+      }
+    }
+
     return ApiResponse::success(json_encode($data), '200', 'success');
+  }
+
+  /** 职务级别展示名「名称（编码）」 / position-level label "name (code)" */
+  private function positionLevelLabel(PositionLevel $level): string
+  {
+    $name = (string) ($level->getName() ?: $level->getId());
+    $code = (string) ($level->getCode() ?: '');
+
+    return $code !== '' ? $name.'（'.$code.'）' : $name;
   }
 
   /**
@@ -747,12 +879,13 @@ class OrgApiController extends AbstractController
    * 返回 / returns: { type, title, subtitle, fields: [{ labelKey, value }] }
    */
   #[Route('/api/admin/org/entity-detail', name: 'api_org_entity_detail', methods: ['GET'])]
-  public function entityDetail(Request $request, EntityManagerInterface $em, \App\Service\Organization\DepartmentDisplayService $display): Response
+  public function entityDetail(Request $request, EntityManagerInterface $em, \App\Service\Organization\DepartmentDisplayService $display, OrgEntityFieldProvider $fieldProvider): Response
   {
     $type = (string) $request->query->get('type', '');
     $id = (string) $request->query->get('id', '');
 
     $fields = [];
+    $entity = null;
     // 安全调用 getter：部分 getter 声明了 string 返回类型但字段可能为 null，会抛错。
     // Safe getter call: some getters declare a string return type but may return null.
     $val = static function (callable $fn) {
@@ -770,8 +903,10 @@ class OrgApiController extends AbstractController
     if ($type === 'user') {
       $emp = $em->getRepository(Employee::class)->find($id);
       if (!$emp) { return ApiResponse::error('', 'orgDetail.notFound'); }
+      $entity = $emp;
       $title = (string) $val(fn () => $emp->getName());
       $subtitle = (string) $val(fn () => $emp->getEmployeeNo());
+      $add($fields, 'orgDetail.name', $val(fn () => $emp->getName()));
       $add($fields, 'orgDetail.employeeNo', $val(fn () => $emp->getEmployeeNo()));
       $add($fields, 'orgDetail.englishName', $val(fn () => $emp->getEnglishName()));
       $dept = $val(fn () => $emp->getDepartment());
@@ -780,6 +915,8 @@ class OrgApiController extends AbstractController
       if ($company) { $add($fields, 'orgDetail.company', $company->getName() ?: $company->getAlias()); }
       $position = $val(fn () => $emp->getPosition());
       if ($position) { $add($fields, 'orgDetail.position', $val(fn () => $position->getName())); }
+      $level = $position ? $val(fn () => $position->getLevel()) : null;
+      if ($level) { $add($fields, 'orgDetail.positionLevel', $val(fn () => $level->getName())); }
       $add($fields, 'orgDetail.username', $val(fn () => $emp->getUsername()));
       $add($fields, 'orgDetail.mobile', $val(fn () => $emp->getMobile()));
       $add($fields, 'orgDetail.email', $val(fn () => $emp->getEmail()));
@@ -789,6 +926,7 @@ class OrgApiController extends AbstractController
     } elseif ($type === 'department') {
       $dept = $em->getRepository(Department::class)->find($id);
       if (!$dept) { return ApiResponse::error('', 'orgDetail.notFound'); }
+      $entity = $dept;
       $title = (string) ($val(fn () => $dept->getName()) ?: $val(fn () => $dept->getAlias()));
       $subtitle = $display->displayName($dept);
       $add($fields, 'orgDetail.name', $val(fn () => $dept->getName()));
@@ -804,6 +942,7 @@ class OrgApiController extends AbstractController
     } elseif ($type === 'company') {
       $company = $em->getRepository(Company::class)->find($id);
       if (!$company) { return ApiResponse::error('', 'orgDetail.notFound'); }
+      $entity = $company;
       $title = (string) ($val(fn () => $company->getName()) ?: $val(fn () => $company->getAlias()));
       $subtitle = (string) $val(fn () => $company->getAlias());
       $add($fields, 'orgDetail.name', $val(fn () => $company->getName()));
@@ -814,8 +953,68 @@ class OrgApiController extends AbstractController
       $add($fields, 'orgDetail.phone', $val(fn () => $company->getPhone()));
       $add($fields, 'orgDetail.email', $val(fn () => $company->getEmail()));
       $add($fields, 'orgDetail.address', $val(fn () => $company->getAddress()));
+    } elseif ($type === 'positionLevel') {
+      // 职务级别（与职级管理一致）/ position level, mirroring the level admin
+      $level = $em->getRepository(PositionLevel::class)->find($id);
+      if (!$level) { return ApiResponse::error('', 'orgDetail.notFound'); }
+      $entity = $level;
+      $title = (string) ($val(fn () => $level->getName()) ?: $id);
+      $subtitle = (string) ($val(fn () => $level->getCode()) ?: '');
+      $add($fields, 'orgDetail.name', $val(fn () => $level->getName()));
+      $add($fields, 'orgDetail.code', $val(fn () => $level->getCode()));
+      $add($fields, 'orgDetail.levelOrder', $val(fn () => $level->getLevelOrder()));
+      $num = static function ($v): string {
+        if ($v === null || $v === '') { return ''; }
+        return rtrim(rtrim(number_format((float) $v, 2, '.', ''), '0'), '.');
+      };
+      $min = $num($val(fn () => $level->getSalaryMin()));
+      $max = $num($val(fn () => $level->getSalaryMax()));
+      if ($min !== '' && $max !== '') {
+        $add($fields, 'orgDetail.salaryRange', $min.' - '.$max);
+      } elseif ($min !== '' || $max !== '') {
+        $add($fields, 'orgDetail.salaryRange', $min !== '' ? $min : $max);
+      }
+      $add($fields, 'orgDetail.description', $val(fn () => $level->getDescription()));
+    } elseif ($type === 'position') {
+      // 岗位 / position
+      $position = $em->getRepository(Position::class)->find($id);
+      if (!$position) { return ApiResponse::error('', 'orgDetail.notFound'); }
+      $entity = $position;
+      $title = (string) ($val(fn () => $position->getName()) ?: $id);
+      $subtitle = (string) ($val(fn () => $position->getCode()) ?: '');
+      $add($fields, 'orgDetail.name', $val(fn () => $position->getName()));
+      $add($fields, 'orgDetail.code', $val(fn () => $position->getCode()));
+      $posDept = $val(fn () => $position->getDepartment());
+      if ($posDept) { $add($fields, 'orgDetail.department', $display->displayName($posDept)); }
+      $posLevel = $val(fn () => $position->getLevel());
+      if ($posLevel) { $add($fields, 'orgDetail.level', $val(fn () => $posLevel->getName())); }
+      $add($fields, 'orgDetail.positionType', $val(fn () => $position->getType()));
+      $add($fields, 'orgDetail.description', $val(fn () => $position->getDescription()));
     } else {
       return ApiResponse::error('', 'orgDetail.badType');
+    }
+
+    // 只返回设计器勾选的属性（fields=name,code,...）；留空表示全部。
+    // 勾选的属性可以来自 EntityProperty 元数据（含后续新增/自定义属性）。
+    // Only the attributes picked in the designer; empty means all. Picked keys may come from
+    // EntityProperty metadata (including properties added later).
+    $wanted = trim((string) $request->query->get('fields', ''));
+    if ($wanted !== '') {
+      $keys = array_filter(array_map('trim', explode(',', $wanted)), static fn ($k) => $k !== '');
+      $byKey = [];
+      foreach ($fields as $f) {
+        $key = str_starts_with($f['labelKey'], 'orgDetail.') ? substr($f['labelKey'], 10) : $f['labelKey'];
+        if (!isset($byKey[$key])) { $byKey[$key] = $f; }
+      }
+      $ordered = [];
+      foreach ($keys as $key) {
+        if (isset($byKey[$key])) { $ordered[] = $byKey[$key]; continue; }
+        $label = $fieldProvider->label($type, $key);
+        if ($label === null) { continue; }
+        $value = $entity ? $fieldProvider->value($type, $entity, $key) : null;
+        if ($value !== null) { $ordered[] = ['labelKey' => $label, 'value' => $value]; }
+      }
+      $fields = $ordered;
     }
 
     return ApiResponse::success(json_encode([

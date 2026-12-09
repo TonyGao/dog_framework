@@ -3,6 +3,9 @@ $(document).ready(function () {
     // let chosenCheckbox = $(this).parent().children("label.ef-checkbox-checked");
     let checkboxHover = $(this).children("span.ef-checkbox-icon-hover").first();
     let notChecked = !$(this).hasClass("ef-checkbox-checked");
+    // 复选组保留每个选项自己的提交值；独立开关才写 1/0
+    // Checkbox groups keep each option's own value; only standalone switches use 1/0.
+    let inGroup = $(this).closest(".ef-checkbox-group").length > 0;
     if (notChecked) {
       $(this).toggleClass("ef-checkbox-checked");
       checkboxHover.toggleClass("ef-icon-hover-disabled");
@@ -11,13 +14,15 @@ $(document).ready(function () {
       checkboxHover.children(".ef-checkbox-icon").html(checkboxIcon);
 
       $(this).find(".ef-checkbox-target").prop("checked", true);
-      $(this).find(".ef-checkbox-target").val('1').trigger("change");
+      if (!inGroup) { $(this).find(".ef-checkbox-target").val('1'); }
+      $(this).find(".ef-checkbox-target").trigger("change");
     } else {
       $(this).removeClass("ef-checkbox-checked");
       checkboxHover.removeClass("ef-icon-hover-disabled");
       checkboxHover.children(".ef-checkbox-icon").html("");
       $(this).find(".ef-checkbox-target").prop("checked", false);
-      $(this).find(".ef-checkbox-target").val('0').trigger("change");
+      if (!inGroup) { $(this).find(".ef-checkbox-target").val('0'); }
+      $(this).find(".ef-checkbox-target").trigger("change");
     }
 
     event.stopPropagation();

@@ -28,6 +28,7 @@ class FormLayoutService
         private readonly ViewFileToolProvider $fileTool,
         private readonly RequestStack $requestStack,
         private readonly TwigEnvironment $twig,
+        private readonly FormDesignHydrator $hydrator,
         #[Autowire(service: 'session.factory')]
         private readonly SessionFactory $sessionFactory,
     ) {}
@@ -235,15 +236,16 @@ class FormLayoutService
         }
 
         $generalConfig = $sc['theme'] ?? [];
+        $version = (string) ($options['version'] ?? $this->pathResolver->currentVersion($view));
 
         // 自定义 Twig 表单设计优先：直接用 AI 设计渲染（含 form + 实时 CSRF），控件为框架标准控件
-        $built = $this->renderer->build($view, $data, $generalConfig);
+        $built = $options['built'] ?? $this->renderer->build($view, $data, $generalConfig, $version);
         $custom = $this->renderCustomDesign($view, $built['formView'], $data);
         if ($custom !== null) {
             return $custom;
         }
 
-        return $this->renderer->render($view, $data, false, $formAttr, $generalConfig)['html'];
+        return $this->renderer->render($view, $data, false, $formAttr, $generalConfig, $version, $built)['html'];
     }
 
     /**
@@ -434,6 +436,8 @@ class FormLayoutService
         $html = (string) preg_replace('/<div\s+class="[^"]*selection-border[^"]*"[^>]*>\s*<\/div>/s', '', $html);
         $html = (string) preg_replace('/\s+data-cell-active="[^"]*"/', '', $html);
         $html = (string) preg_replace('/<span\s+class="[^"]*ef-widget-delete-btn[^"]*"[^>]*>.*?<\/span>/s', '', $html);
+        // 缩放手柄只是编辑器交互元素 / resize handles are editor-only
+        $html = (string) preg_replace('/<span\s+class="[^"]*ef-graphic-resize-handle[^"]*"[^>]*>\s*<\/span>/s', '', $html);
 
         return $html;
     }
@@ -443,7 +447,7 @@ class FormLayoutService
      */
     public function renderPage(View $view, object $data, array $options = []): string
     {
-        $version = $this->pathResolver->currentVersion($view);
+        $version = (string) ($options['version'] ?? $this->pathResolver->currentVersion($view));
         $designFile = $this->pathResolver->designFile($view, $version);
         if (!$designFile || !file_exists($designFile)) {
             return '<div style="padding:24px;color:#94a3b8;">该视图暂无页面内容</div>';
@@ -454,11 +458,14 @@ class FormLayoutService
         // 自定义 Twig 表单设计：设计本身就是完整页面，直接渲染（含 form + CSRF），控件为框架标准控件
         $this->ensureSession();
         $sc = $view->getSectionConfig() ?? [];
-        $built = $this->renderer->build($view, $data, $sc['theme'] ?? []);
+        $built = $options['built'] ?? $this->renderer->build($view, $data, $sc['theme'] ?? [], $version);
         $custom = $this->renderCustomDesign($view, $built['formView'], $data);
         if ($custom !== null) {
             return $custom;
         }
+
+        $options['built'] = $built;
+        $options['version'] = $version;
 
         $shell = $this->extractSectionContentInnerHtml($design);
         if ($shell === '') {
@@ -468,7 +475,10 @@ class FormLayoutService
         // 页面壳内含表单占位：替换为生产态表单（含 <form> + 实时 CSRF）
         if (str_contains($shell, 'data-view-form')) {
             $fragment = $this->renderFragment($view, $data, $options);
-            return (string) preg_replace('/<div\s+data-view-form="[^"]*"[^>]*><\/div>/', $fragment, $shell);
+            return $this->wrapPageContent(
+                $view,
+                (string) preg_replace('/<div\s+data-view-form="[^"]*"[^>]*><\/div>/', $fragment, $shell)
+            );
         }
 
         // 字段行式设计（无自定义布局）才渲染生产态完整表单；
@@ -477,12 +487,89 @@ class FormLayoutService
         // embedded in a table) keeps the authored design so the layout is preserved.
         $isFieldRowDesign = str_contains($shell, 'editor-field-row') || str_contains($shell, 'ef-form-label');
         if ($isFieldRowDesign && !str_contains($shell, 'ef-table')) {
-            return $this->renderFragment($view, $data, $options);
+            return $this->wrapPageContent($view, $this->renderFragment($view, $data, $options));
         }
 
-        // 自定义布局：去除编辑器专用元素/属性后返回
-        // custom layout: strip editor-only elements/attributes
-        return $this->stripEditorChrome($shell);
+        // 自定义布局：去除编辑器专用元素后，把槽位填充为真实表单控件（§8 hydrate）
+        // custom layout: strip editor-only elements, then hydrate slots with real widgets.
+        $shell = $this->stripEditorChrome($shell);
+
+        return $this->wrapPageContent($view, $this->renderHydratedDesign($built, $shell));
+    }
+
+    /**
+     * 把设计稿的字段槽位替换为 Symfony widget，并在无 form 标签时包裹 form_start/form_end。
+     * Hydrate design slots and wrap the result in a form when the design has none.
+     *
+     * @param array{formView: FormView, form: FormInterface, fields: array} $built
+     */
+    private function renderHydratedDesign(array $built, string $html): string
+    {
+        $formView = $built['formView'];
+        if (0 === \count($formView->children)) {
+            // 没有字段（旧设计/纯展示页）：保持原样，避免插入空表单
+            return $html;
+        }
+
+        $hydrated = $this->hydrator->hydrate($html, $formView, $this->widgetRenderer());
+
+        // 设计里已有 form 标签时不重复包裹 / never nest <form>
+        if (preg_match('/<form\b/i', $hydrated)) {
+            return $hydrated;
+        }
+
+        $template = $this->twig->createTemplate(
+            '{{ form_start(form) }}{{ content|raw }}{{ form_end(form) }}'
+        );
+
+        return $template->render([
+            'form' => $formView,
+            'content' => $hydrated,
+        ]);
+    }
+
+    /**
+     * 单字段渲染器：widget + 错误 / per-field widget renderer (widget + errors).
+     */
+    private function widgetRenderer(): callable
+    {
+        $template = $this->twig->createTemplate(
+            '{{ form_widget(field) }}{{ form_errors(field) }}'
+        );
+
+        return static fn (string $name, FormView $field): string => $template->render(['field' => $field]);
+    }
+
+    /**
+     * 设计页宽（编辑器「页面宽度」）/ designed page width from the editor.
+     */
+    private function pageWidth(View $view): int
+    {
+        $sc = $view->getSectionConfig() ?? [];
+        $width = (int) ($sc['pageWidth'] ?? 0);
+        if ($width <= 0 && ($sc['unit'] ?? 'px') === 'px') {
+            $width = (int) ($sc['width'] ?? 0);
+        }
+        if ($width <= 0) {
+            $width = 1000;
+        }
+
+        return max(320, min(2400, $width));
+    }
+
+    /**
+     * 运行期页面统一放进设计页宽容器，并建立定位上下文。
+     * 自由定位图形在编辑器里相对 .section-content 定位，预览会剥掉这层包装；
+     * 这里补回同宽、可定位的容器，避免位置随预览页宽度漂移。
+     *
+     * Runtime content keeps the designed page width and a positioned container so free
+     * graphics (absolute to the editor's section content) do not drift in the preview.
+     */
+    private function wrapPageContent(View $view, string $html): string
+    {
+        return '<div class="ef-view-page-content" style="position:relative;width:'
+            . $this->pageWidth($view)
+            . 'px;max-width:100%;">' . $html . '</div>';
     }
 
     /**
@@ -507,6 +594,7 @@ class FormLayoutService
             '//*[contains(concat(" ", normalize-space(@class), " "), " ef-component-labels ")]',
             '//*[contains(concat(" ", normalize-space(@class), " "), " td-handle ")]',
             '//*[contains(concat(" ", normalize-space(@class), " "), " ef-table-controls ")]',
+            '//*[contains(concat(" ", normalize-space(@class), " "), " ef-graphic-resize-handle ")]',
             '//*[contains(concat(" ", normalize-space(@class), " "), " section-controls ")]',
             '//*[@id="css-selection-overlay"]',
             '//*[@id="css-drag-rect"]',

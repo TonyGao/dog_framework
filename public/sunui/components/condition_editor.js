@@ -942,6 +942,9 @@
 
   $(document).on('click', '#' + DRAWER_ID + ' .ef-cond-done', function () { close(); });
 
+  // 供属性面板等其他 UI 复用框架下拉组件 / reuse the framework select markup elsewhere
+  window.efFrameworkSelectHtml = efSelectHtml;
+
   window.EfConditionEditor = {
     /**
      * @param {{model: object|null, fields: Array, onChange: Function}} opts

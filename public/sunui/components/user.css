@@ -586,3 +586,40 @@
 .search-user-wrapper .ef-input-suffix {
     cursor: pointer;
 }
+
+/* ===== 仅「人员」范围：平铺候选列表 / user-only scope: flat candidate list ===== */
+.user-flat-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.user-flat-list > li { padding: 0 4px; }
+.user-flat-list .item-content.scroll-item {
+  margin-bottom: 6px;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+.user-flat-list .item-content.scroll-item:hover { background: #f2f4f7; }
+
+/* 多选人员：一键清空已选（放大镜上方，有已选项时显示）/
+   clear-all button for multiple-select users (above the magnifier, shown when items exist) */
+.ef-user-view-single { position: relative; }
+/* 多选时右侧留出图标区：标签与两个图标互不重叠 / right gutter so tags never touch the icons */
+.ef-user-view-single.is-multiple { padding-right: 44px; }
+.ef-user-view-single .ef-user-view-clear-btn {
+  position: absolute;
+  right: 6px;
+  top: 2px;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  margin: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  color: rgb(78, 89, 105);
+  z-index: 2;
+  cursor: pointer;
+}
+.ef-user-view-single .ef-user-view-clear-btn.is-visible { display: inline-flex; }
+.ef-user-view-single .ef-user-view-clear-btn:hover { color: #ef4444; }

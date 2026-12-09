@@ -474,7 +474,7 @@ $(document).ready(function() {
         const $box = $in.closest('.ef-input-wrapper').length ? $in.closest('.ef-input-wrapper') : $in;
         $box.css('border-color', '#f5222d');
       }, 300);
-      alert(t('formFieldComp.fieldAliasRequired'));
+      alert.warning(t('formFieldComp.fieldAliasRequired'));
       return;
     }
 

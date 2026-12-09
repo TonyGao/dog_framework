@@ -1,0 +1,37 @@
+{% extends "admin/layout.html.twig" %}
+
+{% block app_content_container %}
+	<div class="view-page-container" style="padding: 24px; background: #f2f3f5; min-height: 100%;">
+		<div style="max-width: 900px; margin: 0 auto;">
+			<div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
+				<div style="font-size: 18px; font-weight: 700; color: #1e293b;">{{ viewName }} · {{ "viewRecord.title"|trans }}</div>
+				{% if schemaVersion %}
+					<div style="font-size: 12px; color: #94a3b8; margin-top: 4px;">{{ "viewRecord.schemaVersion"|trans({'%version%': schemaVersion}) }}</div>
+				{% endif %}
+				<div style="display: flex; gap: 8px;">
+					<a href="{{ path('platform_view_records', {id: viewId}) }}" class="btn secondary small" style="text-decoration: none;">{{ "viewRecord.back"|trans }}</a>
+					<a href="{{ path('platform_view_page', {id: viewId, record: recordId}) }}" class="btn primary small" style="text-decoration: none;">{{ "viewRecord.edit"|trans }}</a>
+				</div>
+			</div>
+
+			{% if saved %}
+				<div class="ef-callout" style="margin-bottom: 16px; padding: 10px 14px; border-radius: 6px; background: #f0f9eb; border: 1px solid #c2e7b0; color: #2f7d1f; font-size: 13px;">
+					{{ "msg.view.record_saved"|trans }}
+				</div>
+			{% endif %}
+
+			<div style="background: #fff; border: 1px solid #e5e6eb; border-radius: 8px; overflow: hidden;">
+				<table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+					<tbody>
+						{% for field in fields %}
+							<tr>
+								<th style="width: 200px; padding: 10px 14px; border-bottom: 1px solid #f2f3f5; background: #f7f8fa; color: #4e5969; text-align: left; vertical-align: top; font-weight: 600;">{{ field.label }}</th>
+								<td style="padding: 10px 14px; border-bottom: 1px solid #f2f3f5; color: #1d2129; word-break: break-word;">{{ field.value }}</td>
+							</tr>
+						{% endfor %}
+					</tbody>
+				</table>
+			</div>
+		</div>
+	</div>
+{% endblock %}

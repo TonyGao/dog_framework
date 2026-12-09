@@ -37,7 +37,10 @@ class ViewEditorApiController extends AbstractController
         EntityManagerInterface $em,
         DomManipulator $domManipulator,
         \App\Service\Platform\View\ViewPathResolver $pathResolver,
-        \App\Service\Platform\View\ViewVersionHistory $versionHistory
+        \App\Service\Platform\View\ViewVersionHistory $versionHistory,
+        \App\Service\Utils\SvgSanitizer $svgSanitizer,
+        \App\Service\Form\ViewFieldSnapshotService $fieldSnapshotService,
+        \App\Service\Form\PhoneCandidateSanitizer $phoneCandidateSanitizer
     ): ApiResponse {
         $payload = $request->toArray();
         $viewId = $payload['viewId'] ?? null;
@@ -60,6 +63,12 @@ class ViewEditorApiController extends AbstractController
                 ? $targetVersion
                 : $pathResolver->currentVersion($view);
 
+            // 已冻结版本拒绝保存：发布后字段已冻结，修改需新建版本（§10.8）
+            // Frozen versions refuse writes: after publishing, edits require a new version.
+            if ($fieldSnapshotService->isFrozen($view, $activeVersion)) {
+                return ApiResponse::error('', 409, 'msg.view.version_frozen');
+            }
+
             // 保存前快照当前文件到撤销栈（与工具栏/AI 命令共用同一回滚机制）
             $versionHistory->snapshotOnSave($view, $activeVersion);
 
@@ -74,7 +83,11 @@ class ViewEditorApiController extends AbstractController
 
             // 1. 从 canvas HTML 提取字段标签配置（失败不影响保存）
             try {
-                $this->extractAndPersistFieldConfig($canvasHtml, $view, $em);
+                // 返回可能因重名治理而改名的画布 HTML，后续落盘使用改名后的版本
+                // Returns the canvas HTML with deduplicated field names for persisting.
+                $canvasHtml = $this->extractAndPersistFieldConfig($canvasHtml, $view, $em, $svgSanitizer, $phoneCandidateSanitizer);
+                // 字段快照：写当前保存版本的快照（§10.8）
+                $fieldSnapshotService->saveFromWorkingSet($view, $activeVersion);
             } catch (\Exception $e) {
                 // 字段配置提取失败可忽略，设计文件仍可保存
             }
@@ -104,6 +117,9 @@ class ViewEditorApiController extends AbstractController
             // 去掉动态添加的 section-controls，避免污染设计文件
             $domManipulator->load($canvasHtml);
             $domManipulator->remove('.section-controls');
+            // 缩放手柄只是编辑器交互元素，不写入设计文件。
+            // Resize handles are editor-only and never persist into the design.
+            $domManipulator->remove('.ef-graphic-resize-handle');
             $cleanHtml = $domManipulator->getHtml();
 
             if ($view->isBuiltIn() && $view->getTemplate()) {
@@ -153,7 +169,15 @@ class ViewEditorApiController extends AbstractController
         }
     }
 
-    private function extractAndPersistFieldConfig(string $html, View $view, EntityManagerInterface $em): void
+    /**
+     * 从画布提取字段配置 / extract field configs from the canvas.
+     *
+     * 字段行与单元格控件统一处理（两者都带 data-field-name / data-field-type）；
+     * 同名字段自动加序号并回写画布。返回可能改名后的 HTML，供保存流程落盘。
+     * Handles both field rows and in-cell widgets, deduplicates field names and
+     * returns the (possibly renamed) HTML so the saved canvas stays consistent.
+     */
+    private function extractAndPersistFieldConfig(string $html, View $view, EntityManagerInterface $em, \App\Service\Utils\SvgSanitizer $svgSanitizer, \App\Service\Form\PhoneCandidateSanitizer $phoneCandidateSanitizer): string
     {
         $useErrors = libxml_use_internal_errors(true);
         $dom = new \DOMDocument();
@@ -161,37 +185,85 @@ class ViewEditorApiController extends AbstractController
         libxml_use_internal_errors($useErrors);
         $xpath = new \DOMXPath($dom);
 
-        $nodes = $xpath->query("//div[contains(@class, 'ef-component') and contains(@class, 'ef-form-label')]");
+        // 字段行与单元格控件统一扫描：两者都是 .ef-component 且带 data-field-name
+        // Field rows and in-cell widgets are both .ef-component with data-field-name.
+        $nodes = $xpath->query("//div[contains(@class, 'ef-component')][@data-field-name]");
+        $hadLabelNodes = $nodes && $nodes->length > 0;
 
         $fieldRepo = $em->getRepository(ViewField::class);
         $processedFieldNames = [];
+        $seenNames = [];
         $orderNum = 0;
 
         if ($nodes && $nodes->length > 0) {
             foreach ($nodes as $node) {
-                $fieldName = $node->getAttribute('data-field-name');
-                if (!$fieldName) {
+                if (!$node instanceof \DOMElement) {
                     continue;
                 }
 
-                $labelEl = $xpath->query(".//label[contains(@class, 'ef-form-item-label')]", $node)->item(0);
-                if (!$labelEl) {
+                $classes = ' ' . $node->getAttribute('class') . ' ';
+                $isLabel = str_contains($classes, ' ef-form-label ');
+                $isWidget = str_contains($classes, ' ef-form-widget ');
+                if (!$isLabel && !$isWidget) {
                     continue;
                 }
 
-                $labelText = trim($labelEl->textContent);
-                if (!$labelText) {
+                $rawName = trim($node->getAttribute('data-field-name'));
+                if ($rawName === '') {
                     continue;
                 }
 
+                // 字段行内部的控件由字段行处理，跳过以免重复
+                // Widgets inside a field row are handled by their label row.
+                if ($isWidget && !$isLabel) {
+                    $owner = $xpath->query(
+                        "ancestor::*[contains(@class, 'editor-field-row')][1]//div[contains(@class, 'ef-form-label')][@data-field-name]",
+                        $node
+                    )->item(0);
+                    if ($owner instanceof \DOMElement) {
+                        continue;
+                    }
+                }
+
+                // 标签：字段行取标签文本，单元格控件取 data-field-alias
+                if ($isLabel) {
+                    $labelEl = $xpath->query(".//label[contains(@class, 'ef-form-item-label')]", $node)->item(0);
+                    if (!$labelEl) {
+                        continue;
+                    }
+                    $labelText = trim($labelEl->textContent);
+                } else {
+                    $labelText = trim($node->getAttribute('data-field-alias'));
+                }
+                if ($labelText === '') {
+                    $labelText = $rawName;
+                }
+
+                // 重名治理：复制表格行的控件会复制 data-field-name，同名字段追加序号并回写画布。
+                // Duplicate names get a numeric suffix and the canvas is rewritten.
+                $fieldName = $rawName;
+                $suffix = 2;
+                while (isset($seenNames[$fieldName])) {
+                    $fieldName = $rawName . '_' . $suffix;
+                    $suffix++;
+                }
+                if ($fieldName !== $rawName) {
+                    $this->renameFieldNode($xpath, $node, $rawName, $fieldName);
+                }
+                $seenNames[$fieldName] = true;
                 $processedFieldNames[] = $fieldName;
+
 
                 $viewField = $fieldRepo->findOneBy(['view' => $view, 'fieldName' => $fieldName]);
                 if (!$viewField) {
-                    $prop = $em->getRepository(EntityProperty::class)->findOneBy([
-                        'entity' => $view->getFormEntity(),
-                        'propertyName' => $fieldName,
-                    ]);
+                    // 单元格控件是独立控件，不绑定实体属性；字段行才按属性名绑定
+                    // In-cell widgets are standalone controls; only field rows bind by property name.
+                    $prop = $isLabel
+                        ? $em->getRepository(EntityProperty::class)->findOneBy([
+                            'entity' => $view->getFormEntity(),
+                            'propertyName' => $fieldName,
+                        ])
+                        : null;
                     $viewField = new ViewField();
                     $viewField->setView($view);
                     $viewField->setFieldName($fieldName);
@@ -203,10 +275,35 @@ class ViewEditorApiController extends AbstractController
                         // 独立控件（表单控件调色板创建，不绑定实体属性）：类型取自画布控件的 data-field-type
                         // standalone control (created from the form-control palette, not bound to an
                         // entity property): field type comes from the canvas widget's data-field-type
-                        $type = $this->readStandaloneFieldType($xpath, $node);
+                        $type = $isWidget
+                            ? trim($node->getAttribute('data-field-type'))
+                            : $this->readStandaloneFieldType($xpath, $node);
                         $viewField->setFieldType($type !== '' ? $type : 'string');
                     }
                     $em->persist($viewField);
+                }
+
+                // 自由定位图形曾按 string 建过记录时，补正为 graphic。
+                // Correct an existing record created as "string" before the graphic was moved out.
+                if ($viewField->getFieldType() !== 'graphic'
+                    && $this->readStandaloneFieldType($xpath, $node) === 'graphic') {
+                    $viewField->setFieldType('graphic');
+                }
+
+                // 独立控件（不绑定实体属性）的控件类型以画布为准：设计器在「数字」里切换「显示为 → 金额」
+                // Standalone controls take their type from the canvas: the numeric control can switch to amount.
+                $canvasType = $this->readStandaloneFieldType($xpath, $node);
+                if ($canvasType !== '' && $canvasType !== $viewField->getFieldType()) {
+                    $viewFormEntity = $view->getFormEntity();
+                    $boundProperty = $viewFormEntity
+                        ? $em->getRepository(EntityProperty::class)->findOneBy([
+                            'entity' => $viewFormEntity,
+                            'propertyName' => $fieldName,
+                        ])
+                        : null;
+                    if (!$boundProperty) {
+                        $viewField->setFieldType($canvasType);
+                    }
                 }
 
                 // 按 canvas 中的出现顺序维护 sortOrder
@@ -280,6 +377,26 @@ class ViewEditorApiController extends AbstractController
                 if ($defaultValue !== '') {
                     $config['defaultValue'] = $defaultValue;
                 }
+
+                // 内联选项（单选/复选/下拉）/ inline choices for radio, checkbox and select.
+                $choicesJson = $node->getAttribute('data-choices');
+                if ('' === $choicesJson) {
+                    // 表格单元格里的控件：标签节点可能没有配置，按字段名找回控件
+                    // In-cell controls: read data-choices from the widget with the same field name.
+                    $choiceFieldName = preg_replace('/[^A-Za-z0-9_.-]/', '', (string) $node->getAttribute('data-field-name'));
+                    if ('' !== $choiceFieldName) {
+                        $choiceWidget = $xpath->query("//div[contains(@class, 'ef-form-widget')][@data-field-name='{$choiceFieldName}'][@data-choices]")->item(0);
+                        if ($choiceWidget instanceof \DOMElement) {
+                            $choicesJson = $choiceWidget->getAttribute('data-choices');
+                        }
+                    }
+                }
+                // 引用选项集的字段不再写回内联选项（画布可能残留旧 data-choices）
+                // Ref-bound fields never write inline choices back (the canvas may still hold a stale copy).
+                $isRefBound = 'ref' === ($config['optionMode'] ?? '') && !empty($config['optionSetCode']);
+                if ('' !== $choicesJson && !$isRefBound) {
+                    $config['choices'] = $this->normalizeChoicesJson($choicesJson);
+                }
                 $inCondition = $node->getAttribute('data-in-condition');
                 if ($inCondition !== '') {
                     $config['inCondition'] = $inCondition === 'true';
@@ -294,13 +411,18 @@ class ViewEditorApiController extends AbstractController
                 if ($defaultLocked !== '') {
                     $config['defaultLocked'] = $defaultLocked === 'true';
                 }
-                $noAdd = $node->getAttribute('data-no-add');
-                if ($noAdd !== '') {
-                    $config['noAdd'] = $noAdd === 'true';
-                }
                 $multiple = $node->getAttribute('data-multiple');
                 if ($multiple !== '') {
                     $config['multiple'] = $multiple === 'true';
+                }
+                // 下拉视图开关 / select view flags (searchable, clearable)
+                $searchable = $node->getAttribute('data-searchable');
+                if ($searchable !== '') {
+                    $config['searchable'] = $searchable === 'true';
+                }
+                $clearable = $node->getAttribute('data-clearable');
+                if ($clearable !== '') {
+                    $config['clearable'] = $clearable === 'true';
                 }
                 $relatedCompany = $node->getAttribute('data-related-company');
                 if ($relatedCompany !== '') {
@@ -420,6 +542,55 @@ class ViewEditorApiController extends AbstractController
                 if ($linkUrl !== '') {
                     $config['linkUrl'] = $linkUrl;
                 }
+                $linkTarget = $node->getAttribute('data-link-target');
+                if ($linkTarget !== '') {
+                    $config['linkTarget'] = $linkTarget === 'self' ? 'self' : 'blank';
+                }
+
+                // 文本组件样式（纯文本/链接）/ merged text block style
+                $descSize = $node->getAttribute('data-desc-font-size');
+                if ($descSize !== '') {
+                    $config['descFontSize'] = (int) $descSize;
+                }
+                $descColor = $node->getAttribute('data-desc-color');
+                if ($descColor !== '') {
+                    $config['descColor'] = $descColor;
+                }
+                $descAlign = $node->getAttribute('data-desc-align');
+                if ($descAlign !== '') {
+                    $config['descAlign'] = $descAlign;
+                }
+                $descMultiline = $node->getAttribute('data-multiline');
+                if ($descMultiline !== '') {
+                    $config['multiline'] = $descMultiline === 'true';
+                }
+                $descRows = $node->getAttribute('data-rows');
+                if ($descRows !== '') {
+                    $config['rows'] = max(1, min(20, (int) $descRows));
+                }
+
+                // 徽章控件 / badge widget
+                $badgeText = $node->getAttribute('data-badge-text');
+                if ($badgeText !== '') {
+                    $config['badgeText'] = $badgeText;
+                }
+                $badgeType = $node->getAttribute('data-badge-type');
+                if ($badgeType !== '') {
+                    $config['badgeType'] = \in_array($badgeType, ['primary', 'success', 'warning', 'danger', 'info'], true) ? $badgeType : 'primary';
+                }
+                $badgeSize = $node->getAttribute('data-badge-size');
+                if ($badgeSize !== '') {
+                    $config['badgeSize'] = \in_array($badgeSize, ['small', 'medium', 'large'], true) ? $badgeSize : 'medium';
+                }
+
+                // 文字图形 / text graphic
+                $graphicNode = $xpath->query(
+                    "ancestor::*[contains(@class, 'editor-field-row')][1]//div[contains(@class, 'ef-graphic')]",
+                    $node
+                )->item(0);
+                if ($graphicNode instanceof \DOMElement) {
+                    $config = $this->mergeGraphicConfig($config, $graphicNode, $xpath, $dom, $svgSanitizer);
+                }
 
                 // 关联实体目标类 / entity reference target class
                 $entityClass = $node->getAttribute('data-entity-class');
@@ -436,25 +607,212 @@ class ViewEditorApiController extends AbstractController
                 if ($relationColumn !== '') {
                     $config['column'] = $relationColumn;
                 }
-
-                // AI 智能填充 / AI fill
-                $aiPrompt = $node->getAttribute('data-ai-prompt');
-                if ($aiPrompt !== '') {
-                    $config['aiPrompt'] = $aiPrompt;
+                $relationAgg = $node->getAttribute('data-relation-agg');
+                if (\in_array($relationAgg, ['sum', 'count', 'avg', 'min', 'max'], true)) {
+                    $config['aggregate'] = $relationAgg;
                 }
-                $aiRole = $node->getAttribute('data-ai-role');
-                if ($aiRole !== '') {
-                    $config['aiRole'] = $aiRole;
+
+                // 颜色控件：允许清空 / 显示色值
+                // color control: allow clear / show hex value
+                $colorAllowClear = $node->getAttribute('data-color-allow-clear');
+                if ($colorAllowClear !== '') {
+                    $config['colorAllowClear'] = $colorAllowClear !== 'false';
+                }
+                $colorShowValue = $node->getAttribute('data-color-show-value');
+                if ($colorShowValue !== '') {
+                    $config['colorShowValue'] = $colorShowValue !== 'false';
+                }
+
+                // 电话校验规则 / phone validation rule
+                $phoneRule = $node->getAttribute('data-phone-rule');
+                if ($phoneRule !== '') {
+                    $config['phoneRule'] = $phoneRule;
+                }
+                $phoneRegex = $node->getAttribute('data-phone-regex');
+                if ($phoneRegex !== '') {
+                    $config['phoneRegex'] = $phoneRegex;
+                }
+                $phoneAiPrompt = $node->getAttribute('data-phone-ai-prompt');
+                if ($phoneAiPrompt !== '') {
+                    $config['phoneAiPrompt'] = $phoneAiPrompt;
+                }
+                $phoneCandidates = $phoneCandidateSanitizer->normalize($node->getAttribute('data-phone-candidates'));
+                if ([] !== $phoneCandidates) {
+                    $config['phoneCandidates'] = $phoneCandidates;
                 }
 
                 $viewField->setConfig($config);
             }
         }
 
+        // 表格单元格内的控件没有独立的标签节点：选项直接挂在 .ef-form-widget 上。
+        // In-cell controls have no standalone label node: choices live on the widget itself.
+        $choiceWidgets = $xpath->query("//div[contains(@class, 'ef-form-widget')][@data-field-name][@data-choices]");
+        if ($choiceWidgets && $choiceWidgets->length > 0) {
+            foreach ($choiceWidgets as $choiceWidget) {
+                if (!$choiceWidget instanceof \DOMElement) {
+                    continue;
+                }
+                $choiceFieldName = preg_replace('/[^A-Za-z0-9_.-]/', '', (string) $choiceWidget->getAttribute('data-field-name'));
+                if ('' === $choiceFieldName || \in_array($choiceFieldName, $processedFieldNames, true)) {
+                    continue;
+                }
+                $choiceField = $fieldRepo->findOneBy(['view' => $view, 'fieldName' => $choiceFieldName]);
+                if (!$choiceField) {
+                    $choiceField = new ViewField();
+                    $choiceField->setView($view);
+                    $choiceField->setFieldName($choiceFieldName);
+                    $choiceField->setFieldLabel((string) ($choiceWidget->getAttribute('data-field-alias') ?: $choiceFieldName));
+                    $choiceField->setFieldType((string) ($choiceWidget->getAttribute('data-field-type') ?: 'string'));
+                    $choiceField->setSortOrder($orderNum++);
+                    $em->persist($choiceField);
+                }
+                $choiceConfig = $choiceField->getConfig() ?? [];
+                $choiceRefBound = 'ref' === ($choiceConfig['optionMode'] ?? '') && !empty($choiceConfig['optionSetCode']);
+                if (!$choiceRefBound) {
+                    $choiceConfig['choices'] = $this->normalizeChoicesJson((string) $choiceWidget->getAttribute('data-choices'));
+                }
+                $choiceField->setConfig($choiceConfig);
+                $processedFieldNames[] = $choiceFieldName;
+            }
+        }
+
+        // 说明文字/静态文本没有标签节点：文本与文字样式直接挂在画布控件上。
+        // Description / static text widgets have no label node: text and style live on the widget itself.
+        $descNodes = $xpath->query("//*[@data-field-type='descriptionText' or @data-field-type='staticText']");
+        if ($descNodes && $descNodes->length > 0) {
+            foreach ($descNodes as $descNode) {
+                if (!$descNode instanceof \DOMElement) {
+                    continue;
+                }
+                $descName = $descNode->getAttribute('data-field-name');
+                if ($descName === '') {
+                    continue;
+                }
+                $descField = $fieldRepo->findOneBy(['view' => $view, 'fieldName' => $descName]);
+                if (!$descField) {
+                    continue;
+                }
+                $descConfig = $descField->getConfig() ?? [];
+                $descText = $descNode->getAttribute('data-desc-text');
+                if ($descText === '') {
+                    $textEl = $xpath->query(".//*[contains(@class, 'ef-description-text')]", $descNode)->item(0);
+                    if ($textEl) {
+                        $descText = trim($textEl->textContent);
+                    }
+                }
+                if ($descText !== '') {
+                    $descConfig['label'] = $descText;
+                    $descField->setFieldLabel($descText);
+                }
+                $descSize = $descNode->getAttribute('data-desc-font-size');
+                if ($descSize !== '') {
+                    $descConfig['descFontSize'] = (int) $descSize;
+                }
+                $descColor = $descNode->getAttribute('data-desc-color');
+                if ($descColor !== '') {
+                    $descConfig['descColor'] = $descColor;
+                }
+                $descAlign = $descNode->getAttribute('data-desc-align');
+                if ($descAlign !== '') {
+                    $descConfig['descAlign'] = $descAlign;
+                }
+                $descMultiline = $descNode->getAttribute('data-multiline');
+                if ($descMultiline !== '') {
+                    $descConfig['multiline'] = $descMultiline === 'true';
+                }
+                $descRows = $descNode->getAttribute('data-rows');
+                if ($descRows !== '') {
+                    $descConfig['rows'] = max(1, min(20, (int) $descRows));
+                }
+                $descLink = $descNode->getAttribute('data-link-url');
+                if ($descLink !== '') {
+                    $descConfig['linkUrl'] = $descLink;
+                }
+                $descLinkTarget = $descNode->getAttribute('data-link-target');
+                if ($descLinkTarget !== '') {
+                    $descConfig['linkTarget'] = $descLinkTarget === 'self' ? 'self' : 'blank';
+                }
+                $descField->setConfig($descConfig);
+            }
+        }
+
+        // 徽章没有标签节点：文本/颜色/尺寸直接挂在画布控件上。
+        // Badge widgets have no label node: text, tone and size live on the widget itself.
+        $badgeNodes = $xpath->query("//*[@data-field-type='badge']");
+        if ($badgeNodes && $badgeNodes->length > 0) {
+            foreach ($badgeNodes as $badgeNode) {
+                if (!$badgeNode instanceof \DOMElement) {
+                    continue;
+                }
+                $badgeName = $badgeNode->getAttribute('data-field-name');
+                if ($badgeName === '') {
+                    continue;
+                }
+                $badgeField = $fieldRepo->findOneBy(['view' => $view, 'fieldName' => $badgeName]);
+                if (!$badgeField) {
+                    continue;
+                }
+                $badgeConfig = $badgeField->getConfig() ?? [];
+                $badgeText = $badgeNode->getAttribute('data-badge-text');
+                if ($badgeText === '') {
+                    $badgeTextEl = $xpath->query(".//*[contains(@class, 'ef-badge')]", $badgeNode)->item(0);
+                    if ($badgeTextEl) {
+                        $badgeText = trim($badgeTextEl->textContent);
+                    }
+                }
+                if ($badgeText !== '') {
+                    $badgeConfig['badgeText'] = $badgeText;
+                    $badgeConfig['label'] = $badgeText;
+                    $badgeField->setFieldLabel($badgeText);
+                }
+                $badgeType = $badgeNode->getAttribute('data-badge-type');
+                if (\in_array($badgeType, ['primary', 'success', 'warning', 'danger', 'info'], true)) {
+                    $badgeConfig['badgeType'] = $badgeType;
+                }
+                $badgeSize = $badgeNode->getAttribute('data-badge-size');
+                if (\in_array($badgeSize, ['small', 'medium', 'large'], true)) {
+                    $badgeConfig['badgeSize'] = $badgeSize;
+                }
+                $badgeField->setConfig($badgeConfig);
+            }
+        }
+
+        // 文字图形没有标签节点：配置直接挂在画布控件上。
+        // Text graphics have no label node: read the config from the widget itself.
+        $graphicNodes = $xpath->query("//*[@data-field-type='graphic']");
+        if ($graphicNodes && $graphicNodes->length > 0) {
+            foreach ($graphicNodes as $graphicWidget) {
+                if (!$graphicWidget instanceof \DOMElement) {
+                    continue;
+                }
+                $graphicName = $graphicWidget->getAttribute('data-field-name');
+                if ($graphicName === '') {
+                    continue;
+                }
+                $graphicField = $fieldRepo->findOneBy(['view' => $view, 'fieldName' => $graphicName]);
+                if (!$graphicField) {
+                    continue;
+                }
+                $graphicEl = $xpath->query(".//div[contains(@class, 'ef-graphic')]", $graphicWidget)->item(0);
+                if (!$graphicEl instanceof \DOMElement) {
+                    continue;
+                }
+                $graphicConfig = $graphicField->getConfig() ?? [];
+                $graphicConfig = $this->mergeGraphicConfig($graphicConfig, $graphicEl, $xpath, $dom, $svgSanitizer);
+                $graphicText = (string) ($graphicConfig['graphicText'] ?? '');
+                if ($graphicText !== '') {
+                    $graphicConfig['label'] = $graphicText;
+                    $graphicField->setFieldLabel($graphicText);
+                }
+                $graphicField->setConfig($graphicConfig);
+            }
+        }
+
         // 删除画布中已不存在的字段记录。
         // 自定义表单设计（form_widget 渲染）画布不含 data-field-name 标记，processedFieldNames 为空，
         // 此时保留现有 ViewField（表单绑定字段依赖它们构建 Symfony form），避免误删导致表单失效。
-        if (!empty($processedFieldNames)) {
+        if ($hadLabelNodes && !empty($processedFieldNames)) {
             $existingFields = $fieldRepo->findBy(['view' => $view]);
             foreach ($existingFields as $existingField) {
                 if (!in_array($existingField->getFieldName(), $processedFieldNames)) {
@@ -464,6 +822,219 @@ class ViewEditorApiController extends AbstractController
         }
 
         $em->flush();
+
+        // 回写改名后的画布 HTML / return the canvas HTML with deduplicated field names
+        $container = $dom->getElementsByTagName('div')->item(0);
+        if (!$container instanceof \DOMElement) {
+            return $html;
+        }
+
+        $out = '';
+        foreach ($container->childNodes as $child) {
+            $out .= $dom->saveHTML($child);
+        }
+
+        return $out !== '' ? $out : $html;
+    }
+
+    /**
+     * 回写重命名后的字段名 / rewrite a renamed field name in the canvas DOM.
+     */
+    private function renameFieldNode(\DOMXPath $xpath, \DOMElement $node, string $oldName, string $newName): void
+    {
+        if ($node->getAttribute('data-field-name') === $oldName) {
+            $node->setAttribute('data-field-name', $newName);
+        }
+        foreach ($xpath->query('.//*[@data-field-name]', $node) as $child) {
+            if ($child instanceof \DOMElement && $child->getAttribute('data-field-name') === $oldName) {
+                $child->setAttribute('data-field-name', $newName);
+            }
+        }
+    }
+
+    /**
+     * 合并文字图形配置（类型/尺寸/颜色/文字/宽度/SVG）。
+     * Merge the text-graphic config from a .ef-graphic element.
+     *
+     * @param array<string, mixed> $config
+     * @return array<string, mixed>
+     */
+    private function mergeGraphicConfig(
+        array $config,
+        \DOMElement $graphicEl,
+        \DOMXPath $xpath,
+        \DOMDocument $dom,
+        \App\Service\Utils\SvgSanitizer $svgSanitizer
+    ): array {
+        $preset = $graphicEl->getAttribute('data-graphic-preset');
+        if ($preset !== '') {
+            $preset = preg_replace('/[^a-z0-9-]/', '', strtolower($preset));
+            if (\is_string($preset) && $preset !== '') {
+                $config['graphicPreset'] = substr($preset, 0, 40);
+            }
+        }
+        $kind = $graphicEl->getAttribute('data-graphic-kind');
+        if (\in_array($kind, ['badge', 'tag', 'seal', 'stamp', 'custom'], true)) {
+            $config['graphicKind'] = $kind;
+        }
+        $size = $graphicEl->getAttribute('data-graphic-size');
+        if (\in_array($size, ['small', 'medium', 'large'], true)) {
+            $config['graphicSize'] = $size;
+        }
+        $color = $graphicEl->getAttribute('data-graphic-color');
+        if ($color !== '') {
+            $config['graphicColor'] = $color;
+        }
+        $textColor = $graphicEl->getAttribute('data-graphic-text-color');
+        if ($textColor !== '') {
+            $config['graphicTextColor'] = $textColor;
+        }
+        $text = $graphicEl->getAttribute('data-graphic-text');
+        if ($text !== '') {
+            $config['graphicText'] = $text;
+        }
+        $style = $graphicEl->getAttribute('style');
+        if ($style !== '' && preg_match('/width:\s*([0-9.]+)px/i', $style, $m)) {
+            $config['graphicWidth'] = (float) $m[1];
+        }
+
+        // 自由定位 / free positioning
+        $position = $graphicEl->getAttribute('data-graphic-position');
+        if (\in_array($position, ['flow', 'free'], true)) {
+            $config['graphicPosition'] = $position;
+        }
+        foreach (['graphicX' => 'data-graphic-x', 'graphicY' => 'data-graphic-y'] as $key => $attr) {
+            $raw = $graphicEl->getAttribute($attr);
+            if ($raw !== '' && is_numeric($raw)) {
+                $config[$key] = max(0.0, min(100000.0, (float) $raw));
+            }
+        }
+        $xPercent = $graphicEl->getAttribute('data-graphic-x-percent');
+        if ($xPercent !== '' && is_numeric($xPercent)) {
+            $config['graphicXPercent'] = max(0.0, min(100.0, (float) $xPercent));
+        }
+        $z = $graphicEl->getAttribute('data-graphic-z');
+        if ($z !== '' && is_numeric($z)) {
+            $config['graphicZ'] = max(1, min(9999, (int) $z));
+        }
+
+        // 动态内容 / dynamic content
+        $bind = $graphicEl->getAttribute('data-graphic-bind');
+        if (\in_array($bind, ['static', 'status', 'field', 'conditions'], true)) {
+            $config['graphicBind'] = $bind;
+        }
+        $bindField = trim($graphicEl->getAttribute('data-graphic-bind-field'));
+        if ($bindField !== '') {
+            $safeField = preg_replace('/[^A-Za-z0-9_.-]/', '', $bindField);
+            if (\is_string($safeField) && $safeField !== '') {
+                $config['graphicBindField'] = substr($safeField, 0, 120);
+            }
+        }
+        $bindTemplate = $graphicEl->getAttribute('data-graphic-bind-template');
+        if ($bindTemplate !== '') {
+            $config['graphicBindTemplate'] = mb_substr($bindTemplate, 0, 200);
+        }
+        $previewStatus = trim($graphicEl->getAttribute('data-graphic-preview-status'));
+        if ($previewStatus !== '') {
+            $safeStatus = preg_replace('/[^a-zA-Z0-9_-]/', '', $previewStatus);
+            if (\is_string($safeStatus) && $safeStatus !== '') {
+                $config['graphicPreviewStatus'] = substr($safeStatus, 0, 40);
+            }
+        }
+        $fallback = $graphicEl->getAttribute('data-graphic-fallback');
+        if ($fallback !== '') {
+            $config['graphicFallback'] = mb_substr($fallback, 0, 200);
+        }
+        $statusMap = $graphicEl->getAttribute('data-graphic-status-map');
+        if ($statusMap !== '') {
+            $decodedMap = json_decode($statusMap, true);
+            if (\is_array($decodedMap)) {
+                $config['graphicStatusMap'] = mb_substr((string) json_encode($decodedMap, JSON_UNESCAPED_UNICODE), 0, 4000);
+            }
+        }
+        $branches = $graphicEl->getAttribute('data-graphic-branches');
+        if ($branches !== '') {
+            $decodedBranches = json_decode($branches, true);
+            if (\is_array($decodedBranches)) {
+                $cleanBranches = [];
+                foreach ($decodedBranches as $branch) {
+                    if (!\is_array($branch)) {
+                        continue;
+                    }
+                    $cleanBranches[] = [
+                        'match' => \is_array($branch['match'] ?? null) ? $branch['match'] : null,
+                        'text' => mb_substr((string) ($branch['text'] ?? ''), 0, 200),
+                    ];
+                }
+                $config['graphicBranches'] = mb_substr(
+                    (string) json_encode($cleanBranches, JSON_UNESCAPED_UNICODE),
+                    0,
+                    20000
+                );
+            }
+        }
+        // 文字字号（鼠标等比缩放时写入）/ text font size written by proportional resize
+        $textNode = $xpath->query(
+            ".//*[contains(concat(' ', normalize-space(@class), ' '), ' ef-graphic-text ')]",
+            $graphicEl
+        )->item(0);
+        if ($textNode instanceof \DOMElement) {
+            $textStyle = $textNode->getAttribute('style');
+            if (preg_match('/font-size:\s*([0-9.]+)px/i', $textStyle, $fm)) {
+                $config['graphicTextFontSize'] = max(8.0, min(200.0, (float) $fm[1]));
+            } else {
+                unset($config['graphicTextFontSize']);
+            }
+        }
+
+        $svgNode = $xpath->query(".//*[local-name()='svg']", $graphicEl)->item(0);
+        if ($svgNode instanceof \DOMElement) {
+            $svg = $dom->saveXML($svgNode);
+            if (\is_string($svg) && $svg !== '') {
+                $clean = $svgSanitizer->sanitize($svg);
+                if (null !== $clean) {
+                    $config['graphicSvg'] = $clean;
+                }
+            }
+        }
+
+        return $config;
+    }
+
+    /**
+     * 归一化画布 data-choices / normalize canvas choices JSON.
+     *
+     * @return array<int, array{value: string, label: string}>
+     */
+    private function normalizeChoicesJson(string $json): array
+    {
+        $decoded = json_decode($json, true);
+        if (!\is_array($decoded)) {
+            return [];
+        }
+
+        $choices = [];
+        $seenValues = [];
+        foreach ($decoded as $choice) {
+            if (!\is_array($choice)) {
+                continue;
+            }
+            $label = trim((string) ($choice['label'] ?? ''));
+            $value = trim((string) ($choice['value'] ?? ''));
+            if ('' === $value) {
+                $value = $label;
+            }
+            if ('' === $label) {
+                $label = $value;
+            }
+            if ('' === $value || isset($seenValues[$value])) {
+                continue;
+            }
+            $seenValues[$value] = true;
+            $choices[] = ['value' => $value, 'label' => $label];
+        }
+
+        return $choices;
     }
 
     /**
@@ -477,7 +1048,27 @@ class ViewEditorApiController extends AbstractController
             $labelNode
         )->item(0);
 
-        return $widget ? trim($widget->getAttribute('data-field-type')) : '';
+        if ($widget instanceof \DOMElement) {
+            return trim($widget->getAttribute('data-field-type'));
+        }
+
+        // 自由定位的图形被移出了字段行：按字段名在全画布找回控件。
+        // A free graphic lives outside its field row: find the widget by field name.
+        $fieldName = preg_replace('/[^A-Za-z0-9_.-]/', '', (string) $labelNode->getAttribute('data-field-name'));
+        if ($fieldName === '') {
+            return '';
+        }
+        $escaped = "'" . $fieldName . "'";
+        $moved = $xpath->query("//*[@data-field-name={$escaped}][@data-field-type]")->item(0);
+        if ($moved instanceof \DOMElement) {
+            return trim($moved->getAttribute('data-field-type'));
+        }
+        $graphic = $xpath->query("//*[@data-field-name={$escaped}]//*[contains(@class, 'ef-graphic')]")->item(0);
+        if ($graphic instanceof \DOMElement) {
+            return 'graphic';
+        }
+
+        return '';
     }
 
     private function getViewEntityMap(): array

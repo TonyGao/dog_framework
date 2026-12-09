@@ -142,7 +142,7 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
                       {% for item in group['items'] %}
                       <div class="palette-item" draggable="true" data-kind="{{ item.kind }}" data-id="{{ item.id }}"
                         {%- if item.kind == 'component' %} componentType="{{ item.id }}"{% else %} data-field-type="{{ item.id }}"{% endif %}
-                        data-label="{{ item.label|trans }}" title="{{ item.label|trans }}">
+                        data-label="{{ item.label|trans }}" data-keywords="{{ (item.keywords|default(''))|trans }}" title="{{ item.label|trans }}">
                         <span class="dp-icon"><i class="{{ item.icon }}"></i></span>
                         <span class="dp-name">{{ item.label|trans }}</span>
                       </div>
@@ -273,6 +273,7 @@ scrollBtnDisplay = sideMenuState == 'shrunk' ? 'flex' : 'none' %}
   function itemText(it) {
     return [
       it.getAttribute('data-label') || '',
+      it.getAttribute('data-keywords') || '',
       it.getAttribute('data-id') || '',
       it.getAttribute('data-field-type') || '',
       it.getAttribute('componenttype') || ''

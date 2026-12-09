@@ -41,16 +41,16 @@
                         <label class="tp-label">${t('textComp.m58')}</label>
                         <div class="tp-align-row-group">
                             <div class="tp-align-group" id="text-align-select-h">
-                                <button class="tp-btn tp-btn-icon" data-value="left" title=t('textComponentPropsJs.js1')><svg viewBox="0 0 14 14" fill="currentColor"><path d="M1 2h12v1.5H1V2zm0 3.5h8v1.5H1V5.5zM1 9h12v1.5H1V9zm0 3.5h8V14H1v-1.5z"/></svg></button>
-                                <button class="tp-btn tp-btn-icon" data-value="center" title=t('textComponentPropsJs.js2')><svg viewBox="0 0 14 14" fill="currentColor"><path d="M1 2h12v1.5H1V2zm3 3.5h8v1.5H4V5.5zM1 9h12v1.5H1V9zm3 3.5h8V14H4v-1.5z"/></svg></button>
-                                <button class="tp-btn tp-btn-icon" data-value="right" title=t('textComponentPropsJs.js3')><svg viewBox="0 0 14 14" fill="currentColor"><path d="M1 2h12v1.5H1V2zm4 3.5h8v1.5H5V5.5zM1 9h12v1.5H1V9zm4 3.5h8V14H5v-1.5z"/></svg></button>
-                                <button class="tp-btn tp-btn-icon" data-value="justify" title=t('textComponentPropsJs.js4')><svg viewBox="0 0 14 14" fill="currentColor"><path d="M1 2h12v1.5H1V2zm0 3.5h12v1.5H1V5.5zM1 9h12v1.5H1V9zm0 3.5h12V14H1v-1.5z"/></svg></button>
+                                <button class="tp-btn tp-btn-icon" data-value="left" title="${t('textComponentPropsJs.js1')}"><svg viewBox="0 0 14 14" fill="currentColor"><path d="M1 2h12v1.5H1V2zm0 3.5h8v1.5H1V5.5zM1 9h12v1.5H1V9zm0 3.5h8V14H1v-1.5z"/></svg></button>
+                                <button class="tp-btn tp-btn-icon" data-value="center" title="${t('textComponentPropsJs.js2')}"><svg viewBox="0 0 14 14" fill="currentColor"><path d="M1 2h12v1.5H1V2zm3 3.5h8v1.5H4V5.5zM1 9h12v1.5H1V9zm3 3.5h8V14H4v-1.5z"/></svg></button>
+                                <button class="tp-btn tp-btn-icon" data-value="right" title="${t('textComponentPropsJs.js3')}"><svg viewBox="0 0 14 14" fill="currentColor"><path d="M1 2h12v1.5H1V2zm4 3.5h8v1.5H5V5.5zM1 9h12v1.5H1V9zm4 3.5h8V14H5v-1.5z"/></svg></button>
+                                <button class="tp-btn tp-btn-icon" data-value="justify" title="${t('textComponentPropsJs.js4')}"><svg viewBox="0 0 14 14" fill="currentColor"><path d="M1 2h12v1.5H1V2zm0 3.5h12v1.5H1V5.5zM1 9h12v1.5H1V9zm0 3.5h12V14H1v-1.5z"/></svg></button>
                             </div>
                             <span class="tp-align-divider"></span>
                             <div class="tp-align-group" id="text-v-align-select">
-                                <button class="tp-btn tp-btn-icon" data-value="top" title=t('textComponentPropsJs.js5')><i class="fa-solid fa-align-left fa-rotate-90"></i></button>
-                                <button class="tp-btn tp-btn-icon" data-value="middle" title=t('textComponentPropsJs.js6')><i class="fa-solid fa-align-center fa-rotate-90"></i></button>
-                                <button class="tp-btn tp-btn-icon" data-value="bottom" title=t('textComponentPropsJs.js7')><i class="fa-solid fa-align-right fa-rotate-90"></i></button>
+                                <button class="tp-btn tp-btn-icon" data-value="top" title="${t('textComponentPropsJs.js5')}"><i class="fa-solid fa-align-left fa-rotate-90"></i></button>
+                                <button class="tp-btn tp-btn-icon" data-value="middle" title="${t('textComponentPropsJs.js6')}"><i class="fa-solid fa-align-center fa-rotate-90"></i></button>
+                                <button class="tp-btn tp-btn-icon" data-value="bottom" title="${t('textComponentPropsJs.js7')}"><i class="fa-solid fa-align-right fa-rotate-90"></i></button>
                             </div>
                         </div>
                     </div>
@@ -59,7 +59,7 @@
                 <div class="tp-section tp-section-danger">
                     <button class="tp-delete-btn" id="delete-component-btn">
                         <svg viewBox="0 0 16 16" fill="currentColor" width="14" height="14"><path d="M5.5 1a.5.5 0 0 0-.5.5V2H2.5a.5.5 0 0 0 0 1h.257l.547 9.846A1.5 1.5 0 0 0 4.8 14.5h6.4a1.5 1.5 0 0 0 1.497-1.654l.546-9.846h.257a.5.5 0 0 0 0-1H11v-.5a.5.5 0 0 0-.5-.5h-5zM6 2h4v1H6V2zM4.05 4h7.9l-.535 9.634a.5.5 0 0 1-.5.466H5.085a.5.5 0 0 1-.5-.466L4.05 4z"/></svg>
-                        t('textCompProps.delete')
+                        ${t('textCompProps.delete')}
                     </button>
                 </div>
             </div>
@@ -101,30 +101,39 @@
         $('#text-properties').hide();
     }
     
+    // 文本样式实际所在的元素：优先 .ef-rich-text（字号/颜色等写在文字容器上）
+    function textStyleTarget($text) {
+        if (!$text || !$text.length) { return $(); }
+        if ($text.hasClass('ef-rich-text')) { return $text; }
+        var $rich = $text.find('.ef-rich-text').first();
+        return $rich.length ? $rich : $text;
+    }
+
     // 加载文本属性值
     function loadTextProperties($text) {
-        // 字体大小 — 优先选区，其次整行
+        var $styleEl = textStyleTarget($text);
+        // 字体大小 — 优先选区，其次文字容器
         const selFontSize = window.getSelectedStyle ? window.getSelectedStyle('font-size') : null;
-        const fontSize = parseInt(selFontSize || $text.css('font-size')) || 14;
+        const fontSize = parseInt(selFontSize || $styleEl.css('font-size')) || 14;
         $('#text-font-size').val(fontSize);
         
-        // 字体颜色 — 优先选区，其次整行
+        // 字体颜色 — 优先选区，其次文字容器
         const selColor = window.getSelectedStyle ? window.getSelectedStyle('color') : null;
-        const color = rgbToHex(selColor || $text.css('color')) || '#000000';
+        const color = rgbToHex(selColor || $styleEl.css('color')) || '#000000';
         $('#text-color-preview').css('background-color', color);
         if (window.textColorPicker) window.textColorPicker.setColor(color);
         
-        // 字体粗细 — 优先选区，其次整行
+        // 字体粗细 — 优先选区，其次文字容器
         const selWeight = window.getSelectedStyle ? window.getSelectedStyle('font-weight') : null;
-        const fontWeight = selWeight || $text.css('font-weight') || '400';
+        const fontWeight = selWeight || $styleEl.css('font-weight') || '400';
         updateBtnGroup('text-font-weight-select', fontWeight === 'bold' || fontWeight === '700' ? 'bold' : fontWeight === 'lighter' || fontWeight === '100' ? 'lighter' : '400');
         
         // 文本对齐
-        const textAlign = $text.css('text-align') || 'left';
+        const textAlign = $styleEl.css('text-align') || 'left';
         updateBtnGroup('text-align-select-h', textAlign);
         
         // 纵向对齐
-        const vAlign = $text.css('vertical-align') || 'baseline';
+        const vAlign = $styleEl.css('vertical-align') || 'baseline';
         updateBtnGroup('text-v-align-select', vAlign);
     }
 
@@ -155,7 +164,7 @@
         });
 
         // 字体大小
-        $(document).on('input', '#text-font-size', function() {
+        $(document).on('input change', '#text-font-size', function() {
             const selectedComponent = window.ComponentProperties?.getSelectedComponent();
             if (selectedComponent) {
                 updateTextProperty('font-size', $(this).val() + 'px');

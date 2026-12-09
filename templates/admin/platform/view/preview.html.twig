@@ -10,6 +10,12 @@
 		/* 表格按固定列宽渲染，与编辑器一致，避免预览下自动布局导致各表宽度不一致 */
 		/* Tables use fixed column widths (like the editor) so they don't size per content. */
 		.view-preview-page .ef-table { table-layout: fixed; }
+		/* 自由定位图形保持自身尺寸，避免整行覆盖表格 / free graphics keep their own size */
+		.view-preview-page .ef-graphic-free,
+		.view-preview-page .ef-graphic-free.ef-form-widget { width: auto; }
+		.view-preview-page .ef-graphic-free-row { width: auto; }
+		/* 印章可能盖在表格边缘之外 / seals may sit slightly outside the table */
+		.view-preview-page .section-content { overflow: visible; }
 		/* 表格容器不要裁剪控件下拉弹窗（设计里是 overflow:auto hidden，仅编辑器需要） */
 		/* Don't clip control dropdowns; the wrapper's inline overflow is an editor-only guide. */
 		.view-preview-page .ef-table-component { overflow: visible !important; }
@@ -85,10 +91,10 @@
 				+ '</span></span></span></div>'
 				+ '<div class="ef-trigger-popup ef-trigger-position-bl" trigger-placement="bl" style="z-index:1001;pointer-events:auto;min-width:260px;width:fit-content;" id="' + cid + '" parentid="' + id + '"><div class="ef-trigger-popup-wrapper"><div class="ef-trigger-content"><div class="ef-department-dropdown"><div class="ef-scrollbar ef-scrollbar-type-embed"><div class="ef-scrollbar-container ef-department-dropdown-list-wrapper"><ul class="ef-department-dropdown-list"></ul></div></div></div></div></div></div>';
 		}
-		function companyMarkup(name) {
+		function orgScopeMarkup(name, types) {
 			var id = uid();
 			return '<div class="ef-org-selector-wrap">'
-				+ '<div class="ef-org-selector" data-types="company" data-multiple="0" data-value="" data-target="' + id + '" data-placeholder="{{ 'formControl.pickCompany'|trans|e('js') }}"></div>'
+				+ '<div class="ef-org-selector" data-types="' + types + '" data-multiple="0" data-value="" data-target="' + id + '"></div>'
 				+ '<input type="hidden" id="' + id + '" name="' + name + '" value="">'
 				+ '</div>';
 		}
@@ -110,20 +116,43 @@
 		});
 		// 多选部门：初始化“一键清空”按钮 / init the clear-all button for multiple-select controls
 		if (window.efSetupDeptClearAll) { window.efSetupDeptClearAll(); }
-		document.querySelectorAll('.ef-form-widget[data-field-type="company"]').forEach(function (w) {
-			w.innerHTML = companyMarkup(w.getAttribute('data-field-name') || 'company');
-			var sel = w.querySelector('.ef-org-selector');
-			if (sel) {
-				if (w.getAttribute('data-multiple') === 'true') { sel.setAttribute('data-multiple', '1'); }
-				if (sel.childElementCount === 0 && window.EfScopeSelector) {
-					try {
-						new window.EfScopeSelector(sel, { types: ['company'], value: [], multiple: w.getAttribute('data-multiple') === 'true', placeholder: sel.getAttribute('data-placeholder') || undefined });
-						if (window.jQuery) { window.jQuery(sel).data('efScopeInit', true); }
-					} catch (err) { /* ignore */ }
+		// 公司/职务级别/岗位：通用范围选择器（候选项来自组织模块）
+		// Company / position level / position: generic scope selectors backed by the org module.
+		var scopeWidgets = [
+			{ type: 'company', types: 'company', placeholder: '{{ 'formControl.pickCompany'|trans|e('js') }}' },
+			{ type: 'positionLevel', types: 'positionLevel', placeholder: '{{ 'formControl.pickPositionLevel'|trans|e('js') }}' },
+			{ type: 'position', types: 'position', placeholder: '{{ 'formControl.pickPosition'|trans|e('js') }}' }
+		];
+		scopeWidgets.forEach(function (cfg) {
+			document.querySelectorAll('.ef-form-widget[data-field-type="' + cfg.type + '"]').forEach(function (w) {
+				w.innerHTML = orgScopeMarkup(w.getAttribute('data-field-name') || cfg.type, cfg.types);
+				var sel = w.querySelector('.ef-org-selector');
+				var hidden = w.querySelector('input[type="hidden"]');
+				if (sel) {
+					// 设计器里配置的占位文本优先 / the designer's placeholder wins
+					var ph = w.getAttribute('data-placeholder') || cfg.placeholder;
+					sel.setAttribute('data-placeholder', ph);
+					if (w.getAttribute('data-multiple') === 'true') { sel.setAttribute('data-multiple', '1'); }
+					if (sel.childElementCount === 0 && window.EfScopeSelector) {
+						try {
+							new window.EfScopeSelector(sel, {
+								types: [cfg.types],
+								value: [],
+								multiple: w.getAttribute('data-multiple') === 'true',
+								placeholder: ph,
+								onChange: function (v) {
+									if (!hidden) { return; }
+									hidden.value = JSON.stringify(v);
+									hidden.dispatchEvent(new Event('change', { bubbles: true }));
+								}
+							});
+							if (window.jQuery) { window.jQuery(sel).data('efScopeInit', true); }
+						} catch (err) { /* ignore */ }
+					}
 				}
-			}
-			if (w.getAttribute('data-border') === 'false') { w.classList.add('ef-widget-no-border'); }
-			if (w.getAttribute('data-rounded') === 'false') { w.classList.add('ef-widget-no-rounded'); }
+				if (w.getAttribute('data-border') === 'false') { w.classList.add('ef-widget-no-border'); }
+				if (w.getAttribute('data-rounded') === 'false') { w.classList.add('ef-widget-no-rounded'); }
+			});
 		});
 		// 移除仅编辑器使用的元素（删除控件按钮、缩放手柄、组件标签等）
 		// Remove designer-only elements (delete button, resize handles, component labels, ...).
@@ -155,7 +184,10 @@
 		// 显示条件求值（不可见时隐藏控件与标题、禁用输入、跳过必填）
 		// Evaluate show-conditions: hide the control and its title, disable inputs, skip required.
 		if (window.efApplyConditions) { window.efApplyConditions(document.querySelector('.view-preview-page') || document); }
+		// 只读控件按文本展示（公式由 formula.js 输出文本）/ read-only controls render as plain text
+		if (window.efRenderReadonlyText) { window.efRenderReadonlyText(document.querySelector('.view-preview-page') || document); }
+		if (window.efRecalcFormulas) { window.efRecalcFormulas(document.querySelector('.view-preview-page') || document); }
 	})();
 	</script>
-	<script src="{{ asset('platform/control_datalink.js', 'admin') }}?v=6"></script>
+	<script src="{{ asset('platform/control_datalink.js', 'admin') }}?v=9"></script>
 {% endblock %}

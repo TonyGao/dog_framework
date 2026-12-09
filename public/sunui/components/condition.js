@@ -157,6 +157,17 @@
       return [];
     }
 
+    // 标签：隐藏域是 JSON 数组 / tags: the hidden input holds a JSON array
+    var $tags = $w.find('[data-tags-widget]');
+    if ($tags.length) {
+      var rawTags = String($tags.find('input[type="hidden"]').first().val() || '');
+      try {
+        var tagList = JSON.parse(rawTags);
+        if (Array.isArray(tagList)) { return tagList.map(String); }
+      } catch (e) { /* ignore */ }
+      return [];
+    }
+
     // 开关 / switch
     var $sw = $w.find('[role="switch"]').add($w.find('.ef-switch')).first();
     if ($sw.length) {
@@ -412,19 +423,147 @@
     return $found;
   }
 
+  // ===== 表格行内压缩 / row-local compaction =====
+  // 显示条件隐藏控件后，如果只把单元格设成 visibility:hidden，表格会留下空白格。
+  // 这里把标签单元格和控件单元格真正移除（display:none），并把它们的 colspan 让给
+  // 同一行最近的可见控件单元格；整行都不可见时再折叠整行。
+  // When a condition hides a field, visibility:hidden leaves a blank table cell. Here we
+  // remove the label/widget cells and give their colspan to the nearest visible widget in
+  // the same row; if the whole row is hidden, collapse the row.
+  function cellColspan($cell) {
+    var n = parseInt($cell.attr('colspan') || '1', 10);
+    return isNaN(n) || n < 1 ? 1 : n;
+  }
+
+  // 合并占位单元格永远不是逻辑列 / merged placeholder cells are never logical columns
+  function isMergedPlaceholder($cell) {
+    return $cell.is('[data-merged]');
+  }
+
+  function setCellHidden($cell, hidden) {
+    if (!$cell || !$cell.length) { return; }
+    if (hidden) {
+      if (!$cell.hasClass('ef-cond-hidden')) {
+        $cell.data('efCondPrevDisplay', $cell[0].style.display || '');
+        $cell.addClass('ef-cond-hidden').css('display', 'none');
+      }
+    } else if ($cell.hasClass('ef-cond-hidden')) {
+      var prev = $cell.data('efCondPrevDisplay');
+      $cell.removeClass('ef-cond-hidden').css('display', prev || '');
+      $cell.removeData('efCondPrevDisplay');
+    }
+  }
+
+  function restoreRowCompaction($tr) {
+    $tr.children('td, th').each(function () {
+      var $c = $(this);
+      var base = $c.attr('data-ef-cond-base-colspan');
+      if (base !== undefined) {
+        $c.attr('colspan', base);
+        $c.removeAttr('data-ef-cond-base-colspan');
+        $c.removeAttr('data-ef-cond-borrow');
+      }
+    });
+    if ($tr.hasClass('ef-cond-row-hidden')) {
+      $tr.removeClass('ef-cond-row-hidden').css('display', '');
+    }
+  }
+
+  function borrowColspan($target, span) {
+    if (!span || !$target.length) { return; }
+    if ($target.attr('data-ef-cond-base-colspan') === undefined) {
+      $target.attr('data-ef-cond-base-colspan', String(cellColspan($target)));
+    }
+    var borrowed = parseInt($target.attr('data-ef-cond-borrow') || '0', 10) || 0;
+    $target.attr('colspan', String(cellColspan($target) + span));
+    $target.attr('data-ef-cond-borrow', String(borrowed + span));
+  }
+
+  function compactRow($tr) {
+    if (!$tr.length) { return; }
+    restoreRowCompaction($tr);
+
+    // 逻辑单元格：排除合并占位，以及非条件隐藏的 display:none 间距格。
+    var $cells = $tr.children('td, th').filter(function () {
+      var $c = $(this);
+      if (isMergedPlaceholder($c)) { return false; }
+      return $c.hasClass('ef-cond-hidden') || $c.css('display') !== 'none';
+    });
+    if (!$cells.length) { return; }
+
+    var i = 0;
+    while (i < $cells.length) {
+      if (!$cells.eq(i).hasClass('ef-cond-hidden')) { i++; continue; }
+
+      var span = 0;
+      var j = i;
+      while (j < $cells.length && $cells.eq(j).hasClass('ef-cond-hidden')) {
+        span += cellColspan($cells.eq(j));
+        j++;
+      }
+
+      // 优先让给后面的控件单元格，其次后面的任意可见格，最后前面的可见格。
+      var $target = $();
+      var k;
+      for (k = j; k < $cells.length; k++) {
+        if ($cells.eq(k).find('.ef-component, .ef-form-widget').length) {
+          $target = $cells.eq(k);
+          break;
+        }
+      }
+      if (!$target.length && j < $cells.length) { $target = $cells.eq(j); }
+      if (!$target.length) {
+        for (k = i - 1; k >= 0; k--) {
+          if (!$cells.eq(k).hasClass('ef-cond-hidden')) { $target = $cells.eq(k); break; }
+        }
+      }
+
+      borrowColspan($target, span);
+      i = j;
+    }
+
+    // 整行都被条件隐藏时折叠整行；含跨行单元格时不动，避免破版。
+    var hasVisible = false;
+    var hasRowspan = false;
+    $tr.children('td, th').each(function () {
+      var $c = $(this);
+      if (isMergedPlaceholder($c)) { return; }
+      if (!$c.hasClass('ef-cond-hidden')) { hasVisible = true; }
+      if ((parseInt($c.attr('rowspan') || '1', 10) || 1) > 1) { hasRowspan = true; }
+    });
+    if (!hasVisible && !hasRowspan) {
+      $tr.addClass('ef-cond-row-hidden').css('display', 'none');
+    }
+  }
+
+  function compactRows($root) {
+    // 只处理真正受影响的表格行，避免每次输入都扫描整页 / only touch affected rows.
+    var rows = [];
+    $root.find('.ef-cond-hidden, [data-ef-cond-borrow], tr.ef-cond-row-hidden').each(function () {
+      var tr = this.tagName === 'TR' ? this : this.closest('tr');
+      if (tr && rows.indexOf(tr) === -1) { rows.push(tr); }
+    });
+    rows.forEach(function (tr) { compactRow($(tr)); });
+  }
+
   function applyVisibility($w, visible) {
     $w.toggleClass('ef-field-hidden', !visible);
-    $w.attr('data-ef-hidden', visible ? '' : 'true');
-    if (visible) { $w.removeAttr('data-ef-hidden'); }
+    if (visible) { $w.removeAttr('data-ef-hidden'); } else { $w.attr('data-ef-hidden', 'true'); }
 
-    // 隐藏：控件与标题一起隐藏（用 visibility 保持表格几何）
-    $w.css('visibility', visible ? '' : 'hidden');
+    var $widgetCell = $w.closest('td, th');
     var $label = labelCellOf($w);
-    if ($label.length) {
-      if (visible) {
-        if ($w.attr('data-hide-label') !== 'true') { $label.css('visibility', ''); }
-      } else {
-        $label.css('visibility', 'hidden');
+    var hideLabel = $w.attr('data-hide-label') === 'true';
+
+    if ($widgetCell.length) {
+      // 表格布局：隐藏标签与控件单元格，稍后在同一行内压缩 colspan。
+      setCellHidden($widgetCell, !visible);
+      if ($label.length && !hideLabel) { setCellHidden($label, !visible); }
+      $w.css('visibility', '');
+    } else {
+      // 非表格布局：保持原行为（占位但不显示）。
+      $w.css('visibility', visible ? '' : 'hidden');
+      if ($label.length && !hideLabel) {
+        $label.css('visibility', visible ? '' : 'hidden');
       }
     }
 
@@ -455,6 +594,9 @@
         if (!model) { return; }
         applyVisibility($w, evalModel(model, fieldValue));
       });
+
+      // 条件应用完后统一做表格局部压缩 / compact table rows after all fields are updated
+      compactRows($root);
     } finally {
       applying = false;
     }

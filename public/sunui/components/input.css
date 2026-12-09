@@ -376,3 +376,12 @@ input {
   height: 100%;
   align-items: center;
 }
+
+/* 邮箱等字段的即时校验错误 / inline validation error */
+.ef-field-error {
+  margin-top: 4px;
+  color: rgb(245, 63, 63);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: left;
+}

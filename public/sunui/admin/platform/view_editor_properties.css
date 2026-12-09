@@ -383,6 +383,44 @@ input:checked + .slider:before {
     color: #475569;
     margin-bottom: 4px;
 }
+/* 属性标签问号提示 / help icon next to property labels */
+.property-help {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: 4px;
+    color: #94a3b8;
+    font-size: 12px;
+    line-height: 1;
+    cursor: help;
+    vertical-align: middle;
+    transition: color 0.15s;
+}
+.property-help:hover {
+    color: #3b82f6;
+}
+/* 让悬停目标始终是外层 span，避免鼠标在图标子元素上触发 mouseout 导致提示闪烁 */
+/* Keep the hover target on the wrapper so moving over the glyph doesn't flicker the tip. */
+.property-help > i {
+    pointer-events: none;
+}
+/* 属性问号提示框 / tooltip for property help icons */
+.ef-property-help-tip {
+    position: fixed;
+    z-index: 100000;
+    display: none;
+    max-width: 320px;
+    padding: 8px 12px;
+    border-radius: 6px;
+    background: #1e293b;
+    color: #fff;
+    font-size: 12.5px;
+    line-height: 1.6;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+    pointer-events: none;
+    white-space: normal;
+    word-break: break-word;
+}
 .property-item.compact > .property-control {
     width: 100%;
 }
@@ -716,3 +754,1465 @@ input:checked + .slider:before {
     background: #f2f7ff;
 }
 
+
+/* 字段信息标题右侧：控件类型徽标 / widget type badge in the field-info header */
+#label-field-group > .property-group-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.ef-field-type-badge {
+    flex: 0 0 auto;
+    padding: 0 8px;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 18px;
+    color: #165dff;
+    background: #eef4ff;
+    border-radius: 9px;
+}
+
+/* 日期默认值：相对规则构建器 / relative date rule builder */
+.ef-rel-rule .ef-rel-base { width: 100%; }
+.ef-rel-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 2px 8px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  background: #fff;
+  transition: border-color .15s, box-shadow .15s;
+}
+.ef-rel-row:focus-within {
+  border-color: #155eef;
+  box-shadow: 0 0 0 2px rgba(21, 94, 239, .08);
+}
+.ef-rel-row .ef-rel-dir,
+.ef-rel-row .ef-rel-unit,
+.ef-rel-row .ef-rel-count {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none;
+  height: 26px;
+  padding: 0;
+  margin: 0;
+  font-size: 13px;
+}
+.ef-rel-row .ef-rel-dir { width: 44px; color: #155eef; font-weight: 600; }
+.ef-rel-row .ef-rel-count { width: 48px; text-align: center; color: #0f172a; }
+.ef-rel-row .ef-rel-unit { width: 52px; color: #334155; }
+.ef-rel-row .ef-rel-sep { width: 1px; height: 16px; background: #e2e8f0; flex: 0 0 auto; }
+.ef-rel-label { font-size: 12px; color: #64748b; white-space: nowrap; }
+.ef-rel-check {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #334155;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ef-rel-check input { margin: 0; }
+
+/* 相对日期：更紧凑的分组与自定义勾选 / compact rule group with custom checkbox */
+.ef-rel-row {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  border-radius: 8px;
+  padding: 3px 8px;
+}
+.ef-rel-row:focus-within { background: #fff; }
+.ef-rel-row .ef-rel-count {
+  width: 46px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 6px;
+  background: #fff !important;
+  text-align: center;
+  color: #0f172a;
+  transition: border-color .15s, box-shadow .15s;
+}
+.ef-rel-row .ef-rel-count:focus {
+  border-color: #155eef !important;
+  box-shadow: 0 0 0 2px rgba(21, 94, 239, .12);
+}
+.ef-rel-row[data-rel-block="year"] .ef-rel-count { width: 38px; }
+.ef-rel-row[data-rel-block="year"] .ef-rel-label,
+.ef-rel-row[data-rel-block="year"] .ef-rel-check { font-size: 11px; }
+.ef-rel-check { gap: 6px; }
+.ef-rel-check input[type="checkbox"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.ef-rel-check-box {
+  width: 16px;
+  height: 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  background: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  transition: background .15s, border-color .15s, box-shadow .15s;
+}
+.ef-rel-check-box i {
+  font-size: 9px;
+  color: #fff;
+  opacity: 0;
+  transform: scale(.6);
+  transition: opacity .15s, transform .15s;
+}
+.ef-rel-check input:checked + .ef-rel-check-box {
+  background: #155eef;
+  border-color: #155eef;
+}
+.ef-rel-check input:checked + .ef-rel-check-box i {
+  opacity: 1;
+  transform: scale(1);
+}
+.ef-rel-check input:focus-visible + .ef-rel-check-box {
+  box-shadow: 0 0 0 2px rgba(21, 94, 239, .2);
+}
+
+/* 相对日期：本月/本年的「最后一天」开关 / "last day" chip */
+.ef-rel-row[data-rel-block="month"],
+.ef-rel-row[data-rel-block="year"] {
+  flex-wrap: nowrap;
+  min-height: 34px;
+  padding: 2px 6px 2px 8px;
+}
+.ef-rel-row .ef-rel-sep-end {
+  margin-left: auto;
+  margin-right: 6px;
+  height: 18px;
+}
+.ef-rel-check {
+  padding: 3px 6px 3px 4px;
+  border-radius: 6px;
+  transition: background .15s, color .15s;
+}
+.ef-rel-check:has(input:checked) {
+  background: #eff4ff;
+  color: #155eef;
+}
+.ef-rel-check-text { line-height: 1; }
+.ef-rel-check-box {
+  width: 15px;
+  height: 15px;
+  border-radius: 4px;
+}
+.ef-rel-row .ef-rel-count {
+  width: 44px;
+  height: 26px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.ef-rel-row .ef-rel-count::-webkit-outer-spin-button,
+.ef-rel-row .ef-rel-count::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.ef-rel-row .ef-rel-count {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* 相对日期：分隔线与禁用态微调 / separator + disabled state polish */
+.ef-rel-row .ef-rel-sep-end {
+  background: #dbe3ee;
+  width: 1px;
+  height: 18px;
+}
+.ef-rel-check:has(input:checked) {
+  background: #eaf0ff;
+}
+.ef-rel-check:hover { background: #f1f5f9; }
+.ef-rel-check:has(input:checked):hover { background: #e2eaff; }
+.ef-rel-row .ef-rel-count:disabled {
+  background: #f1f5f9 !important;
+  border-color: #eef2f7 !important;
+  color: #a3adbd;
+  box-shadow: none;
+}
+
+/* 相对日期：修正左右块垂直居中对齐 / fix vertical centering of both groups */
+#form-default-value-control .ef-rel-rule .ef-rel-check {
+  margin: 0 0 0 auto !important;
+  height: 26px;
+  padding: 0 6px 0 5px !important;
+  font-size: 12px !important;
+  line-height: 1 !important;
+  align-self: center;
+}
+#form-default-value-control .ef-rel-rule .ef-rel-check-text {
+  font-size: 12px;
+  line-height: 1;
+}
+#form-default-value-control .ef-rel-rule .ef-rel-check-box {
+  margin: 0;
+  align-self: center;
+}
+#form-default-value-control .ef-rel-rule .ef-rel-check input[type="checkbox"] {
+  margin: 0;
+}
+#form-default-value-control .ef-rel-rule .ef-rel-label,
+#form-default-value-control .ef-rel-rule .ef-rel-sep-end {
+  align-self: center;
+  margin: 0;
+}
+#form-default-value-control .ef-rel-rule .ef-rel-row[data-rel-block="year"] .ef-rel-check,
+#form-default-value-control .ef-rel-rule .ef-rel-row[data-rel-block="year"] .ef-rel-check-text {
+  font-size: 11px !important;
+}
+
+/* 计算公式：面板摘要 + 计算器弹窗 / formula: panel summary + calculator dialog */
+.ef-formula-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #e5e9f0;
+  border-radius: 6px;
+  background: #fafbfc;
+  box-sizing: border-box;
+}
+.ef-formula-fx {
+  flex: 0 0 auto;
+  font-family: Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 13px;
+  color: #165DFF;
+}
+.ef-formula-summary-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ef-formula-summary {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #334155;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ef-formula-summary.is-empty {
+  font-family: inherit;
+  color: #94a3b8;
+}
+.ef-formula-status {
+  min-height: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ef-formula-status:empty { display: none; }
+.ef-formula-status.is-ok { color: #16a34a; }
+.ef-formula-status.is-error { color: #dc2626; }
+.ef-formula-edit-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid #d7dce5;
+  border-radius: 6px;
+  background: #fff;
+  color: #165dff;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all .15s;
+}
+.ef-formula-edit-btn:hover {
+  border-color: #165dff;
+  background: #f2f7ff;
+}
+.ef-formula-edit-btn i { font-size: 11px; }
+.ef-formula-value { display: none; }
+.ef-formula-hint {
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #94a3b8;
+}
+
+/* 默认值：多行文本使用多行输入框 / multi-line default value */
+#form-default-value-control .ef-default-textarea {
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 11px;
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: #1f2329;
+  background: #fff;
+  border: 1px solid #a7a7a7;
+  border-radius: 6px;
+  outline: none;
+  resize: vertical;
+  box-sizing: border-box;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+#form-default-value-control .ef-default-textarea::placeholder { color: #94a3b8; }
+#form-default-value-control .ef-default-textarea:hover { border-color: rgb(22, 93, 255); }
+#form-default-value-control .ef-default-textarea:focus {
+  border-color: rgb(22 93 255 / 62%);
+  box-shadow: 0 0 0 3px rgb(22 93 255 / 15%);
+}
+
+/* 相对日期：日期时间的时刻设置 / time-of-day for datetime relative defaults */
+.ef-rel-row .ef-rel-unit-wide { width: 62px; }
+.ef-rel-row .ef-rel-time-part { width: 38px; }
+.ef-rel-time-colon {
+  color: #94a3b8;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
+.ef-rel-row .ef-rel-time-part:disabled {
+  background: #f1f5f9 !important;
+  border-color: #eef2f7 !important;
+  color: #a3adbd;
+}
+
+/* 周/年月「可选范围」控件占满整行 / scope widgets fill the full row */
+#week-scope-widget,
+#month-scope-widget {
+  width: 100%;
+  display: block;
+}
+#week-scope-widget > .ef-input-wrapper,
+#month-scope-widget > .ef-input-wrapper {
+  width: 100%;
+  box-sizing: border-box;
+}
+#week-scope-widget .ef-week-tags,
+#month-scope-widget .ef-month-tags {
+  flex: 1 1 auto;
+  min-width: 0;
+  cursor: pointer;
+}
+
+/* ===== 文本属性面板 / text block properties ===== */
+#field-desc-group.ef-text-props {
+  padding: 14px 14px 12px;
+  background: #fff;
+  border: 1px solid #eef2f6;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+}
+#field-desc-group .property-group-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f2329;
+  margin-bottom: 12px;
+}
+#field-desc-group .property-group-title i { color: #165DFF; }
+#field-desc-group .property-label { font-size: 12px; color: #64748b; margin-bottom: 6px; }
+#field-desc-group .property-item { margin-bottom: 12px; }
+#field-desc-group .property-item:last-child { margin-bottom: 0; }
+
+/* 文本内容 / text content */
+#field-desc-group .ef-text-content-input {
+  width: 100%;
+  min-height: 72px;
+  padding: 9px 11px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #1f2329;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  outline: none;
+  resize: vertical;
+  box-sizing: border-box;
+  font-family: inherit;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+#field-desc-group .ef-text-content-input::placeholder { color: #94a3b8; }
+#field-desc-group .ef-text-content-input:hover { border-color: #cbd5e1; }
+#field-desc-group .ef-text-content-input:focus {
+  background: #fff;
+  border-color: #165DFF;
+  box-shadow: 0 0 0 3px rgba(22, 93, 255, .12);
+}
+
+/* 字号 + 颜色 / font size + color */
+.ef-text-props-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-items: start;
+}
+.ef-text-props-row > .property-item { min-width: 0; margin-bottom: 0; }
+.ef-text-props-row .ef-input-wrapper {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.ef-text-props-row .ef-input-wrapper:hover { border-color: #cbd5e1; }
+.ef-text-props-row .ef-input-wrapper:focus-within {
+  background: #fff;
+  border-color: #165DFF;
+  box-shadow: 0 0 0 3px rgba(22, 93, 255, .12);
+}
+.ef-text-props-row .ef-input {
+  height: 100%;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 13px;
+}
+.ef-text-props-row .ef-input-suffix { color: #94a3b8; font-size: 12px; }
+
+.ef-text-color-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+  cursor: pointer;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.ef-text-color-btn:hover { border-color: #cbd5e1; }
+.ef-text-color-btn:focus-visible {
+  outline: none;
+  border-color: #165DFF;
+  box-shadow: 0 0 0 3px rgba(22, 93, 255, .12);
+}
+.ef-text-color-dot {
+  width: 18px; height: 18px; flex: 0 0 18px;
+  border-radius: 50%;
+  border: 1px solid rgba(15, 23, 42, .12);
+}
+.ef-text-color-hex {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  color: #64748b;
+  text-transform: uppercase;
+}
+
+/* 对齐方式 / alignment */
+.ef-text-align-seg {
+  display: inline-flex; gap: 2px; padding: 2px;
+  background: #f1f5f9; border-radius: 7px;
+}
+.ef-text-align-seg button {
+  width: 36px; height: 28px; border: none; border-radius: 5px;
+  background: transparent; color: #64748b; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 13px; transition: background .15s, color .15s, box-shadow .15s;
+}
+.ef-text-align-seg button:hover { color: #165DFF; }
+.ef-text-align-seg button.is-active {
+  background: #fff; color: #165DFF;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .12);
+}
+
+/* 超链接 / hyperlink */
+.ef-text-link-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.ef-text-link-box:hover { border-color: #cbd5e1; }
+.ef-text-link-box:focus-within {
+  background: #fff;
+  border-color: #165DFF;
+  box-shadow: 0 0 0 3px rgba(22, 93, 255, .12);
+}
+.ef-text-link-box > i { color: #94a3b8; font-size: 12px; }
+.ef-text-link-box > input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 13px;
+  font-family: inherit;
+  color: #1f2329;
+}
+.ef-text-link-box > input::placeholder { color: #94a3b8; }
+
+.ef-text-target-seg {
+  display: inline-flex; gap: 2px; padding: 2px;
+  background: #f1f5f9; border-radius: 7px;
+}
+.ef-text-target-seg button {
+  height: 28px; padding: 0 12px; border: none; border-radius: 5px;
+  background: transparent; color: #64748b; font-size: 12px; cursor: pointer;
+  transition: background .15s, color .15s, box-shadow .15s;
+}
+.ef-text-target-seg button:hover { color: #165DFF; }
+/* 覆盖通用 data-value 按钮的 32×32 方块样式 / beat the generic 32×32 button rule */
+#field-desc-group .ef-text-align-seg button[data-value],
+#field-desc-group .ef-text-target-seg button[data-value] {
+  width: auto !important;
+  height: 28px !important;
+  padding: 0 12px !important;
+  border: none !important;
+  border-radius: 5px !important;
+  background: transparent !important;
+  font-size: 12px !important;
+  color: #64748b !important;
+  box-shadow: none !important;
+}
+#field-desc-group .ef-text-align-seg button[data-value] {
+  width: 36px !important;
+  padding: 0 !important;
+  font-size: 13px !important;
+}
+#field-desc-group .ef-text-target-seg button.is-active,
+#field-desc-group .ef-text-align-seg button.is-active {
+  background: #fff !important;
+  color: #165DFF !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .12) !important;
+}
+.ef-text-props-hint { font-size: 11.5px; color: #94a3b8; margin-top: 5px; line-height: 1.5; }
+
+/* ===== 徽章属性面板 / badge properties ===== */
+#field-badge-group.ef-badge-props {
+  padding: 14px 14px 12px;
+  background: #fff;
+  border: 1px solid #eef2f6;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+}
+#field-badge-group .property-group-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f2329;
+  margin-bottom: 12px;
+}
+#field-badge-group .property-group-title i { color: #165DFF; }
+#field-badge-group .property-label { font-size: 12px; color: #64748b; margin-bottom: 6px; }
+#field-badge-group .property-item { margin-bottom: 12px; }
+#field-badge-group .property-item:last-child { margin-bottom: 0; }
+
+#field-badge-group .ef-input-wrapper {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+#field-badge-group .ef-input-wrapper:hover { border-color: #cbd5e1; }
+#field-badge-group .ef-input-wrapper:focus-within {
+  background: #fff;
+  border-color: #165DFF;
+  box-shadow: 0 0 0 3px rgba(22, 93, 255, .12);
+}
+#field-badge-group .ef-input {
+  height: 100%;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 13px;
+}
+
+#field-badge-group .ef-text-target-seg button[data-value] {
+  width: auto !important;
+  height: 28px !important;
+  padding: 0 12px !important;
+  border: none !important;
+  border-radius: 5px !important;
+  background: transparent !important;
+  font-size: 12px !important;
+  color: #64748b !important;
+  box-shadow: none !important;
+}
+#field-badge-group .ef-text-target-seg button.is-active {
+  background: #fff !important;
+  color: #165DFF !important;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .12) !important;
+}
+
+/* 分段按钮去掉浏览器焦点框 / no native focus ring on segmented buttons */
+.ef-text-align-seg button:focus,
+.ef-text-align-seg button:focus-visible,
+.ef-text-target-seg button:focus,
+.ef-text-target-seg button:focus-visible,
+.ef-badge-type-seg button:focus,
+.ef-badge-type-seg button:focus-visible {
+  outline: none;
+}
+
+/* 文字图形的文本域沿用文本面板样式 / graphic textareas reuse the text panel look */
+#field-badge-group .ef-text-content-input {
+  width: 100%;
+  min-height: 64px;
+  padding: 9px 11px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #1f2329;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  outline: none;
+  resize: vertical;
+  box-sizing: border-box;
+  font-family: inherit;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+#field-badge-group .ef-text-content-input::placeholder { color: #94a3b8; }
+#field-badge-group .ef-text-content-input:focus {
+  background: #fff;
+  border-color: #165DFF;
+  box-shadow: 0 0 0 3px rgba(22, 93, 255, .12);
+}
+#form-graphic-ai-status { flex: 1 1 auto; }
+#form-graphic-ai-status.is-error { color: #f53f3f; }
+
+/* ===== 图形库 / graphic library ===== */
+.ef-graphic-library {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.ef-graphic-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px 5px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+  cursor: pointer;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.ef-graphic-tile:hover { border-color: #cbd5e1; background: #fff; }
+.ef-graphic-tile.is-active {
+  border-color: #165DFF;
+  background: #fff;
+  box-shadow: 0 0 0 2px rgba(22, 93, 255, .12);
+}
+.ef-graphic-tile-svg {
+  width: 60px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #165DFF;
+}
+.ef-graphic-tile-svg > svg { max-width: 60px; max-height: 42px; width: auto; height: auto; }
+.ef-graphic-tile-name {
+  max-width: 100%;
+  font-size: 10.5px;
+  line-height: 1.2;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ef-graphic-tile.is-active .ef-graphic-tile-name { color: #165DFF; }
+.ef-graphic-tile-custom {
+  width: 60px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed #cbd5e1;
+  border-radius: 6px;
+  color: #94a3b8;
+  font-size: 16px;
+}
+
+/* 图形编号 / graphic number */
+.ef-graphic-tile-no {
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: #e2e8f0;
+  color: #475569;
+  font-size: 9.5px;
+  line-height: 16px;
+  font-weight: 600;
+  text-align: center;
+}
+.ef-graphic-tile.is-active .ef-graphic-tile-no { background: #165DFF; color: #fff; }
+.ef-graphic-current {
+  margin-top: 8px;
+  min-height: 16px;
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+/* ===== 盖章与动态内容 / graphic placement & dynamic content ===== */
+#field-graphic-bind-group.ef-graphic-bind-props {
+  padding: 14px 14px 12px;
+  background: #fff;
+  border: 1px solid #eef2f6;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+}
+#field-graphic-bind-group .property-group-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f2329;
+  margin-bottom: 12px;
+}
+#field-graphic-bind-group .property-group-title i { color: #165DFF; }
+#field-graphic-bind-group .property-label { font-size: 12px; color: #64748b; margin-bottom: 6px; }
+#field-graphic-bind-group .property-item { margin-bottom: 12px; }
+#field-graphic-bind-group .property-item:last-child { margin-bottom: 0; }
+
+.ef-graphic-block + .ef-graphic-block {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #f1f5f9;
+}
+.ef-graphic-block-title {
+  margin-bottom: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+  color: #94a3b8;
+  text-transform: uppercase;
+}
+
+/* 定位方式：框架分段控件，均分整行 / framework segmented control */
+#form-graphic-position-group { display: flex; width: 100%; }
+#form-graphic-position-group button {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+#form-graphic-position-group button i { font-size: 11px; }
+#form-graphic-position-group button.is-active {
+  background: #fff;
+  color: #165DFF;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .12);
+}
+
+/* 框架下拉组件 / framework select component */
+#field-graphic-bind-group .ef-select-view-single {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  border-radius: 8px;
+  font-size: 13px;
+}
+#field-graphic-bind-group .ef-select-view-single:hover { border-color: #cbd5e1; }
+#field-graphic-bind-group .ef-select-view-single:focus-within {
+  background: #fff;
+  border-color: #165DFF;
+  box-shadow: 0 0 0 3px rgba(22, 93, 255, .12);
+  outline: none;
+}
+#field-graphic-bind-group .ef-select-view-input,
+#field-graphic-bind-group .ef-select-view-value { font-size: 13px; }
+#field-graphic-bind-group .ef-select-view-suffix { color: #94a3b8; }
+#field-graphic-bind-group .ef-trigger-popup { z-index: 1400; }
+
+/* 输入框沿用框架 ef-input-wrapper / framework input wrapper */
+#field-graphic-bind-group .ef-input-wrapper {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+#field-graphic-bind-group .ef-input-wrapper:hover { border-color: #cbd5e1; }
+#field-graphic-bind-group .ef-input-wrapper:focus-within {
+  background: #fff;
+  border-color: #165DFF;
+  box-shadow: 0 0 0 3px rgba(22, 93, 255, .12);
+}
+#field-graphic-bind-group .ef-input {
+  height: 100%;
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  font-size: 13px;
+}
+
+
+/* 条件分支：框架输入框 + 轻量卡片 / conditional branches */
+.ef-graphic-branches { display: flex; flex-direction: column; gap: 8px; }
+.ef-graphic-branch {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid #eef2f6;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+.ef-graphic-branch-head { display: flex; align-items: center; gap: 6px; }
+.ef-graphic-branch-index {
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #e8efff;
+  color: #165DFF;
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.ef-graphic-branch-cond {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: #fff;
+  color: #475569;
+  font-size: 12px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ef-graphic-branch-cond:hover { border-color: #165DFF; color: #165DFF; }
+.ef-graphic-branch-del {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.ef-graphic-branch-del:hover { background: #fff1f0; color: #f53f3f; }
+.ef-graphic-branch .ef-input-wrapper { height: 32px; background: #fff; }
+.ef-graphic-branch-text { font-size: 12px !important; }
+.ef-graphic-add-branch { width: 100%; margin-top: 8px; color: #475569; }
+.ef-graphic-add-branch i { margin-right: 4px; font-size: 11px; }
+
+/* ── 选项编辑 / inline choices editor ─────────────────────────────────── */
+.ef-choice-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.ef-choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.ef-choice-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  transition: background-color .12s, border-color .12s, box-shadow .12s;
+}
+
+.ef-choice-row:hover {
+  background: #f7f8fa;
+  border-color: #eef0f3;
+}
+
+.ef-choice-row:focus-within {
+  background: #fff;
+  border-color: #c9d6ff;
+  box-shadow: 0 0 0 2px rgba(22, 93, 255, .08);
+}
+
+.ef-choice-index {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  background: #eef2ff;
+  color: #4b6bdf;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: default;
+}
+
+.ef-choice-label-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ef-choice-actions {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  opacity: .45;
+  transition: opacity .12s;
+}
+
+.ef-choice-row:hover .ef-choice-actions,
+.ef-choice-row:focus-within .ef-choice-actions {
+  opacity: 1;
+}
+
+.ef-choice-act {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #64748b;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background-color .12s, color .12s;
+}
+
+.ef-choice-act:hover {
+  background: #eef2f7;
+  color: #1f2329;
+}
+
+.ef-choice-act.is-danger:hover {
+  background: #fff1f0;
+  color: #f53f3f;
+}
+
+.ef-choice-empty {
+  padding: 10px 4px;
+  border: 1px dashed #e2e8f0;
+  border-radius: 6px;
+  color: #94a3b8;
+  font-size: 12px;
+  text-align: center;
+}
+
+.ef-choice-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ef-choice-add,
+.ef-choice-batch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px dashed #c9d2e0;
+  border-radius: 6px;
+  background: #fff;
+  color: #475569;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color .12s, color .12s, background-color .12s;
+}
+
+.ef-choice-add { flex: 1 1 auto; }
+.ef-choice-batch { flex: 0 0 auto; }
+
+.ef-choice-add:hover,
+.ef-choice-batch:hover {
+  border-color: #165DFF;
+  background: #f5f8ff;
+  color: #165DFF;
+}
+
+/* 提升为选项集 / promote to option set */
+.ef-option-promote {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.ef-option-promote .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ef-option-promote-hint {
+  color: #94a3b8;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+/* ── 批量添加弹窗内容 / bulk-add modal content ─────────────────────── */
+.ef-choice-batch-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ef-choice-batch-hint {
+  margin: 0;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.ef-choice-batch-form #form-choice-batch-text {
+  width: 100%;
+  min-height: 132px;
+  box-sizing: border-box;
+  resize: vertical;
+}
+
+.ef-choice-batch-example {
+  padding: 8px 10px;
+  border: 1px dashed #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.ef-choice-batch-example-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.ef-choice-batch-example-head button {
+  padding: 2px 4px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #165DFF;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ef-choice-batch-example-head button:hover {
+  background: #e8efff;
+}
+
+.ef-choice-batch-example pre {
+  margin: 6px 0 0;
+  color: #475569;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+/* ── 提升为选项集弹窗 / promote-to-option-set dialog ─────────────────── */
+.ef-option-promote-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ef-option-promote-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #1f2329;
+  font-size: 13px;
+}
+
+.ef-option-promote-field > .ef-input-wrapper {
+  width: 100%;
+}
+
+.ef-option-promote-note {
+  margin: 0;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* 选项集选择 + 重命名 / option-set select with rename action */
+.ef-option-set-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ef-option-set-native {
+  display: none;
+}
+
+.ef-option-set-trigger {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #dfe3e8;
+  border-radius: 6px;
+  background: #fff;
+  color: #1f2329;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .12s, box-shadow .12s;
+}
+
+.ef-option-set-trigger:hover { border-color: #165DFF; }
+.ef-option-set-trigger:focus-visible {
+  outline: none;
+  border-color: #165DFF;
+  box-shadow: 0 0 0 2px rgba(22, 93, 255, .12);
+}
+
+.ef-option-set-trigger-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1px;
+}
+
+.ef-option-set-trigger-name {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 12.5px; line-height: 1.3;
+}
+
+.ef-option-set-trigger-code {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: #98a2b3; font-size: 10.5px; line-height: 1.3;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.ef-option-set-trigger.is-empty .ef-option-set-trigger-name { color: #98a2b3; }
+
+.ef-option-set-trigger > i {
+  color: #98a2b3;
+  font-size: 10px;
+  flex: 0 0 auto;
+}
+
+.ef-option-rename-btn {
+  flex: 0 0 auto;
+  padding: 0 8px;
+  height: 28px;
+}
+
+/* 选项集选择弹窗 / option-set picker dialog */
+.ef-option-set-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ef-option-set-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 360px;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid #eef1f5;
+  border-radius: 8px;
+}
+
+.ef-option-set-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ef-option-set-item:hover { background: #f5f8ff; }
+.ef-option-set-item.is-current { background: #eef4ff; }
+
+.ef-option-set-item-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ef-option-set-item-name {
+  color: #1f2329; font-size: 13px; font-weight: 500;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.ef-option-set-item-code {
+  color: #98a2b3; font-size: 11px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.ef-option-set-ns {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #f2f3f5;
+  color: #4e5969;
+  font-size: 11px;
+}
+
+.ef-option-set-check {
+  flex: 0 0 14px;
+  color: #165DFF;
+  font-size: 11px;
+  text-align: center;
+}
+
+.ef-option-set-picker-empty {
+  padding: 28px 12px;
+  color: #98a2b3;
+  font-size: 12px;
+  text-align: center;
+}
+
+.ef-option-set-picker-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ef-option-set-picker-count {
+  color: #98a2b3;
+  font-size: 11.5px;
+}
+
+/* 选项集选择弹窗：目录树 / picker folder tree */
+.ef-option-set-picker-group { margin-bottom: 2px; }
+
+.ef-option-set-group-head {
+  padding: 6px 10px 2px;
+  color: #98a2b3;
+  font-size: 11px;
+}
+
+.ef-option-set-folder {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: #475467;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+/* 该弹窗不支持拖动，标题栏不要显示“可移动”光标 / the picker dialog is not draggable */
+#ef-option-set-picker .ef-modal-header { cursor: default !important; }
+
+.ef-option-set-folder:hover { background: #f7faff; }
+.ef-option-set-folder > i { color: #98a2b3; flex: 0 0 auto; }
+
+.ef-option-set-folder-toggle {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #98a2b3;
+  cursor: pointer;
+  font-size: 10px;
+}
+
+.ef-option-set-folder-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ef-option-set-folder em {
+  margin-left: auto;
+  color: #98a2b3;
+  font-size: 11px;
+  font-style: normal;
+}
+
+/* 默认值：多选勾选列表（再次点击取消）/ default value multi-select checklist */
+#form-default-value-control .ef-dv-multi { width: 100%; }
+
+#form-default-value-control .ef-dv-multi-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+#form-default-value-control .ef-dv-multi-hint {
+  color: #94a3b8;
+  font-size: 11.5px;
+}
+
+#form-default-value-control .ef-dv-multi-clear {
+  padding: 0 2px;
+  border: none;
+  background: transparent;
+  color: #155eef;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+#form-default-value-control .ef-dv-multi-clear:hover { text-decoration: underline; }
+#form-default-value-control .ef-dv-multi-clear.is-hidden { display: none; }
+
+#form-default-value-control .ef-dv-multi-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#form-default-value-control .ef-dv-multi-item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: #fff;
+  color: #334155;
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s;
+}
+
+#form-default-value-control .ef-dv-multi-item:hover { background: #f8fafc; }
+#form-default-value-control .ef-dv-multi-item:has(input:checked) {
+  background: #eff4ff;
+  border-color: #155eef;
+  color: #155eef;
+}
+
+#form-default-value-control .ef-dv-multi-item input[type="checkbox"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#form-default-value-control .ef-dv-multi-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  background: #fff;
+  transition: background .15s, border-color .15s;
+}
+
+#form-default-value-control .ef-dv-multi-box i {
+  color: #fff;
+  font-size: 9px;
+  opacity: 0;
+  transform: scale(.6);
+  transition: opacity .15s, transform .15s;
+}
+
+#form-default-value-control .ef-dv-multi-item input:checked + .ef-dv-multi-box {
+  background: #155eef;
+  border-color: #155eef;
+}
+
+#form-default-value-control .ef-dv-multi-item input:checked + .ef-dv-multi-box i {
+  opacity: 1;
+  transform: scale(1);
+}
+
+#form-default-value-control .ef-dv-multi-item:has(input:focus-visible) {
+  outline: 2px solid rgba(21, 94, 239, .2);
+  outline-offset: 1px;
+}

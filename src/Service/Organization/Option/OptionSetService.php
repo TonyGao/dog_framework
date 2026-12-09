@@ -3,6 +3,7 @@
 namespace App\Service\Organization\Option;
 
 use App\Entity\Platform\OptionItem;
+use App\Entity\Platform\OptionFolder;
 use App\Entity\Platform\OptionSet;
 use App\Entity\Platform\OptionSetVersion;
 use Doctrine\ORM\EntityManagerInterface;
@@ -70,16 +71,23 @@ class OptionSetService
         if ($this->getSetByCode($code)) {
             throw new \InvalidArgumentException('option.err.code_exists');
         }
+        $valueType = (string) ($data['valueType'] ?? '');
+        if (!OptionValueType::isValid($valueType)) {
+            $valueType = 'string';
+        }
         $set = new OptionSet();
         $set->setCode($code)
             ->setName((string) ($data['name'] ?? $code))
             ->setNamespace((string) ($data['namespace'] ?? 'sys'))
             ->setScope((string) ($data['scope'] ?? 'system'))
             ->setCascade((bool) ($data['cascade'] ?? false))
-            ->setValueType(OptionValueType::isValid((string) ($data['valueType'] ?? 'string')) ? (string) $data['valueType'] : 'string')
+            ->setValueType($valueType)
             ->setValueConfig($data['valueConfig'] ?? null)
             ->setDescription($data['description'] ?? null)
             ->setIsSystem((bool) ($data['isSystem'] ?? false));
+        if (array_key_exists('folderId', $data)) {
+            $set->setFolder($this->resolveFolder($data['folderId'], $set->getNamespace()));
+        }
         $this->em->persist($set);
         $this->flush();
 
@@ -94,6 +102,13 @@ class OptionSetService
         }
         if (array_key_exists('namespace', $data)) {
             $set->setNamespace((string) $data['namespace']);
+            $folder = $set->getFolder();
+            if ($folder && $folder->getNamespace() !== $set->getNamespace()) {
+                $set->setFolder(null);
+            }
+        }
+        if (array_key_exists('folderId', $data)) {
+            $set->setFolder($this->resolveFolder($data['folderId'], $set->getNamespace()));
         }
         if (!$set->isSystem()) {
             if (array_key_exists('scope', $data)) {
@@ -483,6 +498,252 @@ class OptionSetService
         return $set;
     }
 
+    /* -------------------- 目录 / folders -------------------- */
+
+    /** @return list<array<string,mixed>> */
+    public function listFolders(?string $namespace = null): array
+    {
+        $qb = $this->em->getRepository(OptionFolder::class)->createQueryBuilder('f')
+            ->andWhere('f.deletedAt IS NULL')
+            ->orderBy('f.orderNum', 'ASC');
+        if (null !== $namespace && '' !== $namespace) {
+            $qb->andWhere('f.namespace = :ns')->setParameter('ns', $namespace);
+        }
+        $out = [];
+        foreach ($qb->getQuery()->getResult() as $folder) {
+            $out[] = $this->folderToArray($folder);
+        }
+
+        return $out;
+    }
+
+    public function getFolder(string $id): ?OptionFolder
+    {
+        return $this->em->getRepository(OptionFolder::class)->find($id);
+    }
+
+    public function createFolder(array $data): OptionFolder
+    {
+        $namespace = (string) ($data['namespace'] ?? 'sys');
+        $name = trim((string) ($data['name'] ?? ''));
+        if ('' === $name) {
+            throw new \InvalidArgumentException('option.err.folder_name_required');
+        }
+        $folder = new OptionFolder();
+        $folder->setNamespace($namespace)
+            ->setName($name)
+            ->setParent($this->resolveFolder($data['parentId'] ?? null, $namespace));
+        $this->em->persist($folder);
+        $this->flush();
+
+        return $folder;
+    }
+
+    public function updateFolder(string $id, array $data): OptionFolder
+    {
+        $folder = $this->getFolder($id) ?? throw new \InvalidArgumentException('option.err.folder_not_found');
+        if (array_key_exists('name', $data)) {
+            $name = trim((string) $data['name']);
+            if ('' === $name) {
+                throw new \InvalidArgumentException('option.err.folder_name_required');
+            }
+            $folder->setName($name);
+        }
+        if (array_key_exists('parentId', $data)) {
+            $parent = $this->resolveFolder($data['parentId'], $folder->getNamespace());
+            $walk = $parent;
+            while ($walk) {
+                if ($walk->getId() == $folder->getId()) {
+                    throw new \InvalidArgumentException('option.err.folder_cycle');
+                }
+                $walk = $walk->getParent();
+            }
+            $folder->setParent($parent);
+        }
+        $this->flush();
+
+        return $folder;
+    }
+
+    public function deleteFolder(string $id): void
+    {
+        $folder = $this->getFolder($id) ?? throw new \InvalidArgumentException('option.err.folder_not_found');
+        $parent = $folder->getParent();
+        foreach ($folder->getChildren()->toArray() as $child) {
+            $child->setParent($parent);
+        }
+        foreach ($folder->getSets()->toArray() as $set) {
+            $set->setFolder($parent);
+        }
+        $this->em->flush();
+        $this->em->remove($folder);
+        $this->flush();
+    }
+
+    /**
+     * 移动树节点（目录或选项集）到指定位置 / Move a tree node (folder or option set).
+     *
+     * position: inside（放入目标目录/命名空间根）、before / after（与目标同级排序）。
+     * position: inside (into target folder/namespace root), before / after (reorder among siblings).
+     */
+    public function moveNode(array $data): array
+    {
+        $type = (string) ($data['type'] ?? '');
+        $id = trim((string) ($data['id'] ?? ''));
+        $targetType = (string) ($data['targetType'] ?? '');
+        $targetId = trim((string) ($data['targetId'] ?? ''));
+        $position = (string) ($data['position'] ?? 'inside');
+
+        if (!in_array($type, ['folder', 'set'], true) || !in_array($position, ['inside', 'before', 'after'], true)) {
+            throw new \InvalidArgumentException('option.err.move_invalid');
+        }
+
+        $node = 'folder' === $type ? $this->getFolder($id) : $this->getSet($id);
+        if (!$node) {
+            throw new \InvalidArgumentException('option.err.not_found');
+        }
+        if ($id === $targetId) {
+            return ['type' => $type, 'id' => $id];
+        }
+        $namespace = $node->getNamespace();
+
+        /** @var OptionFolder|OptionSet|null $target */
+        $target = null;
+        if ('inside' === $position) {
+            if (in_array($targetType, ['namespace', 'root'], true)) {
+                if ('' !== $targetId && $targetId !== $namespace) {
+                    throw new \InvalidArgumentException('option.err.move_namespace');
+                }
+            } elseif ('folder' === $targetType) {
+                $target = $this->getFolder($targetId) ?? throw new \InvalidArgumentException('option.err.folder_not_found');
+                if ($target->getNamespace() !== $namespace) {
+                    throw new \InvalidArgumentException('option.err.move_namespace');
+                }
+            } else {
+                throw new \InvalidArgumentException('option.err.move_invalid');
+            }
+        } elseif ('folder' === $targetType) {
+            if ('set' === $type) {
+                throw new \InvalidArgumentException('option.err.move_invalid');
+            }
+            $target = $this->getFolder($targetId) ?? throw new \InvalidArgumentException('option.err.folder_not_found');
+            if ($target->getNamespace() !== $namespace) {
+                throw new \InvalidArgumentException('option.err.move_namespace');
+            }
+        } elseif ('set' === $targetType) {
+            if ('folder' === $type) {
+                throw new \InvalidArgumentException('option.err.move_invalid');
+            }
+            $target = $this->getSet($targetId) ?? throw new \InvalidArgumentException('option.err.not_found');
+            if ($target->getNamespace() !== $namespace) {
+                throw new \InvalidArgumentException('option.err.move_namespace');
+            }
+        } else {
+            throw new \InvalidArgumentException('option.err.move_invalid');
+        }
+
+        if ('folder' === $type) {
+            /** @var OptionFolder $node */
+            $newParent = null;
+            if ('inside' === $position) {
+                $newParent = $target instanceof OptionFolder ? $target : null;
+            } elseif ($target instanceof OptionFolder) {
+                $newParent = $target->getParent();
+            }
+
+            // 防止移动到自身或子目录 / reject moving into itself or a descendant
+            $walk = $newParent;
+            while ($walk) {
+                if ($walk->getId() == $node->getId()) {
+                    throw new \InvalidArgumentException('option.err.folder_cycle');
+                }
+                $walk = $walk->getParent();
+            }
+
+            $node->setParent($newParent);
+            $siblings = $this->em->getRepository(OptionFolder::class)
+                ->findBy(['namespace' => $namespace, 'parent' => $newParent], ['orderNum' => 'ASC']);
+            $siblings = array_values(array_filter($siblings, static fn (OptionFolder $f) => (string) $f->getId() !== (string) $node->getId()));
+            $index = $this->insertIndex($siblings, $target, $position);
+            array_splice($siblings, $index, 0, [$node]);
+            foreach ($siblings as $i => $sibling) {
+                $sibling->setOrderNum($i + 1);
+            }
+        } else {
+            /** @var OptionSet $node */
+            $newFolder = null;
+            if ('inside' === $position) {
+                $newFolder = $target instanceof OptionFolder ? $target : null;
+            } elseif ($target instanceof OptionSet) {
+                $newFolder = $target->getFolder();
+            }
+
+            $node->setFolder($newFolder);
+            $siblings = $this->em->getRepository(OptionSet::class)
+                ->findBy(['namespace' => $namespace, 'folder' => $newFolder], ['orderNum' => 'ASC']);
+            $siblings = array_values(array_filter($siblings, static fn (OptionSet $s) => (string) $s->getId() !== (string) $node->getId()));
+            $index = $this->insertIndex($siblings, $target, $position);
+            array_splice($siblings, $index, 0, [$node]);
+            foreach ($siblings as $i => $sibling) {
+                $sibling->setOrderNum($i + 1);
+            }
+        }
+
+        $this->flush();
+
+        return ['type' => $type, 'id' => (string) $node->getId()];
+    }
+
+    /**
+     * 计算插入位置 / Compute the insertion index among siblings.
+     *
+     * @param list<object> $siblings
+     */
+    private function insertIndex(array $siblings, ?object $target, string $position): int
+    {
+        $index = count($siblings);
+        if ('inside' === $position || null === $target) {
+            return $index;
+        }
+        foreach ($siblings as $i => $sibling) {
+            if ((string) $sibling->getId() === (string) $target->getId()) {
+                return 'before' === $position ? $i : $i + 1;
+            }
+        }
+
+        return $index;
+    }
+
+    private function resolveFolder(mixed $folderId, string $namespace): ?OptionFolder
+    {
+        $id = trim((string) ($folderId ?? ''));
+        if ('' === $id) {
+            return null;
+        }
+        $folder = $this->getFolder($id);
+        if (!$folder) {
+            throw new \InvalidArgumentException('option.err.folder_not_found');
+        }
+        if ($folder->getNamespace() !== $namespace) {
+            throw new \InvalidArgumentException('option.err.folder_namespace');
+        }
+
+        return $folder;
+    }
+
+    /** @return array<string,mixed> */
+    public function folderToArray(OptionFolder $folder): array
+    {
+        return [
+            'id' => (string) $folder->getId(),
+            'namespace' => $folder->getNamespace(),
+            'name' => $folder->getName(),
+            'parentId' => $folder->getParent() ? (string) $folder->getParent()->getId() : null,
+            'sortOrder' => $folder->getOrderNum(),
+            'setCount' => $folder->getSets()->count(),
+        ];
+    }
+
     /* -------------------- 视图模型 / view models -------------------- */
 
     public function setToArray(OptionSet $set, bool $withCount = false): array
@@ -503,6 +764,8 @@ class OptionSetService
             'currentVersion' => $set->getCurrentVersion(),
             'draftRev' => $set->getDraftRev(),
             'publishedAt' => $set->getPublishedAt()?->format('Y-m-d H:i:s'),
+            'folderId' => $set->getFolder() ? (string) $set->getFolder()->getId() : null,
+            'folderName' => $set->getFolder()?->getName(),
         ];
         if ($withCount) {
             $out['itemCount'] = $set->getItems()->count();

@@ -24,7 +24,8 @@
   gap: 4px;
   min-height: 32px;
   box-sizing: border-box;
-  padding: 4px 34px 4px 8px;
+  /* 右侧固定图标区：清空 + 放大镜 / fixed icon area: clear + search */
+  padding: 4px 56px 4px 8px;
   border: 1px solid #d0d5dd;
   border-radius: 6px;
   background: #fff;
@@ -60,7 +61,12 @@
 }
 .scope-search-btn:hover { background: #eef4ff; color: #155eef; }
 .scope-clear-btn {
-  flex: 0 0 auto;
+  /* 绝对定位到放大镜左侧，避免窄容器（属性面板默认值）里被换行 */
+  /* Pin left of the search icon so narrow containers never wrap it to a new line. */
+  position: absolute;
+  right: 28px;
+  top: 50%;
+  transform: translateY(-50%);
   width: 20px;
   height: 20px;
   padding: 0;
@@ -116,6 +122,9 @@
 .scope-tag i { cursor: pointer; color: #98a2b3; }
 .scope-tag i:hover { color: #155eef; }
 .scope-tag .ef-link { color: inherit; text-decoration: none; cursor: pointer; }
+/* 关闭「超链接」后已选值按纯文本展示（含人员/部门标签）/ plain text when the entity link is disabled */
+.ef-widget-no-entity-link a.ef-link { color: inherit !important; cursor: default !important; text-decoration: none !important; }
+.ef-widget-no-entity-link .scope-tag { cursor: default; }
 
 /* 树状候选 / Tree-shaped candidates */
 .scope-tree-node.is-collapsed > .scope-tree-children { display: none; }
@@ -144,3 +153,51 @@
 }
 .scope-tree-label { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .scope-hi { background: #fff3bf; color: #b45309; border-radius: 3px; padding: 0 1px; }
+
+/* ===== 选择器弹窗（放大镜）/ Picker modal opened by the magnifier ===== */
+.scope-picker .ef-modal-body { padding: 16px 18px; }
+.scope-picker-search { position: relative; margin-bottom: 12px; }
+.scope-picker-search > i {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #98a2b3;
+  font-size: 12px;
+  pointer-events: none;
+}
+/* 搜索框：独立的圆角浅底样式，不沿用框架输入框（避免黄色聚焦边框）
+   Search field with its own rounded, tinted look (no framework input styling). */
+.scope-picker .scope-picker-search input {
+  display: block;
+  width: 100%;
+  height: 34px;
+  box-sizing: border-box;
+  padding: 0 34px 0 34px;
+  border: 1px solid #e4e7ec;
+  border-radius: 8px;
+  background: #f7f8fa;
+  color: #1f2329;
+  font-size: 13px;
+  line-height: 32px;
+  outline: none;
+  box-shadow: none;
+  transition: border-color .15s, background .15s, box-shadow .15s;
+}
+.scope-picker .scope-picker-search input:hover { border-color: #d0d5dd; }
+.scope-picker .scope-picker-search input:focus {
+  border-color: #155eef;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(21, 94, 239, .12);
+}
+.scope-picker .scope-picker-search input::placeholder { color: #98a2b3; }
+.scope-picker-list {
+  max-height: 52vh;
+  overflow: auto;
+  border: 1px solid #e9edf5;
+  border-radius: 8px;
+  padding: 6px;
+  background: #fff;
+}
+.scope-picker-list .scope-option,
+.scope-picker-list .scope-tree-row { border-radius: 5px; }

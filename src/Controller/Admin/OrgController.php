@@ -23,6 +23,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use App\Controller\Api\ApiResponse;
 use App\Service\Platform\DataGridService;
+use App\Service\Organization\OrgConfigService;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 /**
  * 组织架构管理
@@ -396,7 +397,7 @@ class OrgController extends BaseController
    */
   #[Route('/admin/org/department/singleSelect', name: 'org_department_single_select', methods: ['GET'])]
   #[Route('/admin/org/departemnt/singleSelect', name: 'org_deparment_single_select', methods: ['GET'])]
-  public function singleSelectDepartment(Request $request, EntityManagerInterface $em, \App\Service\Organization\DepartmentDisplayService $display): Response
+  public function singleSelectDepartment(Request $request, EntityManagerInterface $em, \App\Service\Organization\DepartmentDisplayService $display, \App\Service\Organization\OrgScopeFilter $scopeFilter): Response
   {
     $repo = $em->getRepository(Department::class);
     $companyId = $request->query->get('companyId');
@@ -408,6 +409,10 @@ class OrgController extends BaseController
     foreach ($repo->findAll() as $d) {
       $departmentById[(string) $d->getId()] = $d;
     }
+
+    // 可选范围（部门/公司）——弹窗里的树也要按范围裁剪
+    // Optional scope: the modal tree is pruned to the configured range.
+    $scope = $scopeFilter->resolve(trim((string) $request->query->get('scope', '')));
 
     $rootDepartment = null;
     if ($companyId) {
@@ -427,7 +432,15 @@ class OrgController extends BaseController
 
     $departmentSingleTree = '';
     if (!$companyId || $rootDepartment) {
-      $departmentSingleTree = $repo->childrenHierarchy($rootDepartment, false, [
+      $treeNodes = $repo->childrenHierarchy($rootDepartment, false);
+      if (!empty($scope['active'])) {
+        $treeNodes = $this->pruneDepartmentTree($treeNodes, $departmentById, $scope);
+      }
+      // buildTree() 需要「扁平 + lvl」节点列表：无论是否裁剪都要摊平
+      // buildTree() expects a flat list (lft order + lvl), so always flatten.
+      $treeNodes = $this->flattenDepartmentTree($treeNodes);
+      if ($treeNodes) {
+        $departmentSingleTree = $repo->buildTree($treeNodes, [
         'decorate' => true,
         'rootOpen' => static function (array $tree): ?string {
           static $openCount = 0;
@@ -518,12 +531,169 @@ class OrgController extends BaseController
 
           return '';
         }
-      ]);
+        ]);
+      }
     }
 
     return $this->render('admin/org/department/singleSelect.html.twig', [
       'departmentSingleTree' => $departmentSingleTree
     ]);
+  }
+
+  /**
+   * 用户选择器里的单个员工条目 / one employee row in the user picker.
+   * 平铺列表与部门树共用同一份标记，选择和右侧详情都依赖这些 data-* 属性。
+   * Shared by the flat list and the tree; selection & detail panel rely on the data-* attributes.
+   */
+  private function userPickerItemHtml(Employee $emp, string $radioGroup, string $departmentPath): string
+  {
+    $empName = htmlspecialchars($emp->getName());
+    $empNo = htmlspecialchars($emp->getEmployeeNo() ?? '');
+    $empId = (string) $emp->getId();
+    $empDisplay = $empName . ($empNo !== '' ? ' (' . $empNo . ')' : '');
+
+    return '<li>
+                <div class="item-content scroll-item">
+                  <div class="arrow-icon"></div>
+                  <span class="user-select-line">
+                    <label class="ef-radio" style="padding-right: 5px;" radioId="' . $radioGroup . '">
+                      <input type="radio" class="ef-radio-target" value="A">
+                      <span class="ef-icon-hover ef-radio-icon-hover"><span class="ef-radio-icon"></span></span>
+                    </label>
+                    <div class="org-icon"><i class="fa-solid fa-user"></i></div>
+                    <div class="org-name">
+                      <div class="org-text-content user" type="user" id="' . $empId . '"
+                        data-name="' . $empName . '"
+                        data-employee-no="' . $empNo . '"
+                        data-department="' . htmlspecialchars($departmentPath) . '"
+                        data-position="' . htmlspecialchars($emp->getPosition()?->getName() ?? '') . '"
+                        data-company="' . htmlspecialchars($emp->getCompany()?->getName() ?? '') . '"
+                        data-email="' . htmlspecialchars($emp->getEmail() ?? '') . '"
+                        data-mobile="' . htmlspecialchars($emp->getMobile() ?? '') . '"
+                        >' . $empDisplay . '</div>
+                    </div>
+                  </span>
+                </div>
+              </li>';
+  }
+
+  /**
+   * 员工所在部门全路径（公司/部门，跳过集团）/ full department path of an employee.
+   */
+  private function employeeDepartmentPath(Employee $emp, $depRepo): string
+  {
+    if (!$emp->getDepartment()) {
+      return '';
+    }
+    $names = [];
+    foreach ($depRepo->getPath($emp->getDepartment()) as $node) {
+      $type = $node->getType();
+      if ($type === 'corperations') {
+        continue;
+      }
+      $names[] = $type === 'company' ? ($node->getAlias() ?: $node->getName()) : $node->getName();
+    }
+
+    return implode('/', $names);
+  }
+
+  /**
+   * 裁剪「用户选择」树：部门在范围内（自身 id 或所属公司），或部门里有范围内人员；公司/集团有命中后代就保留。
+   * Prune the user-picker tree: departments in scope (by id or owning company) or holding in-scope
+   * users; company / corporation nodes survive when a descendant survives.
+   *
+   * @param array<int, array<string, mixed>> $nodes
+   * @param array<string, Department> $departmentById
+   * @param array<string, array<int, Employee>> $employeesByDept
+   * @param array{companyIds: string[], departmentIds: string[], userIds: string[], active: bool} $scope
+   */
+  private function pruneUserTree(array $nodes, array $departmentById, array $employeesByDept, array $scope): array
+  {
+    $out = [];
+    foreach ($nodes as $node) {
+      $children = $this->pruneUserTree($node['__children'] ?? [], $departmentById, $employeesByDept, $scope);
+      $id = (string) ($node['id'] ?? '');
+      $allowed = false;
+      if (($node['type'] ?? '') === 'department') {
+        $entity = $departmentById[$id] ?? null;
+        $companyId = $entity && $entity->getCompany() ? (string) $entity->getCompany()->getId() : '';
+        $allowed = ($id !== '' && \in_array($id, $scope['departmentIds'], true))
+          || ($companyId !== '' && \in_array($companyId, $scope['companyIds'], true))
+          || !empty($employeesByDept[$id]);
+      }
+      if (!$allowed && !$children) {
+        continue;
+      }
+      $node['__children'] = $children;
+      $out[] = $node;
+    }
+
+    return $out;
+  }
+
+  /**
+   * 把嵌套树摊平成 buildTree() 需要的扁平列表（重算层级）/ flatten a nested tree for buildTree().
+   *
+   * Gedmo 的 buildTree() 只认 lft 顺序 + lvl 层级，不认 __children。
+   * buildTree() nests by lft order and lvl, not by __children.
+   *
+   * @param array<int, array<string, mixed>> $nodes
+   * @return array<int, array<string, mixed>>
+   */
+  private function flattenDepartmentTree(array $nodes, int $depth = 0): array
+  {
+    $flat = [];
+    foreach ($nodes as $node) {
+      $children = $node['__children'] ?? [];
+      unset($node['__children']);
+      if (array_key_exists('lvl', $node)) {
+        $node['lvl'] = $depth;
+      }
+      $flat[] = $node;
+      if ($children) {
+        $flat = array_merge($flat, $this->flattenDepartmentTree($children, $depth + 1));
+      }
+    }
+
+    return $flat;
+  }
+
+  /**
+   * 按可选范围裁剪组织树（保留命中节点及其祖先）/ prune the org tree to an allowed scope.
+   *
+   * 部门命中：id 在部门集合内，或所属公司在公司集合内；公司/集团节点只要还有命中后代就保留。
+   * Departments match by id or by owning company; company nodes survive when a descendant matches.
+   *
+   * @param array<int, array<string, mixed>> $nodes
+   * @param array<string, Department> $departmentById
+   * @param array{companyIds: string[], departmentIds: string[], userIds: string[], active: bool} $scope
+   */
+  private function pruneDepartmentTree(array $nodes, array $departmentById, array $scope): array
+  {
+    $out = [];
+    foreach ($nodes as $node) {
+      $children = $this->pruneDepartmentTree($node['__children'] ?? [], $departmentById, $scope);
+      $allowed = false;
+      if (($node['type'] ?? '') === 'department') {
+        $id = (string) ($node['id'] ?? '');
+        if ($id !== '' && \in_array($id, $scope['departmentIds'], true)) {
+          $allowed = true;
+        } else {
+          $entity = $departmentById[$id] ?? null;
+          $companyId = $entity && $entity->getCompany() ? (string) $entity->getCompany()->getId() : '';
+          if ($companyId !== '' && \in_array($companyId, $scope['companyIds'], true)) {
+            $allowed = true;
+          }
+        }
+      }
+      if (!$allowed && !$children) {
+        continue;
+      }
+      $node['__children'] = $children;
+      $out[] = $node;
+    }
+
+    return $out;
   }
 
   /**
@@ -787,7 +957,7 @@ class OrgController extends BaseController
    * 岗位管理列表页
    */
   #[Route('/admin/org/position', name: 'org_position')]
-  public function positionList(Request $request, EntityManagerInterface $em): Response
+  public function positionList(Request $request, EntityManagerInterface $em, OrgConfigService $orgConfig): Response
   {
     // 初始页面加载，只返回空数据和配置
     $positionLevels = $em->getRepository(PositionLevel::class)->findAll();
@@ -810,9 +980,40 @@ class OrgController extends BaseController
       'tableData' => [], // 初始为空，通过AJAX加载
       'columns' => $columns,
       'positionLevels' => $positionLevels,
+      'allowDuplicateName' => $orgConfig->allowDuplicatePositionName(),
       'currentPage' => $page,
       'pageSize' => $pageSize
     ]);
+  }
+
+  /**
+   * 岗位设置：是否允许重名 / position setting: allow duplicate names.
+   */
+  #[Route('/admin/org/position/setting/allow-duplicate-name', name: 'org_position_allow_duplicate_name', methods: ['POST'])]
+  public function setPositionAllowDuplicateName(Request $request, OrgConfigService $orgConfig): Response
+  {
+    $allow = (bool) ($request->toArray()['allow'] ?? false);
+    $orgConfig->setAllowDuplicatePositionName($allow);
+
+    return ApiResponse::success(json_encode(['allowDuplicateName' => $allow]));
+  }
+
+  /** 岗位名称是否已被占用（排除自身）/ whether the position name is already used (excluding itself) */
+  private function positionNameExists(EntityManagerInterface $em, Position $position): bool
+  {
+    $name = trim((string) $position->getName());
+    if ($name === '') {
+      return false;
+    }
+    $qb = $em->getRepository(Position::class)->createQueryBuilder('p')
+      ->select('COUNT(p.id)')
+      ->where('p.name = :name')
+      ->setParameter('name', $name);
+    if ($position->getId()) {
+      $qb->andWhere('p.id <> :id')->setParameter('id', $position->getId());
+    }
+
+    return (int) $qb->getQuery()->getSingleScalarResult() > 0;
   }
 
   /**
@@ -823,7 +1024,8 @@ class OrgController extends BaseController
     Request $request,
     EntityManagerInterface $em,
     DataGridService $dataGridService,
-    \App\Service\Form\FormFieldRenderer $formFieldRenderer
+    \App\Service\Form\FormFieldRenderer $formFieldRenderer,
+    OrgConfigService $orgConfig
   ): Response {
     $position = new Position();
 
@@ -870,16 +1072,23 @@ class OrgController extends BaseController
 
         if ($form->isSubmitted() && $form->isValid()) {
           $position = $form->getData();
-          $em->persist($position);
-          $em->flush();
-          $dataGridService->clearEntityCache(Position::class);
+          if (!$orgConfig->allowDuplicatePositionName() && $this->positionNameExists($em, $position)) {
+            if ($request->isXmlHttpRequest()) {
+              return ApiResponse::error('', 'posIndex.duplicateNameForbidden');
+            }
+            $this->addFlash('error', 'posIndex.duplicateNameForbidden');
+          } else {
+            $em->persist($position);
+            $em->flush();
+            $dataGridService->clearEntityCache(Position::class);
 
-          if ($request->isXmlHttpRequest()) {
-            return ApiResponse::success([], 200, 'msg.org.position_created');
+            if ($request->isXmlHttpRequest()) {
+              return ApiResponse::success([], 200, 'msg.org.position_created');
+            }
+
+            $this->addFlash('success', 'flash.position_created');
+            return $this->redirectToRoute('org_position');
           }
-
-          $this->addFlash('success', 'flash.position_created');
-          return $this->redirectToRoute('org_position');
         }
 
         return $this->render('admin/org/position/form.html.twig', [
@@ -902,12 +1111,16 @@ class OrgController extends BaseController
 
     if ($form->isSubmitted() && $form->isValid()) {
       $position = $form->getData();
-      $em->persist($position);
-      $em->flush();
-      $dataGridService->clearEntityCache(Position::class);
+      if (!$orgConfig->allowDuplicatePositionName() && $this->positionNameExists($em, $position)) {
+        $this->addFlash('error', 'posIndex.duplicateNameForbidden');
+      } else {
+        $em->persist($position);
+        $em->flush();
+        $dataGridService->clearEntityCache(Position::class);
 
-      $this->addFlash('success', 'flash.position_created');
-      return $this->redirectToRoute('org_position');
+        $this->addFlash('success', 'flash.position_created');
+        return $this->redirectToRoute('org_position');
+      }
     }
 
     return $this->render('admin/org/position/form.html.twig', [
@@ -925,7 +1138,8 @@ class OrgController extends BaseController
     EntityManagerInterface $em,
     string $id,
     DataGridService $dataGridService,
-    \App\Service\Form\FormFieldRenderer $formFieldRenderer
+    \App\Service\Form\FormFieldRenderer $formFieldRenderer,
+    OrgConfigService $orgConfig
   ): Response {
     $position = $em->getRepository(Position::class)->find($id);
 
@@ -957,15 +1171,22 @@ class OrgController extends BaseController
 
         if ($form->isSubmitted() && $form->isValid()) {
           $position = $form->getData();
-          $em->flush();
-          $dataGridService->clearEntityCache(Position::class);
+          if (!$orgConfig->allowDuplicatePositionName() && $this->positionNameExists($em, $position)) {
+            if ($request->isXmlHttpRequest()) {
+              return ApiResponse::error('', 'posIndex.duplicateNameForbidden');
+            }
+            $this->addFlash('error', 'posIndex.duplicateNameForbidden');
+          } else {
+            $em->flush();
+            $dataGridService->clearEntityCache(Position::class);
 
-          if ($request->isXmlHttpRequest()) {
-            return ApiResponse::success([], 200, 'msg.org.position_updated');
+            if ($request->isXmlHttpRequest()) {
+              return ApiResponse::success([], 200, 'msg.org.position_updated');
+            }
+
+            $this->addFlash('success', 'flash.position_updated');
+            return $this->redirectToRoute('org_position');
           }
-
-          $this->addFlash('success', 'flash.position_updated');
-          return $this->redirectToRoute('org_position');
         }
 
         return $this->render('admin/org/position/form.html.twig', [
@@ -989,11 +1210,15 @@ class OrgController extends BaseController
 
     if ($form->isSubmitted() && $form->isValid()) {
       $position = $form->getData();
-      $em->flush();
-      $dataGridService->clearEntityCache(Position::class);
+      if (!$orgConfig->allowDuplicatePositionName() && $this->positionNameExists($em, $position)) {
+        $this->addFlash('error', 'posIndex.duplicateNameForbidden');
+      } else {
+        $em->flush();
+        $dataGridService->clearEntityCache(Position::class);
 
-      $this->addFlash('success', 'flash.position_updated');
-      return $this->redirectToRoute('org_position');
+        $this->addFlash('success', 'flash.position_updated');
+        return $this->redirectToRoute('org_position');
+      }
     }
 
     return $this->render('admin/org/position/form.html.twig', [
@@ -1718,9 +1943,11 @@ class OrgController extends BaseController
    * 用户选择器 - 渲染组织架构树（部门+人员）
    */
   #[Route('/admin/org/user/singleSelect', name: 'org_user_single_select', methods: ['GET'])]
-  public function singleSelectUser(Request $request, EntityManagerInterface $em): Response
+  public function singleSelectUser(Request $request, EntityManagerInterface $em, \App\Service\Organization\OrgScopeFilter $scopeFilter): Response
   {
     $companyId = $request->query->get('companyId');
+    // 可选范围：弹窗里的树和人员都要按范围过滤 / optional scope for both the tree and the user list
+    $scope = $scopeFilter->resolve(trim((string) $request->query->get('scope', '')));
     $depRepo = $em->getRepository(Department::class);
     $empRepo = $em->getRepository(Employee::class);
     $userInputId = Uuid::v1();
@@ -1739,6 +1966,12 @@ class OrgController extends BaseController
       }
     }
 
+    // 预载部门实体：按公司/部门判断范围 / preload departments for scope checks
+    $departmentById = [];
+    foreach ($depRepo->findAll() as $d) {
+      $departmentById[(string) $d->getId()] = $d;
+    }
+
     // 预加载所有活跃员工, 按部门分组
     $qb = $empRepo->createQueryBuilder('e')
       ->where('e.employmentStatus = :status')
@@ -1748,6 +1981,26 @@ class OrgController extends BaseController
     if ($companyId) {
       $qb->andWhere('e.company = :companyId')
          ->setParameter('companyId', $companyId);
+    }
+    // 范围过滤：以组织树为准（公司范围 = 其下部门），与部门/人员范围取并集
+    // Scope filter follows the org tree: company scope = its departments, unioned with
+    // department / explicit user sets.
+    if (!empty($scope['active'])) {
+      $scopeOr = [];
+      $scopeDepartments = $scopeFilter->departmentIds($scope);
+      if (!empty($scopeDepartments)) {
+        $scopeOr[] = 'e.department IN (:scopeDepartments)';
+        $qb->setParameter('scopeDepartments', $scopeDepartments);
+      }
+      if (!empty($scope['userIds'])) {
+        $scopeOr[] = 'e.id IN (:scopeUsers)';
+        $qb->setParameter('scopeUsers', $scope['userIds']);
+      }
+      if ($scopeOr) {
+        $qb->andWhere($qb->expr()->orX(...$scopeOr));
+      } else {
+        $qb->andWhere('1 = 0');
+      }
     }
     $employees = $qb->getQuery()->getResult();
 
@@ -1759,7 +2012,7 @@ class OrgController extends BaseController
 
     $userSingleTree = '';
     if (!$companyId || $rootDepartment) {
-      $userSingleTree = $depRepo->childrenHierarchy($rootDepartment, false, [
+      $treeOptions = [
         'decorate' => true,
         'rootOpen' => static function (array $tree): ?string {
           static $openCount = 0;
@@ -1777,7 +2030,7 @@ class OrgController extends BaseController
         },
         'childOpen' => '<li>',
         'childClose' => '</li>',
-        'nodeDecorator' => static function (array $node) use ($userInputId, $employeesByDept, $depRepo) {
+        'nodeDecorator' => function (array $node) use ($userInputId, $employeesByDept, $depRepo) {
           if ($node['type'] === 'corperations') {
             return '
           <div class="item-content scroll-item">
@@ -1819,35 +2072,7 @@ class OrgController extends BaseController
 
               $html .= '<span class="tree-indent" style="display: none;"></span><ol class="sub-tree-content" style="display: none;">';
               foreach ($deptEmployees as $emp) {
-                $empName = htmlspecialchars($emp->getName());
-                $empNo = htmlspecialchars($emp->getEmployeeNo() ?? '');
-                $empId = (string) $emp->getId();
-                $empDisplay = $empName;
-                if ($empNo) $empDisplay .= ' (' . $empNo . ')';
-
-                $html .= '<li>
-                <div class="item-content scroll-item">
-                  <div class="arrow-icon"></div>
-                  <span class="user-select-line">
-                    <label class="ef-radio" style="padding-right: 5px;" radioId="' . $userInputId . '">
-                      <input type="radio" class="ef-radio-target" value="A">
-                      <span class="ef-icon-hover ef-radio-icon-hover"><span class="ef-radio-icon"></span></span>
-                    </label>
-                    <div class="org-icon"><i class="fa-solid fa-user"></i></div>
-                    <div class="org-name">
-                      <div class="org-text-content user" type="user" id="' . $empId . '" 
-                        data-name="' . $empName . '" 
-                        data-employee-no="' . $empNo . '"
-                        data-department="' . htmlspecialchars($deptPath) . '"
-                        data-position="' . htmlspecialchars($emp->getPosition()?->getName() ?? '') . '"
-                        data-company="' . htmlspecialchars($emp->getCompany()?->getName() ?? '') . '"
-                        data-email="' . htmlspecialchars($emp->getEmail() ?? '') . '"
-                        data-mobile="' . htmlspecialchars($emp->getMobile() ?? '') . '"
-                        >' . $empDisplay . '</div>
-                    </div>
-                  </span>
-                </div>
-              </li>';
+                $html .= $this->userPickerItemHtml($emp, $userInputId, $deptPath);
               }
               $html .= '</ol>';
             }
@@ -1857,7 +2082,38 @@ class OrgController extends BaseController
 
           return '';
         }
-      ]);
+      ];
+      $onlyUsers = !empty($scope['active'])
+        && !empty($scope['userIds'])
+        && empty($scope['companyIds'])
+        && empty($scope['departmentIds']);
+      if ($onlyUsers) {
+        // 范围只选了「人员」：不展示组织树，直接平铺待选用户
+        // Scope is user-only: show a flat candidate list instead of the org tree.
+        $pathCache = [];
+        $flat = '';
+        foreach ($employees as $emp) {
+          $deptId = $emp->getDepartment() ? (string) $emp->getDepartment()->getId() : '';
+          if (!array_key_exists($deptId, $pathCache)) {
+            $pathCache[$deptId] = $this->employeeDepartmentPath($emp, $depRepo);
+          }
+          $flat .= $this->userPickerItemHtml($emp, $userInputId, $pathCache[$deptId]);
+        }
+        $userSingleTree = $flat !== '' ? '<ul class="user-flat-list">' . $flat . '</ul>' : '';
+      } elseif (!empty($scope['active'])) {
+        // 按范围裁剪（公司/部门在范围内，或部门里有范围内人员），再摊平给 buildTree()
+        // Prune by scope: departments in scope, or departments holding in-scope users.
+        $treeNodes = $this->pruneUserTree(
+          $depRepo->childrenHierarchy($rootDepartment, false),
+          $departmentById,
+          $employeesByDept,
+          $scope
+        );
+        $treeNodes = $this->flattenDepartmentTree($treeNodes);
+        $userSingleTree = $treeNodes ? $depRepo->buildTree($treeNodes, $treeOptions) : '';
+      } else {
+        $userSingleTree = $depRepo->childrenHierarchy($rootDepartment, false, $treeOptions);
+      }
     }
 
     return $this->render('admin/org/user/singleSelect.html.twig', [

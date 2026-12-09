@@ -90,7 +90,7 @@ class ViewOptionBindingService
     /**
      * 将字段的内联选项提升为选项集并绑定 / Promote inline choices to an option set and bind.
      */
-    public function promote(string $fieldId): array
+    public function promote(string $fieldId, ?string $name = null): array
     {
         $field = $this->requireField($fieldId);
         $config = $field->getConfig() ?? [];
@@ -100,26 +100,101 @@ class ViewOptionBindingService
         }
         $view = $field->getView();
         $code = 'form.' . substr(md5((string) ($view?->getId() ?? '')), 0, 8) . '.' . preg_replace('/[^a-zA-Z0-9_.]/', '_', (string) $field->getFieldName());
+        $setName = trim((string) ($name ?? ''));
+        if ('' === $setName) {
+            $setName = ($field->getFieldLabel() ?: $field->getFieldName()) . ' 选项';
+        }
         $set = $this->optionSetService->createSet([
             'code' => $code,
-            'name' => ($field->getFieldLabel() ?: $field->getFieldName()) . ' 选项',
+            'name' => $setName,
             'namespace' => 'form',
             'cascade' => (bool) ($config['cascade'] ?? false),
         ]);
-        $this->optionSetService->saveItems((string) $set->getId(), array_map(static fn ($c) => [
-            'value' => (string) ($c['value'] ?? ''),
-            'label' => (string) ($c['label'] ?? $c['value'] ?? ''),
-            'state' => true,
-        ], (array) $choices));
+        $this->optionSetService->saveItems((string) $set->getId(), $this->normalizeItems($choices));
         $this->optionSetService->publish((string) $set->getId(), 'promote');
 
         $config['optionMode'] = 'ref';
         $config['optionSetCode'] = $code;
-        $config['optionBinding'] = ['mode' => 'pinned', 'version' => $set->getCurrentVersion()];
+        // 表单设计器里可继续编辑：跟随选项集最新发布版本，保证双向同步
+        // Editable in the designer: follow the latest published version for two-way sync.
+        $config['optionBinding'] = ['mode' => 'latest', 'version' => null];
+        $config['choices'] = [];
         $field->setConfig($config);
         $this->em->flush();
 
-        return ['optionSetCode' => $code, 'version' => $set->getCurrentVersion()];
+        return ['optionSetCode' => $code, 'name' => $setName, 'version' => $set->getCurrentVersion()];
+    }
+
+    /**
+     * 表单设计器直接编辑引用选项集的选项：写入选项集并发布新版本。
+     * Edit the referenced set's items from the form designer and publish a new version.
+     *
+     * @param list<array{value?:string,label?:string}> $choices
+     */
+    public function saveFieldOptions(string $viewId, string $fieldName, array $choices, ?string $note = null): array
+    {
+        $field = $this->findFieldByName($viewId, $fieldName) ?? throw new \InvalidArgumentException('option.err.field_not_found');
+        $config = $field->getConfig() ?? [];
+        if ('ref' !== ($config['optionMode'] ?? '') || empty($config['optionSetCode'])) {
+            throw new \InvalidArgumentException('option.err.not_bound');
+        }
+        $items = $this->normalizeItems($choices);
+        if ([] === $items) {
+            throw new \InvalidArgumentException('option.err.empty_choices');
+        }
+        $set = $this->optionSetService->getSetByCode((string) $config['optionSetCode']);
+        if (!$set) {
+            throw new \InvalidArgumentException('option.err.not_found');
+        }
+        $this->optionSetService->saveItems((string) $set->getId(), $items);
+        $version = $this->optionSetService->publish((string) $set->getId(), $note ?: 'form-designer');
+
+        // 设计器编辑的选项集跟随最新发布版本，选项管理发布后自动同步
+        // Designer-edited sets follow the latest published version, so publishing in Option management stays in sync.
+        $config['optionBinding'] = ['mode' => 'latest', 'version' => null];
+        $config['choices'] = [];
+        $field->setConfig($config);
+        $this->em->flush();
+
+        return [
+            'optionSetCode' => (string) $config['optionSetCode'],
+            'version' => $version->getVersion(),
+            'values' => $this->optionResolver->resolve((string) $config['optionSetCode'], ['version' => 'latest', 'flatten' => true]),
+        ];
+    }
+
+    /**
+     * 归一化画布选项 / normalize canvas choices.
+     *
+     * @return list<array{value:string,label:string,state:bool}>
+     */
+    private function normalizeItems(array $choices): array
+    {
+        $items = [];
+        $seen = [];
+        foreach ($choices as $choice) {
+            if (!\is_array($choice)) {
+                continue;
+            }
+            $label = trim((string) ($choice['label'] ?? ''));
+            $value = trim((string) ($choice['value'] ?? ''));
+            if ('' === $label && '' === $value) {
+                continue;
+            }
+            if ('' === $value) {
+                $value = $label;
+            }
+            if ('' === $label) {
+                $label = $value;
+            }
+            if (isset($seen[$value])) {
+                continue;
+            }
+            $seen[$value] = true;
+            $items[] = ['value' => $value, 'label' => $label, 'state' => true];
+        }
+
+        return $items;
     }
 
     /**
@@ -229,11 +304,11 @@ class ViewOptionBindingService
         return $this->getFieldBinding($viewId, $fieldName);
     }
 
-    public function promoteByFieldName(string $viewId, string $fieldName): array
+    public function promoteByFieldName(string $viewId, string $fieldName, ?string $name = null): array
     {
         $field = $this->findFieldByName($viewId, $fieldName) ?? throw new \InvalidArgumentException('option.err.field_not_found');
 
-        return $this->promote((string) $field->getId());
+        return $this->promote((string) $field->getId(), $name);
     }
 
     /**

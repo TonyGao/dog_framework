@@ -66,7 +66,7 @@
     $d.find('[data-ef-entity-fields]').html(html || '<div class="ef-entity-link-loading">-</div>');
   }
 
-  function open(type, id) {
+  function open(type, id, fields) {
     if (!type || !id) { return; }
     ensureDrawer();
     var $d = $('#' + DRAWER_ID);
@@ -74,7 +74,10 @@
     $d.find('[data-ef-entity-subtitle]').hide().text('');
     $d.find('[data-ef-entity-fields]').html('<div class="ef-entity-link-loading">…</div>');
     show();
-    $.get('/api/admin/org/entity-detail', { type: type, id: id })
+    var params = { type: type, id: id };
+    // 只展示设计器里勾选的属性 / only the attributes picked in the designer
+    if (fields && fields.length) { params.fields = fields.join(','); }
+    $.get('/api/admin/org/entity-detail', params)
       .done(function (res) {
         var data = (res && res.data) || null;
         if (data) { render(data); }
@@ -94,18 +97,50 @@
       var id = $(el).attr('id');
       return id ? { type: type, id: String(id) } : null;
     }
-    if (type === 'company') {
-      var $tag = $(el).closest('.scope-tag');
-      if (!$tag.length) { return null; }
-      var idx = $tag.parent().children('.scope-tag').index($tag);
-      var raw = $w.find('input[type="hidden"]').last().val() || '';
-      try {
-        var arr = JSON.parse(raw);
-        if (arr && arr[idx] && arr[idx].id) { return { type: 'company', id: String(arr[idx].id) }; }
-      } catch (e) { /* ignore */ }
-    }
     return null;
   }
+
+  // 范围选择器标签（公司/职务级别/岗位）的类型与 id 取自控件的隐藏域 JSON
+  // Resolve a scope tag's type & id from the control's hidden JSON value.
+  function resolveScopeTarget($tag) {
+    var $w = $tag.closest('.ef-form-widget[data-field-type]');
+    if (!$w.length) { return null; }
+    var idx = $tag.parent().children('.scope-tag').index($tag);
+    var raw = $w.find('input[type="hidden"]').last().val() || '';
+    try {
+      var arr = JSON.parse(raw);
+      if (arr && arr[idx] && arr[idx].id) {
+        return { type: String(arr[idx].type || $w.attr('data-field-type')), id: String(arr[idx].id) };
+      }
+    } catch (e) { /* ignore */ }
+    return null;
+  }
+
+  function fieldsOf($w) {
+    return String($w.attr('data-entity-link-fields') || '')
+      .split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+
+  /**
+   * 应用「超链接」属性 / apply the entity-link setting.
+   * 关闭时已选值按纯文本展示（不加链接样式、不弹抽屉）。
+   * When off, selected values render as plain text (no link styling, no drawer).
+   */
+  function refresh(root) {
+    var $root = root ? (root.jquery ? root : $(root)) : $(document);
+    var $widgets = $root.find('.ef-form-widget[data-field-type]');
+    if ($root.is && $root.is('.ef-form-widget[data-field-type]')) { $widgets = $widgets.addBack(); }
+    $widgets.each(function () {
+      var $w = $(this);
+      $w.toggleClass('ef-widget-no-entity-link', $w.attr('data-entity-link') !== 'true');
+      // 范围选择器的标签在绘制时读取该属性，切换后重绘 / repaint scope tags
+      $w.find('.ef-org-selector').each(function () {
+        var inst = $(this).data('efScopeInstance');
+        if (inst && typeof inst.paintTags === 'function') { inst.paintTags(); }
+      });
+    });
+  }
+  window.efRefreshEntityLink = refresh;
 
   // 人员/部门标签：body 委托，命中 a.ef-link 的处理先于其祖先的 .ef-…-selection-li-content
   // （后者 stopPropagation），因此必须与它们同级绑定在 body 上。
@@ -116,25 +151,30 @@
       e.preventDefault();
       e.stopPropagation();
       if ($(this).closest('#canvas').length) { return; } // 编辑器画布内不弹抽屉 / skip inside the editor canvas
+      var $w = $(this).closest('.ef-form-widget[data-field-type]');
+      if ($w.attr('data-entity-link') !== 'true') { return; }
       var target = resolveTarget(this);
-      if (target) { open(target.type, target.id); }
+      if (target) { open(target.type, target.id, fieldsOf($w)); }
     });
+    refresh(document);
   });
 
-  // 公司标签：范围选择器在 .scope-selector 上 stopPropagation，会拦截冒泡阶段，
-  // 因此使用捕获阶段处理；跳过关闭图标（i）。
-  // Company tag: the scope selector stops propagation on .scope-selector, so handle it in the
-  // capture phase; skip the close icon (i).
+  // 范围选择器标签（公司/职务级别/岗位）：标签在 .scope-selector 上 stopPropagation，
+  // 会拦截冒泡阶段，因此使用捕获阶段处理；跳过关闭图标（i）。
+  // Scope tags (company / position level / position): the scope selector stops propagation, so
+  // handle in the capture phase; skip the close icon (i).
   document.addEventListener('click', function (e) {
     var t = e.target;
     if (!t || !t.closest) { return; }
     if (t.tagName === 'I' && t.parentElement && t.parentElement.classList.contains('scope-tag')) { return; }
-    var $tag = $(t).closest('.ef-form-widget[data-field-type="company"] .scope-tag');
+    var $tag = $(t).closest('.ef-form-widget[data-field-type] .scope-tag');
     if (!$tag.length) { return; }
     if ($(t).closest('#canvas').length) { return; }
     e.preventDefault();
-    var target = resolveTarget(t);
-    if (target) { open(target.type, target.id); }
+    var $w = $tag.closest('.ef-form-widget[data-field-type]');
+    if ($w.attr('data-entity-link') !== 'true') { return; }
+    var target = resolveScopeTarget($tag);
+    if (target) { open(target.type, target.id, fieldsOf($w)); }
   }, true);
 
   window.efOpenEntityDrawer = open;

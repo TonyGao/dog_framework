@@ -1,0 +1,125 @@
+/**
+ * 标签输入 / Tags input.
+ *
+ * 对应 components/tags.js 与表单主题 tags_widget；视觉与 .ef-input-wrapper / .scope-tag 保持一致。
+ * Styles for components/tags.js and the tags_widget form theme block.
+ */
+.ef-tags-input {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-height: 34px;
+  padding: 3px 6px;
+  color: var(--color-text-1, #1d2129);
+  font-size: 14px;
+  background-color: #fff;
+  border: 1px solid #a7a7a7;
+  border-radius: 2px;
+  cursor: text;
+  transition: border-color 0.1s cubic-bezier(0, 0, 1, 1);
+}
+
+.ef-tags-input:hover {
+  border-color: rgb(22, 93, 255);
+}
+
+.ef-tags-input.ef-tags-rounded {
+  border-radius: 6px;
+}
+
+.ef-tags-input:focus-within {
+  border-color: rgb(22 93 255 / 62%);
+  outline: 3px solid rgb(22 93 255 / 23%);
+}
+
+.ef-tags-list {
+  display: contents;
+}
+
+.ef-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 4px 2px 8px;
+  color: #155eef;
+  font-size: 12.5px;
+  line-height: 18px;
+  background: #eef4ff;
+  border-radius: 12px;
+}
+
+.ef-tag-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ef-tag-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  color: #98a2b3;
+  font-size: 14px;
+  line-height: 1;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.ef-tag-remove:hover {
+  color: #155eef;
+  background: rgb(21 94 239 / 10%);
+}
+
+.ef-tags-entry {
+  flex: 1 1 80px;
+  min-width: 80px;
+  height: 26px;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  line-height: 26px;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  box-shadow: none;
+}
+
+.ef-tags-entry::placeholder {
+  color: #86909c;
+}
+
+.ef-tags-input.ef-tags-readonly,
+.ef-tags-input.ef-tags-disabled {
+  background-color: #f5f6f7;
+  cursor: default;
+}
+
+.ef-tags-input.ef-tags-readonly:hover,
+.ef-tags-input.ef-tags-disabled:hover {
+  border-color: #a7a7a7;
+}
+
+.ef-tags-input.ef-tags-readonly .ef-tags-entry,
+.ef-tags-input.ef-tags-disabled .ef-tags-entry {
+  display: none;
+}
+
+.ef-tags-input.ef-tags-disabled {
+  opacity: 0.65;
+}
+
+/* 表格单元格/紧凑布局下不撑高 / keep compact inside table cells */
+table .ef-tags-input,
+.ef-form-widget .ef-tags-input {
+  min-height: 34px;
+}

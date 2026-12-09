@@ -102,6 +102,82 @@ $(document).ready(function () {
     flag = true;
   });
 
+  // ===== 多选人员：一键清空已选 / multiple-select users: clear-all =====
+  function userClearLabel() {
+    return (typeof window.t === 'function') ? window.t('formControl.clearUsers') : 'Clear users';
+  }
+
+  // 为多选人员控件追加“清空已选”按钮（放大镜左侧）/ append the clear-all button (left of the magnifier)
+  function ensureUserClearAll($ctrl) {
+    if (!$ctrl || !$ctrl.length) { return; }
+    var mode = $ctrl.find('.ef-user-view-input').attr('mode') || 'single';
+    var $btn = $ctrl.children('.ef-user-view-clear-btn');
+    // 多选时给控件留出右侧图标区，标签不会压到图标 / reserve the right icon gutter in multiple mode
+    $ctrl.toggleClass('is-multiple', mode === 'multiple');
+    if (mode !== 'multiple') { $btn.remove(); return; }
+    if (!$btn.length) {
+      var label = userClearLabel();
+      $btn = $('<span class="ef-user-view-suffix ef-user-view-clear-btn" role="button" tabindex="-1"></span>')
+        .attr({ title: label, 'aria-label': label })
+        .append('<span class="ef-user-view-icon"><i class="fa-solid fa-circle-xmark"></i></span>');
+      var $anchor = $ctrl.children('.ef-user-view-suffix.show-user-modal').first();
+      if ($anchor.length) { $btn.insertBefore($anchor); } else { $ctrl.append($btn); }
+      $btn = $ctrl.children('.ef-user-view-clear-btn');
+    }
+    refreshUserClearAll($ctrl);
+  }
+
+  // 有已选项时才显示 / show only when something is selected
+  function refreshUserClearAll($ctrl) {
+    var $btn = $ctrl.children('.ef-user-view-clear-btn');
+    if (!$btn.length) { return; }
+    $btn.toggleClass('is-visible', $ctrl.find('.ef-user-selection-span ul li').length > 0);
+  }
+
+  function clearUserSelection($ctrl) {
+    if (!$ctrl || !$ctrl.length) { return; }
+    var $input = $ctrl.find('.ef-user-view-input');
+    var mode = $input.attr('mode') || 'single';
+    $ctrl.find('.ef-user-selection-span ul').empty();
+    $input.attr('chose', 'false').val('').show();
+    $ctrl.attr('chosen', 'false');
+    // 提交值：多选为 []，单选为空串 / submit value: [] for multiple, '' for single
+    var $hidden = $ctrl.find('input[type="hidden"]')
+      .add($ctrl.closest('.ef-deparment-element').children('input[type="hidden"]'));
+    $hidden.each(function () { $(this).val(mode === 'multiple' ? '[]' : '').trigger('change'); });
+    refreshUserClearAll($ctrl);
+  }
+
+  function setupUserClearAll($ctrl) {
+    if (!$ctrl || !$ctrl.length) { return; }
+    ensureUserClearAll($ctrl);
+    var input = $ctrl.find('.ef-user-view-input')[0];
+    if (input && !$ctrl.data('efUserClearModeObs')) {
+      $ctrl.data('efUserClearModeObs', true);
+      if (typeof MutationObserver !== 'undefined') {
+        new MutationObserver(function () { ensureUserClearAll($ctrl); }).observe(input, { attributes: true, attributeFilter: ['mode'] });
+      }
+    }
+    var ul = $ctrl.find('.ef-user-selection-span ul')[0];
+    if (ul && !$ctrl.data('efUserClearUlObs')) {
+      $ctrl.data('efUserClearUlObs', true);
+      if (typeof MutationObserver !== 'undefined') {
+        new MutationObserver(function () { refreshUserClearAll($ctrl); }).observe(ul, { childList: true, subtree: true });
+      }
+    }
+  }
+
+  function setupAllUserClearAll() {
+    $('.ef-user-view-single.ef-user').each(function () { setupUserClearAll($(this)); });
+  }
+  window.efSetupUserClearAll = setupAllUserClearAll;
+
+  $('body').on('click', '.ef-user-view-clear-btn', function (event) {
+    event.preventDefault();
+    event.stopPropagation();
+    clearUserSelection($(this).closest('.ef-user-view-single'));
+  });
+
   // Search dropdown
   $('body').on(
     'input change',
@@ -390,12 +466,16 @@ $(document).ready(function () {
     var inputid = $(this).parent().attr('id');
     var userInput = $(this).parent();
     var companyId = userInput.attr('data-company-id');
+    // 可选范围：弹窗的树和检索都要带上（人员控件可能被限定到公司/部门/人员）
+    // Optional scope: carry it into the modal tree and its search.
+    var userScope = userInput.attr('data-scope') || '';
     var mode = userInput.find('.ef-user-view-input').attr('mode');
 
     var modal = $(".ef-modal-container[inputid='" + inputid + "']");
     if (modal.length > 0) {
       // 每次打开都按当前宿主重新计算层级（同一控件可能被放在不同层级的面板里）
       // recompute the stacking every time: the same control can live in panels with different z-index
+      modal.attr('data-scope', userScope);
       modal.css('z-index', modalZIndex(userInput));
       modal.show();
       renderUserPlaceholder(modal);
@@ -524,13 +604,17 @@ $(document).ready(function () {
       $('body').append(modalWindow);
 
       modal = $(".ef-modal-container[inputid='" + inputid + "']");
+      modal.attr('data-scope', userScope);
       modal.css('z-index', modalZIndex(userInput));
       modal.show();
       renderUserPlaceholder(modal);
 
       var requestUrl = userInput.attr('data-modal-url') || '/admin/org/user/singleSelect';
-      var cacheKey = requestUrl + (companyId ? '.' + companyId : '');
-      var requestData = companyId ? { companyId: companyId } : {};
+      // 版本前缀：范围过滤逻辑变更后需让旧缓存失效 / bump to invalidate cached trees from older builds
+      var cacheKey = 'org.userSingleSelect.v3.' + requestUrl + (companyId ? '.' + companyId : '') + (userScope ? '.' + userScope : '');
+      var requestData = {};
+      if (companyId) { requestData.companyId = companyId; }
+      if (userScope) { requestData.scope = userScope; }
 
       var singleUserCache = await Common.getCache(cacheKey);
       if (singleUserCache === null) {
@@ -611,12 +695,16 @@ $(document).ready(function () {
         return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
       });
     };
-    var $modal = $input.closest('.ef-modal, .ef-modal-container');
+    // 优先取容器：data-scope 挂在 .ef-modal-container 上（.ef-modal 是内层）
+    // Prefer the container: data-scope lives on .ef-modal-container, not the inner .ef-modal.
+    var $modal = $input.closest('.ef-modal-container');
+    if (!$modal.length) { $modal = $input.closest('.ef-modal'); }
     var companyId = $modal.find('.ef-user-view-input').attr('data-company-id')
       || $modal.find('.confirmUser').attr('data-company-id') || '';
     var payload = { key: keyword };
     if (companyId) { payload.companyId = companyId; }
-    var scope = $modal.find('.ef-user-view-input').attr('data-scope');
+    // 弹窗自身记录范围（打开时从控件带过来）/ the modal carries the control's scope
+    var scope = $modal.attr('data-scope') || $modal.find('.ef-user-view-input').attr('data-scope') || '';
     if (scope) { payload.scope = scope; }
 
     // 接口按 JSON 解析请求体（$request->toArray()），必须发 JSON 而不是表单
@@ -732,6 +820,10 @@ $(document).ready(function () {
 
     refreshSelectionHover();
   });
+
+  // 初始化多选人员的“一键清空”按钮 / initialize the clear-all button for multiple-select users
+  setupAllUserClearAll();
+  setTimeout(setupAllUserClearAll, 400);
 
   // ── 键盘导航：上下箭头 + 回车选中（user 下拉搜索结果）──
   $(document).on('keydown', function (e) {

@@ -17,6 +17,11 @@ use Symfony\Bundle\SecurityBundle\Security;
  *   myDepartment      当前登录用户所属部门（及其下级部门）
  *   company:<id>      指定公司（及其下级公司）
  *   department:<id>   指定部门（及其下级部门）
+ *   user:<id>         指定人员（employee 亦可）
+ *
+ * 多个条件用逗号分隔（多选、可混合），各集合之间是**并集**：
+ *   "company:<c1>,department:<d1>,user:<u1>" → 该公司下 ∪ 该部门下 ∪ 指定人员
+ * Several tokens may be combined (comma separated); the sets are unioned.
  *
  * 返回 id 集合而非树区间，便于直接套用到任意查询（d.company IN / e.department IN）。
  * Returns id sets (not tree intervals) so any query can apply them directly.
@@ -36,60 +41,125 @@ class OrgScopeFilter
      */
     public function resolve(string $scope): array
     {
-        $out = ['companyIds' => [], 'departmentIds' => [], 'active' => false];
+        $out = ['companyIds' => [], 'departmentIds' => [], 'userIds' => [], 'active' => false];
         $scope = trim($scope);
         if ($scope === '') {
             return $out;
         }
         $out['active'] = true;
 
-        $parts = explode(':', $scope, 2);
-        $mode = $parts[0];
-        $id = $parts[1] ?? '';
+        $companyIds = [];
+        $departmentIds = [];
+        $userIds = [];
 
-        if ($mode === 'myCompany' || $mode === 'myDepartment') {
-            $user = $this->security->getUser();
-            if (!$user instanceof Employee) {
-                return $out;
+        foreach (self::parseTokens($scope) as [$mode, $id]) {
+
+            if ($mode === 'myCompany' || $mode === 'myDepartment') {
+                $user = $this->security->getUser();
+                if (!$user instanceof Employee) {
+                    continue;
+                }
+                if ($mode === 'myCompany') {
+                    $company = $user->getCompany();
+                    if ($company) {
+                        $companyIds = array_merge($companyIds, $this->companyWithDescendants($company));
+                    }
+                } else {
+                    $department = $user->getDepartment();
+                    if ($department) {
+                        $departmentIds = array_merge($departmentIds, $this->departmentWithDescendants($department));
+                    }
+                }
+                continue;
             }
-            if ($mode === 'myCompany') {
-                $company = $user->getCompany();
+
+            if ($id === '') {
+                continue;
+            }
+
+            if ($mode === 'company') {
+                $company = $this->em->getRepository(Company::class)->find($id);
                 if ($company) {
-                    $out['companyIds'] = $this->companyWithDescendants($company);
+                    $companyIds = array_merge($companyIds, $this->companyWithDescendants($company));
                 }
-            } else {
-                $department = $user->getDepartment();
+            } elseif ($mode === 'department') {
+                $department = $this->em->getRepository(Department::class)->find($id);
                 if ($department) {
-                    $out['departmentIds'] = $this->departmentWithDescendants($department);
+                    $departmentIds = array_merge($departmentIds, $this->departmentWithDescendants($department));
                 }
+            } elseif ($mode === 'user' || $mode === 'employee') {
+                $userIds[] = (string) $id;
             }
-
-            return $out;
         }
 
-        if ($mode === 'company' && $id !== '') {
-            $company = $this->em->getRepository(Company::class)->find($id);
-            if ($company) {
-                $out['companyIds'] = $this->companyWithDescendants($company);
-            }
+        $out['companyIds'] = array_values(array_unique($companyIds));
+        $out['departmentIds'] = array_values(array_unique($departmentIds));
+        $out['userIds'] = array_values(array_unique($userIds));
 
-            return $out;
-        }
+        return $out;
+    }
 
-        if ($mode === 'department' && $id !== '') {
-            $department = $this->em->getRepository(Department::class)->find($id);
-            if ($department) {
-                $out['departmentIds'] = $this->departmentWithDescendants($department);
+    /**
+     * 把范围串拆成 token 列表 / Split a scope string into [mode, id] tokens.
+     *
+     * 支持逗号或竖线分隔（多选/混合），id 里允许出现冒号。
+     * Comma or pipe separated (multi/mixed); an id may contain colons.
+     *
+     * @return array<int, array{0: string, 1: string}>
+     */
+    public static function parseTokens(string $scope): array
+    {
+        $out = [];
+        foreach (preg_split('/\s*[,|]\s*/', trim($scope)) ?: [] as $token) {
+            $token = trim((string) $token);
+            if ($token === '') {
+                continue;
             }
+            $parts = explode(':', $token, 2);
+            $out[] = [$parts[0], $parts[1] ?? ''];
         }
 
         return $out;
     }
 
+    /**
+     * 范围对应的（可选）部门 id 集合 / department ids covered by a resolved scope.
+     *
+     * 公司范围 → 这些公司下的部门；部门范围 → 已展开的子树；人员范围不参与。
+     * Company scope expands to the departments owned by those companies; department scope is
+     * already expanded with descendants; explicit users do not add departments.
+     *
+     * @param array{companyIds: string[], departmentIds: string[], userIds: string[], active: bool} $scope
+     * @return string[]
+     */
+    public function departmentIds(array $scope): array
+    {
+        $ids = $scope['departmentIds'];
+        if (!empty($scope['companyIds'])) {
+            $rows = $this->em->getRepository(Department::class)->createQueryBuilder('d')
+                ->select('d.id')
+                ->where('d.company IN (:companies)')
+                ->setParameter('companies', $scope['companyIds'])
+                ->getQuery()
+                ->getArrayResult();
+            foreach ($rows as $row) {
+                $id = (string) ($row['id'] ?? reset($row));
+                if ($id !== '') {
+                    $ids[] = $id;
+                }
+            }
+        }
+
+        return array_values(array_unique($ids));
+    }
+
     /** 请求了范围却解析为空 → 应视为不可选 / a requested scope that resolves to nothing */
     public function resolvesToNothing(array $scope): bool
     {
-        return !empty($scope['active']) && empty($scope['companyIds']) && empty($scope['departmentIds']);
+        return !empty($scope['active'])
+            && empty($scope['companyIds'])
+            && empty($scope['departmentIds'])
+            && empty($scope['userIds']);
     }
 
     /** 指定公司及其所有下级公司 id / the company and all descendant company ids */

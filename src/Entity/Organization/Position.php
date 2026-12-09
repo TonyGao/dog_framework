@@ -47,7 +47,7 @@ class Position
      */
     #[Ef(group: 'position_base_info', isBF: true)]
     #[ORM\ManyToOne(targetEntity: Department::class)]
-    #[ORM\JoinColumn(name: 'department_id', referencedColumnName: 'id')]
+    #[ORM\JoinColumn(name: 'department_id', referencedColumnName: 'id', nullable: true)]
     private $department;
 
     /**
@@ -63,7 +63,7 @@ class Position
      */
     #[Ef(group: 'position_base_info', isBF: true)]
     #[ORM\ManyToOne(targetEntity: PositionLevel::class)]
-    #[ORM\JoinColumn(name: 'level_id', referencedColumnName: 'id')]
+    #[ORM\JoinColumn(name: 'level_id', referencedColumnName: 'id', nullable: true)]
     private $level;
 
     /**

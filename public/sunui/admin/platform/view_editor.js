@@ -190,6 +190,10 @@ $(document).ready(function () {
     
     // 鼠标按下时开始选择
     $component.find('td, th').off('mousedown').on('mousedown', function(e) {
+      // 单元格内嵌入的控件由控件自身处理（选中/拖动），不启动单元格框选
+      // Embedded controls handle their own selection/drag; do not start cell range selection.
+      var $embedded = $(e.target).closest('.ef-component');
+      if ($embedded.length && !$embedded.hasClass('ef-table-component')) { return; }
       // 如果单元格处于编辑状态，允许默认的文本选择行为
       const $contentDiv = $(this).find('.cell-content');
       if (($contentDiv.length && $contentDiv.attr('contenteditable') === 'true') || 

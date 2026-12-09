@@ -1,0 +1,52 @@
+/**
+ * 只读控件文本化 / read-only control as plain text.
+ *
+ * 控件被判定为只读时，隐藏原控件外观，只显示值文本；控件仍留在 DOM 中参与提交。
+ * When a control is read-only its chrome is hidden and only the value text shows;
+ * the control itself stays in the DOM so its value still submits.
+ */
+.ef-readonly-as-text {
+  cursor: default;
+}
+
+.ef-readonly-as-text > *:not(.ef-readonly-text) {
+  display: none !important;
+}
+
+.ef-readonly-text {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 22px;
+  padding: 0 2px;
+  font-size: 14px;
+  line-height: 22px;
+  color: #1f2329;
+  text-align: left;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* 多行文本只读：文本块与内容顶对齐 / multi-line readonly text aligns to the top */
+.ef-readonly-as-text > .ef-readonly-text {
+  align-self: center;
+}
+
+/* 计算公式结果 / formula result (formula.js) */
+.ef-formula-as-text {
+  display: none !important;
+}
+
+.ef-formula-text {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 22px;
+  padding: 0 2px;
+  font-size: 14px;
+  line-height: 22px;
+  color: #1f2329;
+  text-align: left;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
