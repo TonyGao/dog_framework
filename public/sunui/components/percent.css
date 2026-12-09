@@ -1,0 +1,11 @@
+/**
+ * 百分比控件样式 / Percentage field styles.
+ */
+
+.ef-form-widget[data-field-type="percent"] input.ef-input {
+  text-align: right;
+}
+
+.ef-percent-invalid {
+  color: #ef4444 !important;
+}

@@ -8,6 +8,8 @@
     let graphicColorPicker = null;
     let graphicTextColorPicker = null;
     let dvColorPicker = null;
+    let progressColorPicker = null;
+    let progressTrackColorPicker = null;
     let dvColorApply = null;
 
     // 属性标签旁的问号提示 / help icon next to property labels.
@@ -795,6 +797,115 @@
                     </div>
                     <div class="ef-formula-hint">${t('formFieldComp.formulaHint')}</div>
                     <textarea id="form-formula" class="ef-formula-value" rows="1" spellcheck="false" tabindex="-1" aria-hidden="true"></textarea>
+                </div>
+                <div class="property-group compact" id="field-progress-group" style="display: none;">
+                    <div class="property-group-title">${t('formFieldComp.progressTitle')}</div>
+                    <div class="property-item compact" data-property="progress-source">
+                        <div class="property-label">${t('formFieldComp.progressSource')}</div>
+                        <div class="property-control">
+                            <select id="form-progress-source" class="ef-input ef-input-size-small" style="width: 100%;">
+                                <option value="fixed">${t('formFieldComp.progressSourceFixed')}</option>
+                                <option value="field">${t('formFieldComp.progressSourceField')}</option>
+                                <option value="ratio">${t('formFieldComp.progressSourceRatio')}</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="property-item compact" data-property="progress-value">
+                        <div class="property-label">${t('formFieldComp.progressValue')}</div>
+                        <div class="property-control">
+                            <input type="number" id="form-progress-value" class="ef-input ef-input-size-small" style="width: 100%;" min="0" max="1" step="0.01" value="0.6">
+                            <div id="form-progress-value-hint" style="font-size: 12px; color: #94a3b8; margin-top: 4px;"></div>
+                        </div>
+                    </div>
+                    <div class="property-item compact" data-property="progress-field">
+                        <div class="property-label">${t('formFieldComp.progressField')}</div>
+                        <div class="property-control">
+                            <select id="form-progress-field" class="ef-input ef-input-size-small" style="width: 100%;"></select>
+                        </div>
+                    </div>
+                    <div class="property-item compact" data-property="progress-current">
+                        <div class="property-label">${t('formFieldComp.progressCurrent')}</div>
+                        <div class="property-control">
+                            <select id="form-progress-current" class="ef-input ef-input-size-small" style="width: 100%;"></select>
+                        </div>
+                    </div>
+                    <div class="property-item compact" data-property="progress-total">
+                        <div class="property-label">${t('formFieldComp.progressTotal')}</div>
+                        <div class="property-control">
+                            <select id="form-progress-total" class="ef-input ef-input-size-small" style="width: 100%;"></select>
+                        </div>
+                    </div>
+                    <div class="property-item compact" data-property="progress-scale">
+                        <div class="property-label">${t('formFieldComp.progressScale')}</div>
+                        <div class="property-control">
+                            <select id="form-progress-scale" class="ef-input ef-input-size-small" style="width: 100%;">
+                                <option value="ratio">${t('formFieldComp.progressScaleRatio')}</option>
+                                <option value="percent">${t('formFieldComp.progressScalePercent')}</option>
+                            </select>
+                            <div style="font-size: 12px; color: #94a3b8; margin-top: 4px;">${t('formFieldComp.progressScaleHint')}</div>
+                        </div>
+                    </div>
+                    <div class="property-item compact" data-property="progress-show-text">
+                        <div class="property-label">${t('formFieldComp.progressShowText')}</div>
+                        <div class="property-control">
+                            <select id="form-progress-show-text" class="ef-input ef-input-size-small" style="width: 100%;">
+                                <option value="right">${t('formFieldComp.progressTextRight')}</option>
+                                <option value="inside">${t('formFieldComp.progressTextInside')}</option>
+                                <option value="above">${t('formFieldComp.progressTextAbove')}</option>
+                                <option value="none">${t('formFieldComp.progressTextNone')}</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="property-item compact" data-property="progress-decimals">
+                        <div class="property-label">${t('formFieldComp.progressDecimals')}</div>
+                        <div class="property-control">
+                            <select id="form-progress-decimals" class="ef-input ef-input-size-small" style="width: 100%;">
+                                <option value="0">0</option>
+                                <option value="1">1</option>
+                                <option value="2">2</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="property-item compact" data-property="progress-height">
+                        <div class="property-label">${t('formFieldComp.progressHeight')}</div>
+                        <div class="property-control">
+                            <input type="number" id="form-progress-height" class="ef-input ef-input-size-small" style="width: 100%;" min="4" max="32" step="1" value="8">
+                        </div>
+                    </div>
+                    <div class="property-item p-row" data-property="progress-rounded">
+                        <span class="property-label">${t('formFieldComp.progressRounded')}</span>
+                        <div class="property-control">
+                            <div class="ef-switch ef-switch-type-circle" id="form-progress-rounded-wrapper" aria-checked="true">
+                                <div class="ef-switch-handle"></div>
+                                <input type="hidden" id="form-progress-rounded" value="1">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="property-item p-row" data-property="progress-color">
+                        <span class="property-label">${t('formFieldComp.progressColor')}</span>
+                        <div class="property-control">
+                            <span class="ef-input-wrapper ef-input-rounded" style="padding: 2px; width: auto; cursor: pointer;" id="form-progress-color-trigger">
+                                <span id="form-progress-color-preview" style="display: block; width: 32px; height: 20px; background-color: #3370ff; border-radius: 2px;"></span>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="property-item p-row" data-property="progress-track-color">
+                        <span class="property-label">${t('formFieldComp.progressTrackColor')}</span>
+                        <div class="property-control">
+                            <span class="ef-input-wrapper ef-input-rounded" style="padding: 2px; width: auto; cursor: pointer;" id="form-progress-track-color-trigger">
+                                <span id="form-progress-track-color-preview" style="display: block; width: 32px; height: 20px; background-color: #e2e8f0; border-radius: 2px;"></span>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="property-item compact" data-property="progress-empty-text">
+                        <div class="property-label">${t('formFieldComp.progressEmptyText')}</div>
+                        <div class="property-control">
+                            <input type="text" id="form-progress-empty-text" class="ef-input ef-input-size-small" style="width: 100%;" placeholder="—">
+                        </div>
+                    </div>
+                    <div class="property-item compact">
+                        <div style="font-size: 12px; color: #94a3b8;">${t('formFieldComp.progressHint')}</div>
+                    </div>
                 </div>
                 <div class="property-group compact" id="field-link-group" style="display: none;">
                     <div class="property-group-title">${t('formFieldComp.linkTitle')}</div>
@@ -2358,6 +2469,37 @@
                 if (graphicTextColorPicker) graphicTextColorPicker.open(this);
             });
         }
+
+        // 进度条填充色/轨道色 / progress bar fill & track colors
+        if (!progressColorPicker && window.ColorPicker) {
+            progressColorPicker = new ColorPicker({
+                container: document.body,
+                defaultColor: '#3370ff',
+                themeColor: (window.__GENERAL_CONFIG__ && window.__GENERAL_CONFIG__.themeColor) || '#165DFF',
+                onChange: function(color) {
+                    $('#form-progress-color-preview').css('background-color', color);
+                    writeProgressAttr('color', color);
+                }
+            });
+            $(document).on('click', '#form-progress-color-trigger', function(e) {
+                e.stopPropagation();
+                if (progressColorPicker) progressColorPicker.open(this);
+            });
+
+            progressTrackColorPicker = new ColorPicker({
+                container: document.body,
+                defaultColor: '#e2e8f0',
+                themeColor: (window.__GENERAL_CONFIG__ && window.__GENERAL_CONFIG__.themeColor) || '#165DFF',
+                onChange: function(color) {
+                    $('#form-progress-track-color-preview').css('background-color', color);
+                    writeProgressAttr('track-color', color);
+                }
+            });
+            $(document).on('click', '#form-progress-track-color-trigger', function(e) {
+                e.stopPropagation();
+                if (progressTrackColorPicker) progressTrackColorPicker.open(this);
+            });
+        }
     }
 
     /** 列出画布上的日期/日期时间控件，供计算时长选择 / list date controls for duration from/to */
@@ -2447,6 +2589,7 @@
             $('#field-number-group').hide();
             $('#field-section-group').hide();
             $('#field-formula-group').hide();
+            $('#field-progress-group').hide();
             $('#field-link-group').hide();
             $('#field-entityref-group').hide();
             $('#field-relation-group').hide();
@@ -2493,6 +2636,7 @@
                 ? $el
                 : currentLabel.closest('.editor-field-row').find('.ef-form-widget');
             const type = $widget.attr('data-field-type') || '';
+            const isProgress = type === 'progress';
             // 合并后的「文本」：纯文本/链接没有字段语义，网址输入仍按字段控件处理
             // Merged "Text": plain text / link have no field semantics; URL input stays a field control.
             var isTextBlock = isTextBlockWidget($widget);
@@ -2501,7 +2645,8 @@
             // The field alias is always available; text/graphic have no separate label text.
             $('#label-field-group').show();
             $('#prop-item-label-text').toggle(!isTextBlock && !isGraphic);
-            $('#widget-properties-group').toggle(!isTextBlock && !isGraphic);
+            $('#widget-properties-group').toggle(!isTextBlock && !isGraphic && !isProgress);
+            $('#field-progress-group').toggle(isProgress);
             $('#field-desc-group').toggle(isTextBlock);
             $('#field-badge-group').toggle(isGraphic);
             $('#field-graphic-bind-group').toggle(isGraphic);
@@ -2538,12 +2683,12 @@
             const r = true;
             const showReq = type !== 'boolean';
 
-            $('[data-property="placeholder"]').toggle(ph);
-            $('[data-property="height"]').toggle(h);
-            $('[data-property="rounded"]').toggle(r);
-            $('[data-property="required"]').toggle(showReq);
-            $('[data-property="regular-bg"]').show();
-            $('[data-property="border"]').show();
+            $('[data-property="placeholder"]').toggle(ph && !isProgress);
+            $('[data-property="height"]').toggle(h && !isProgress);
+            $('[data-property="rounded"]').toggle(r && !isProgress);
+            $('[data-property="required"]').toggle(showReq && !isProgress);
+            $('[data-property="regular-bg"]').toggle(!isProgress);
+            $('[data-property="border"]').toggle(!isProgress);
 
             if (ph) {
                 var phVal = readDataAttr(currentLabel, 'placeholder', '');
@@ -2671,6 +2816,31 @@
             $('#form-description').val(readDataAttr(currentLabel, 'description', ''));
             // 默认值：按控件类型给出合适的选择器（组织选择器/日期选择器/选项下拉/开关/数字框/文本框）
             // Default value: render a control that matches the field type.
+            // 进度条配置 / progress config
+            if (isProgress) {
+                var progressSource = readProgressAttr('source', 'fixed');
+                $('#form-progress-source').val(progressSource);
+                $('#form-progress-value').val(readProgressAttr('value', '0.6'));
+                $('#form-progress-scale').val(readProgressAttr('scale', 'ratio'));
+                $('#form-progress-scale').data('prev-scale', $('#form-progress-scale').val());
+                $('#form-progress-show-text').val(readProgressAttr('show-text', 'right'));
+                $('#form-progress-decimals').val(readProgressAttr('decimals', '0'));
+                $('#form-progress-height').val(readProgressAttr('height', '8'));
+                $('#form-progress-empty-text').val(readProgressAttr('empty-text', '\u2014'));
+                setSwitchState($('#form-progress-rounded-wrapper'), readProgressAttr('rounded', 'true') !== 'false');
+                populateProgressFieldSelect('#form-progress-field', readProgressAttr('field', ''));
+                populateProgressFieldSelect('#form-progress-current', readProgressAttr('current', ''));
+                populateProgressFieldSelect('#form-progress-total', readProgressAttr('total', ''));
+                var pColor = readProgressAttr('color', '#3370ff');
+                var pTrack = readProgressAttr('track-color', '#e2e8f0');
+                $('#form-progress-color-preview').css('background-color', pColor);
+                $('#form-progress-track-color-preview').css('background-color', pTrack);
+                if (progressColorPicker) { progressColorPicker.setColor(pColor); }
+                if (progressTrackColorPicker) { progressTrackColorPicker.setColor(pTrack); }
+                syncProgressFields();
+                updateProgressValueHint();
+            }
+
             var hasDefault = DV_NO_DEFAULT.indexOf(type) === -1;
             $('[data-property="default-value"]').toggle(hasDefault);
             if (hasDefault) {
@@ -2682,6 +2852,9 @@
             setSwitchState($('#form-hide-label-wrapper'), readDataAttr(currentLabel, 'hide-label', 'false') === 'true');
             setSwitchState($('#form-readonly-wrapper'), readDataAttr(currentLabel, 'readonly', 'false') === 'true');
             setSwitchState($('#form-in-condition-wrapper'), readDataAttr(currentLabel, 'in-condition', 'true') !== 'false');
+            // 进度条只读展示：没有只读/条件来源语义 / display-only: no readonly/condition-source
+            $('[data-property="readonly"]').toggle(!isProgress);
+            $('[data-property="in-condition"]').toggle(!isProgress);
 
             // 字段信息右侧：控件类型徽标 / widget type badge in the field-info header
             $('#field-type-badge').text(isTextBlock ? t('formFieldComp.textBlockTitle') : widgetTypeLabel(type));
@@ -4289,6 +4462,8 @@
         if (graphicColorPicker) graphicColorPicker.close();
         if (graphicTextColorPicker) graphicTextColorPicker.close();
         if (dvColorPicker) dvColorPicker.close();
+        if (progressColorPicker) progressColorPicker.close();
+        if (progressTrackColorPicker) progressTrackColorPicker.close();
         $('#form-label-properties').hide();
         currentLabel = null;
     }
@@ -6457,6 +6632,158 @@
         applyFormulaExpression($(this).val());
         updateFormulaStatus();
     });
+    // ===== 进度条：属性面板 / progress property panel =====
+    function collectProgressSourceFields() {
+        // 只有可能产生数字的字段才适合做进度来源 / only numeric-capable fields make sense
+        var numericTypes = [
+            'percent', 'number', 'integer', 'money', 'formula',
+            'duration', 'relationSummary', 'string', 'text', 'switch', 'boolean'
+        ];
+        return collectConditionFields().filter(function (f) {
+            return f.type !== 'progress' && numericTypes.indexOf(f.type) !== -1;
+        });
+    }
+
+    function fieldWidgetOf($label) {
+        if (!$label || !$label.length) { return $(); }
+        if ($label.hasClass('ef-form-widget')) { return $label; }
+        var $w = $label.closest('.editor-field-row').find('.ef-form-widget').first();
+        if (!$w.length) { $w = $label.parent().find('.ef-form-widget').first(); }
+        return $w;
+    }
+
+    function readProgressAttr(attr, def) {
+        if (!currentLabel) { return def; }
+        var $w = fieldWidgetOf(currentLabel);
+        var v = $w.length ? $w.attr('data-progress-' + attr) : undefined;
+        if (v === undefined) { v = currentLabel.attr('data-progress-' + attr); }
+        return (v === undefined || v === '') ? def : v;
+    }
+
+    function populateProgressFieldSelect(selector, selected) {
+        var $sel = $(selector);
+        if (!$sel.length) { return; }
+        var html = '<option value="">' + dvEsc(t('formFieldComp.progressSelectField')) + '</option>';
+        collectProgressSourceFields().forEach(function (f) {
+            html += '<option value="' + dvEsc(f.name) + '">' + dvEsc(f.label) + '</option>';
+        });
+        $sel.html(html).val(selected || '');
+        if (selected && $sel.val() !== selected) {
+            $sel.append('<option value="' + dvEsc(selected) + '">' + dvEsc(selected) + '</option>').val(selected);
+        }
+    }
+
+    function syncProgressFields() {
+        var source = $('#form-progress-source').val() || 'fixed';
+        var scale = $('#form-progress-scale').val() || 'ratio';
+        $('[data-property="progress-value"]').toggle(source === 'fixed');
+        $('[data-property="progress-field"]').toggle(source === 'field');
+        $('[data-property="progress-current"], [data-property="progress-total"]').toggle(source === 'ratio');
+        // 比值模式与刻度无关 / the scale is irrelevant for a ratio of two fields
+        $('[data-property="progress-scale"]').toggle(source !== 'ratio');
+        $('#form-progress-value').attr({
+            min: 0,
+            max: scale === 'ratio' ? 1 : 100,
+            step: scale === 'ratio' ? 0.01 : 1
+        });
+    }
+
+    function updateProgressValueHint() {
+        var source = $('#form-progress-source').val() || 'fixed';
+        var scale = $('#form-progress-scale').val() || 'ratio';
+        var value = parseFloat($('#form-progress-value').val());
+        var $hint = $('#form-progress-value-hint');
+        if (source !== 'fixed' || isNaN(value)) { $hint.text(''); return; }
+        var pct = scale === 'ratio' ? value * 100 : value;
+        $hint.text(value + ' \u2192 ' + pct.toFixed(2).replace(/\.?0+$/, '') + '%');
+    }
+
+    function progressPanelPercent() {
+        var source = $('#form-progress-source').val() || 'fixed';
+        if (source !== 'fixed') { return 60; }
+        var value = parseFloat($('#form-progress-value').val());
+        if (isNaN(value)) { return null; }
+        var scale = $('#form-progress-scale').val() || 'ratio';
+        return scale === 'ratio' ? value * 100 : value;
+    }
+
+    function paintProgressPreview() {
+        if (!currentLabel || !window.efPaintProgress) { return; }
+        var $w = fieldWidgetOf(currentLabel);
+        if ($w.length) { window.efPaintProgress($w, progressPanelPercent()); }
+    }
+
+    function writeProgressAttr(attr, value) {
+        if (!currentLabel) { return; }
+        var targets = [currentLabel];
+        var $w = fieldWidgetOf(currentLabel);
+        if ($w.length && $w[0] !== currentLabel[0]) { targets.push($w); }
+        targets.forEach(function ($target) {
+            if (value === undefined || value === null || value === '') {
+                $target.removeAttr('data-progress-' + attr);
+            } else {
+                $target.attr('data-progress-' + attr, String(value));
+            }
+        });
+        paintProgressPreview();
+    }
+
+    // 进度条属性变更 / progress config change handlers
+    $(document).on('change', '#form-progress-source', function () {
+        writeProgressAttr('source', $(this).val());
+        syncProgressFields();
+        updateProgressValueHint();
+        paintProgressPreview();
+    });
+    $(document).on('input', '#form-progress-value', function () {
+        writeProgressAttr('value', $(this).val());
+        updateProgressValueHint();
+    });
+    $(document).on('change', '#form-progress-field', function () {
+        writeProgressAttr('field', $(this).val());
+    });
+    $(document).on('change', '#form-progress-current', function () {
+        writeProgressAttr('current', $(this).val());
+    });
+    $(document).on('change', '#form-progress-total', function () {
+        writeProgressAttr('total', $(this).val());
+    });
+    $(document).on('change', '#form-progress-scale', function () {
+        var prev = $(this).data('prev-scale') || 'ratio';
+        var next = $(this).val() || 'ratio';
+        if (prev !== next) {
+            var current = parseFloat($('#form-progress-value').val());
+            if (!isNaN(current) && ($('#form-progress-source').val() || 'fixed') === 'fixed') {
+                var converted = next === 'ratio' ? current / 100 : current * 100;
+                $('#form-progress-value').val(String(Number(converted.toFixed(4))));
+                writeProgressAttr('value', $('#form-progress-value').val());
+            }
+        }
+        $(this).data('prev-scale', next);
+        writeProgressAttr('scale', next);
+        syncProgressFields();
+        updateProgressValueHint();
+    });
+    $(document).on('change', '#form-progress-show-text', function () {
+        writeProgressAttr('show-text', $(this).val());
+    });
+    $(document).on('change', '#form-progress-decimals', function () {
+        writeProgressAttr('decimals', $(this).val());
+    });
+    $(document).on('input', '#form-progress-height', function () {
+        writeProgressAttr('height', $(this).val());
+    });
+    $(document).on('input', '#form-progress-empty-text', function () {
+        writeProgressAttr('empty-text', $(this).val());
+    });
+    $(document).on('click', '#form-progress-rounded-wrapper', function () {
+        var $w = $(this);
+        setTimeout(function () {
+            if (!currentLabel) { return; }
+            writeProgressAttr('rounded', $w.attr('aria-checked') === 'true' ? 'true' : 'false');
+        }, 0);
+    });
+
     $(document).on('input', '#form-link-url', function () {
         if (currentLabel) { currentLabel.attr('data-link-url', $(this).val()); }
     });

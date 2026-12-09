@@ -74,7 +74,19 @@ class AppListController extends BaseController
             foreach ($columns as $column) {
                 $field = $column['field'];
                 $value = \is_array($row) ? ($row[$field] ?? '') : '';
-                if (\is_array($value) || \is_object($value)) {
+
+                // 进度条列导出为百分比文本 / progress columns export as percentage text
+                if (($column['type'] ?? '') === 'progress' || ($column['format'] ?? '') === 'progress') {
+                    $numeric = is_numeric($value) ? (float) $value : 0.0;
+                    $percent = ($column['scale'] ?? 'ratio') === 'ratio' ? $numeric * 100 : $numeric;
+                    $percent = max(0.0, min(100.0, $percent));
+                    $value = number_format($percent, (int) ($column['decimals'] ?? 0)).'%';
+                } elseif (($column['type'] ?? '') === 'percent' || ($column['format'] ?? '') === 'percent') {
+                    // 百分比列：0–1 默认，导出 0–100% / percent column: 0–1 by default, export 0–100%
+                    $numeric = is_numeric($value) ? (float) $value : 0.0;
+                    $percent = ($column['scale'] ?? 'ratio') === 'ratio' ? $numeric * 100 : $numeric;
+                    $value = number_format($percent, (int) ($column['decimals'] ?? 0)).'%';
+                } elseif (\is_array($value) || \is_object($value)) {
                     $value = json_encode($value, JSON_UNESCAPED_UNICODE);
                 }
                 $line[] = (string) $value;
@@ -121,10 +133,12 @@ class AppListController extends BaseController
 
         return array_values(array_map(static function ($column) {
             if (\is_array($column)) {
-                return [
-                    'field' => (string) ($column['field'] ?? ''),
-                    'label' => (string) ($column['label'] ?? $column['field'] ?? ''),
-                ];
+                // 保留 type/scale 等展示配置（进度条、布尔、日期等）
+                // Keep display config such as type/scale (progress, boolean, datetime...).
+                $column['field'] = (string) ($column['field'] ?? '');
+                $column['label'] = (string) ($column['label'] ?? $column['field'] ?? '');
+
+                return $column;
             }
 
             return ['field' => (string) $column, 'label' => (string) $column];

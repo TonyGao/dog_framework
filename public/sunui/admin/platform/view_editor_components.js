@@ -364,6 +364,8 @@ $(document).ready(function () {
 
       var $widget = createDraggedWidget(fieldType, fieldName);
       $content.append($widget);
+      if (fieldType === 'progress' && window.efInitProgressWidget) { window.efInitProgressWidget($widget); }
+      if (fieldType === 'percent' && window.efInitPercentWidget) { window.efInitPercentWidget($widget); }
       // 拖入单元格后立即挂载组织类选择器，避免控件空白、要再点一下才出现
       // Mount org selectors right after dropping into a cell, so the control is visible immediately.
       if (typeof window.efHydrateAllOrgWidgets === 'function') { window.efHydrateAllOrgWidgets(); }

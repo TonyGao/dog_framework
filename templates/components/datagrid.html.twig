@@ -135,7 +135,32 @@
                                                 <span class="ef-table-td-content">
                                                     {% if attribute(row, column.field) is defined %}
                                                         {% set cellValue = attribute(row, column.field) %}
-                                                        {% if cellValue is iterable %}
+                                                        {% if (column.type is defined and column.type == 'progress') or (column.format is defined and column.format == 'progress') %}
+                                                            {% set pScale = column.scale|default('ratio') %}
+                                                            {% set pDecimals = column.decimals is defined ? column.decimals : 0 %}
+                                                            {% set pHeight = column.height is defined ? column.height : 8 %}
+                                                            {% set pRounded = column.rounded is defined ? column.rounded : true %}
+                                                            {% set pShowText = column.showText|default('right') %}
+                                                            {% set pColor = column.color|default('#3370ff') %}
+                                                            {% set pTrack = column.trackColor|default('#e2e8f0') %}
+                                                            {% set pValue = cellValue is empty ? 0 : cellValue %}
+                                                            {% set pPct = pScale == 'ratio' ? pValue * 100 : pValue %}
+                                                            {% if pPct < 0 %}{% set pPct = 0 %}{% endif %}
+                                                            {% if pPct > 100 %}{% set pPct = 100 %}{% endif %}
+                                                            {% set pPctText = pPct|number_format(pDecimals, '.', '') %}
+                                                            <span class="ef-progress" data-show-text="{{ pShowText }}">
+                                                                <span class="ef-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ pPctText }}" aria-valuetext="{{ pPctText }}%" style="height: {{ pHeight }}px; border-radius: {{ pRounded ? '999px' : '0' }}; background: {{ pTrack }};">
+                                                                    <span class="ef-progress-fill" style="width: {{ pPct }}%; background: {{ pColor }}; border-radius: {{ pRounded ? '999px' : '0' }};"></span>
+                                                                </span>
+                                                                <span class="ef-progress-text">{{ pPctText }}%</span>
+                                                            </span>
+                                                        {% elseif (column.type is defined and column.type == 'percent') or (column.format is defined and column.format == 'percent') %}
+                                                            {% set pcScale = column.scale|default('ratio') %}
+                                                            {% set pcDecimals = column.decimals is defined ? column.decimals : 0 %}
+                                                            {% set pcValue = cellValue is empty ? 0 : cellValue %}
+                                                            {% set pcPct = pcScale == 'ratio' ? pcValue * 100 : pcValue %}
+                                                            {{ pcPct|number_format(pcDecimals, '.', '') }}%
+                                                        {% elseif cellValue is iterable %}
                                                             {% if column.format is defined and column.format == 'join' %}
                                                                 {{ cellValue|join(', ') }}
                                                             {% else %}

@@ -855,6 +855,8 @@ class FormFieldRenderer
 
         if ($fieldType === 'percent') {
             $options['scale'] = (int) ($config['scale'] ?? 0);
+            $options['attr']['data-percent'] = '1';
+            $options['attr']['data-scale'] = (string) ($config['scale'] ?? 0);
         }
 
         if ($fieldType === 'number') {

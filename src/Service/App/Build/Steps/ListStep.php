@@ -67,7 +67,27 @@ final class ListStep implements BuildStepInterface
         $config = $grid->getDefaultConfigData() ?? [];
         if (!empty($node['columns']) && \is_array($node['columns'])) {
             $config['columns'] = array_map(
-                static fn ($column) => ['label' => (string) $column, 'field' => (string) $column],
+                static function ($column) {
+                    // 列可以是字段名字符串，也可以是带 type/scale 的展示配置
+                    // A column may be a field-name string or a display config with type/scale.
+                    if (\is_array($column)) {
+                        $field = (string) ($column['field'] ?? $column['name'] ?? '');
+                        $normalized = [
+                            'label' => (string) ($column['label'] ?? $field),
+                            'field' => $field,
+                        ];
+
+                        foreach (['type', 'format', 'scale', 'decimals', 'height', 'rounded', 'color', 'trackColor', 'showText', 'width', 'align', 'sortable', 'visible'] as $key) {
+                            if (\array_key_exists($key, $column)) {
+                                $normalized[$key] = $column[$key];
+                            }
+                        }
+
+                        return $normalized;
+                    }
+
+                    return ['label' => (string) $column, 'field' => (string) $column];
+                },
                 $node['columns']
             );
         }

@@ -1,0 +1,66 @@
+{#
+  进度条控件 / Progress bar widget
+
+  统一 DOM 契约：由 progress.js 在运行期读取 data-progress-* 并绘制。
+  Shared DOM contract consumed by progress.js at runtime.
+
+  参数 / Parameters:
+  - fieldName: 字段名
+  - alias: 字段别名
+  - config: ViewField.config
+  - condition: 可选的显示条件（仅服务端旧渲染路径）
+#}
+{% set p = config|default({}) %}
+{% set source = p.progressSource|default('fixed') %}
+{% set scale = p.progressScale|default('ratio') %}
+{% set decimals = p.progressDecimals is defined ? p.progressDecimals : 0 %}
+{% set height = p.progressHeight is defined ? p.progressHeight : 8 %}
+{% set rounded = p.progressRounded is defined ? p.progressRounded : true %}
+{% set showText = p.progressShowText|default('right') %}
+{% set color = p.progressColor|default('#3370ff') %}
+{% set trackColor = p.progressTrackColor|default('#e2e8f0') %}
+{% set textColor = p.progressTextColor|default('') %}
+{% set emptyText = p.progressEmptyText is defined ? p.progressEmptyText : '—' %}
+{% set raw = p.progressValue is defined ? p.progressValue : (p.progress is defined ? (scale == 'ratio' ? p.progress / 100 : p.progress) : 0.6) %}
+{% set isEmpty = source != 'fixed' %}
+{% set pct = 0 %}
+{% if source == 'fixed' %}
+  {% set pct = scale == 'ratio' ? raw * 100 : raw %}
+  {% if pct < 0 %}{% set pct = 0 %}{% endif %}
+  {% if pct > 100 %}{% set pct = 100 %}{% endif %}
+{% endif %}
+{% set pctText = pct|number_format(decimals, '.', '') %}
+{% set text = isEmpty ? emptyText : pctText ~ '%' %}
+<div class="ef-component ef-form-widget"
+     data-field-name="{{ fieldName }}"
+     data-field-type="progress"
+     data-field-alias="{{ alias|default('') }}"
+     data-progress-source="{{ source }}"
+     data-progress-value="{{ raw }}"
+     data-progress-field="{{ p.progressField|default('') }}"
+     data-progress-current="{{ p.progressCurrent|default('') }}"
+     data-progress-total="{{ p.progressTotal|default('') }}"
+     data-progress-scale="{{ scale }}"
+     data-progress-show-text="{{ showText }}"
+     data-progress-decimals="{{ decimals }}"
+     data-progress-height="{{ height }}"
+     data-progress-rounded="{{ rounded ? 'true' : 'false' }}"
+     data-progress-color="{{ color }}"
+     data-progress-track-color="{{ trackColor }}"
+     data-progress-text-color="{{ textColor }}"
+     data-progress-empty-text="{{ emptyText }}"
+     {% if condition is defined and condition %}data-condition='{{ condition|json_encode|e('html_attr') }}'{% endif %}
+     style="width: 100%;">
+  <div class="ef-progress" data-show-text="{{ showText }}" data-state="{{ isEmpty ? 'empty' : 'ok' }}">
+    <div class="ef-progress-track"
+         role="progressbar"
+         aria-valuemin="0"
+         aria-valuemax="100"
+         aria-valuenow="{{ isEmpty ? '0' : pctText }}"
+         aria-valuetext="{{ text }}"
+         style="height: {{ height }}px; border-radius: {{ rounded ? '999px' : '0' }}; background: {{ trackColor }};">
+      <div class="ef-progress-fill" style="width: {{ pct }}%; background: {{ color }}; border-radius: {{ rounded ? '999px' : '0' }};"></div>
+    </div>
+    <span class="ef-progress-text"{% if textColor %} style="color: {{ textColor }};"{% endif %}>{{ text }}</span>
+  </div>
+</div>

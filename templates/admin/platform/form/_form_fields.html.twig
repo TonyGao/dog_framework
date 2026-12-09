@@ -224,7 +224,7 @@ form.edit-form {
     </div>
     {% elseif field.fieldType == 'progress' %}
     <div class="editor-field-row ef-layout-field" data-field-name="{{ fieldName }}" style="width: 100%; display: block;">
-      <div class="ef-component ef-form-widget" data-field-name="{{ fieldName }}" data-field-type="progress" style="width: 100%;"><div style="height: 8px; border-radius: 4px; background: #e2e8f0; overflow: hidden;"><div style="width: {{ field.config.progress|default(60) }}%; height: 100%; background: #3370ff;"></div></div></div>
+      {% include 'admin/platform/form/_progress.html.twig' with {config: field.config|default({}), fieldName: fieldName, alias: field.fieldLabel} %}
     </div>
     {% elseif field.fieldType == 'aiFill' %}
     {# AI 填充控件已下线：历史设计中残留的该类型渲染为空 / retired control type renders nothing #}
@@ -352,7 +352,14 @@ form.edit-form {
     {% set _badgeText = field.config.badgeText|default(field.fieldLabel) %}
     <div style="grid-column: 1 / -1;"><span class="ef-label ef-label-{{ _badgeType }} ef-badge{% if _badgeSize == 'small' %} ef-badge-sm{% elseif _badgeSize == 'large' %} ef-badge-lg{% endif %}">{{ _badgeText|trans }}</span></div>
     {% elseif field.fieldType == 'progress' %}
-    <div style="grid-column: 1 / -1;"><div style="height: 8px; border-radius: 4px; background: #e2e8f0; overflow: hidden;"><div style="width: {{ field.config.progress|default(60) }}%; height: 100%; background: #3370ff;"></div></div></div>
+    <div style="grid-column: 1 / -1;">
+      {% include 'admin/platform/form/_progress.html.twig' with {
+        config: field.config|default({}),
+        fieldName: fieldName,
+        alias: field.fieldLabel,
+        condition: field.config.showCondition|default(null)
+      } %}
+    </div>
     {% elseif field.fieldType == 'aiFill' %}
     {# AI 填充控件已下线：历史设计中残留的该类型渲染为空 / retired control type renders nothing #}
     {% else %}

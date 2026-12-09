@@ -263,7 +263,10 @@
       case 'badge':
         return '<span class="ef-label ef-label-primary ef-badge" data-badge-type="primary" data-badge-size="medium">' + esc(t('formControl.badgePlaceholder')) + '</span>';
       case 'progress':
-        return '<div style="width:100%;height:8px;border-radius:4px;background:#e2e8f0;overflow:hidden;"><div style="width:60%;height:100%;background:#3370ff;"></div></div>';
+        return '<div class="ef-progress" data-show-text="right" data-state="ok">' +
+          '<div class="ef-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60">' +
+          '<div class="ef-progress-fill" style="width:60%;background:#3370ff;"></div></div>' +
+          '<span class="ef-progress-text">60%</span></div>';
       case 'autoNumber':
         return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px;"><input type="text" class="ef-input ef-input-size-medium" readonly value="NO-20260101-0001"></span>';
       case 'signature':
@@ -631,6 +634,57 @@
     if (!fieldType) return;
     window.efCreateFormField(fieldType, label);
   });
+  // 进度条：设计画布的默认配置与即时预览 / progress bar defaults & canvas preview
+  var PROGRESS_DEFAULTS = {
+    'progress-source': 'fixed',
+    'progress-value': '0.6',
+    'progress-scale': 'ratio',
+    'progress-show-text': 'right',
+    'progress-decimals': '0',
+    'progress-height': '8',
+    'progress-rounded': 'true',
+    'progress-color': '#3370ff',
+    'progress-track-color': '#e2e8f0',
+    'progress-empty-text': '\u2014'
+  };
+
+  function ensureProgressDefaults($w) {
+    Object.keys(PROGRESS_DEFAULTS).forEach(function (key) {
+      if ($w.attr('data-' + key) === undefined) {
+        $w.attr('data-' + key, PROGRESS_DEFAULTS[key]);
+      }
+    });
+  }
+
+  function progressPreviewPercent($w) {
+    var source = $w.attr('data-progress-source') || 'fixed';
+    var scale = $w.attr('data-progress-scale') || 'ratio';
+    if (source === 'fixed') {
+      var value = parseFloat($w.attr('data-progress-value'));
+      if (isNaN(value)) { return null; }
+      return scale === 'ratio' ? value * 100 : value;
+    }
+    // 绑定字段/比值在设计态没有真实数据：用示例值 / sample value in design mode
+    return 60;
+  }
+
+  // 初始化单个进度条控件（补齐默认属性并绘制画布预览）
+  // Initialize one progress widget: fill defaults and paint the canvas preview.
+  window.efInitProgressWidget = function ($w) {
+    if (!$w || !$w.length) { return; }
+    ensureProgressDefaults($w);
+    if (window.efPaintProgress) {
+      window.efPaintProgress($w, progressPreviewPercent($w));
+    }
+  };
+
+  function hydrateProgressWidgets() {
+    $('.ef-form-widget[data-field-type="progress"]').each(function () {
+      window.efInitProgressWidget($(this));
+    });
+  }
+  window.efHydrateProgressWidgets = hydrateProgressWidgets;
+
   // 画布中已保存的组织类控件（用户/部门/公司/职务级别/岗位）若是旧占位样式，替换为框架真实选择器结构
   // Upgrade saved org controls (user/department/company/position level/position) to the framework selectors.
   function hydrateOrgWidgets() {
@@ -699,6 +753,7 @@
   window.efHydrateOrgWidgets = hydrateOrgWidgets;
   var hydrateAll = function () {
     hydrateOrgWidgets();
+    hydrateProgressWidgets();
     // 人员控件重建后补上「一键清空」按钮 / re-add the clear-all button after re-rendering user widgets
     if (typeof window.efSetupUserClearAll === 'function') { window.efSetupUserClearAll(); }
   };
