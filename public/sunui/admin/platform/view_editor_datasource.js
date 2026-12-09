@@ -46,7 +46,7 @@
       case 'integer':
         return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height: 36px;"><input type="text" class="ef-input ef-input-size-medium" placeholder="' + esc(t('formControl.intPlaceholder')) + '"></span>';
       case 'percent':
-        return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height: 36px; display: flex; align-items: center;"><input type="text" class="ef-input ef-input-size-medium" placeholder="' + esc(t('formControl.intPlaceholder')) + '"><span style="margin-left: -22px; color: #94a3b8; pointer-events: none;">%</span></span>';
+        return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height: 36px; display: flex; align-items: center;"><input type="text" class="ef-input ef-input-size-medium" inputmode="decimal" data-percent="1" data-scale="0" min="0" max="100" placeholder="' + esc(t('formControl.intPlaceholder')) + '" style="padding-right: 22px;"><span style="margin-left: -22px; color: #94a3b8; pointer-events: none;">%</span></span>';
       case 'email':
         return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height: 36px;"><input type="text" class="ef-input ef-input-size-medium" placeholder="' + esc(t('formControl.emailPlaceholder')) + '"></span>';
       case 'url':
@@ -60,7 +60,10 @@
           '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px;"><input type="password" class="ef-input ef-input-size-medium" placeholder="' + esc(t('formControl.passwordPlaceholder')) + '"></span>' +
           '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px;"><input type="password" class="ef-input ef-input-size-medium" placeholder="' + esc(t('formControl.passwordConfirmPlaceholder')) + '"></span></span>';
       case 'color':
-        return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px; display:flex; align-items:center;"><span style="display:inline-block;width:20px;height:20px;border-radius:4px;border:1px solid #e2e8f0;background:#3370ff;"></span><input type="text" class="ef-input ef-input-size-medium" readonly value="#3370FF" style="border:none;background:transparent;"></span>';
+        return '<span class="ef-color-control">' +
+          '<input type="color" class="ef-color-input" value="#3370ff">' +
+          '<input type="text" class="ef-color-text" value="#3370FF" maxlength="7" spellcheck="false" autocomplete="off">' +
+          '</span>';
       case 'file':
         return uploadPreview(t('formControl.uploadFile'), 'fa-solid fa-file-arrow-up');
       case 'entityRef':
@@ -78,7 +81,10 @@
       case 'badge':
         return '<span class="ef-label ef-label-primary">' + esc(t('formControl.badgePlaceholder')) + '</span>';
       case 'progress':
-        return '<div style="width:100%;height:8px;border-radius:4px;background:#e2e8f0;overflow:hidden;"><div style="width:60%;height:100%;background:#3370ff;"></div></div>';
+        return '<div class="ef-progress" data-show-text="right" data-state="ok">' +
+          '<div class="ef-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60">' +
+          '<div class="ef-progress-fill" style="width:60%;background:#3370ff;"></div></div>' +
+          '<span class="ef-progress-text">60%</span></div>';
       case 'autoNumber':
         return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px;"><input type="text" class="ef-input ef-input-size-medium" readonly value="NO-20260101-0001"></span>';
       case 'signature':
@@ -113,7 +119,10 @@
       case 'radio':
         return '<span class="ef-radio-group">' + optionPreview('radio') + '</span>';
       case 'checkbox':
-        return '<span class="ef-checkbox-group">' + optionPreview('checkbox') + '</span>';
+        return '<span class="ef-checkbox-group">' + choicePreview('checkbox', [
+          { value: 'option_1', label: t('formControl.optionLabel') + '1' },
+          { value: 'option_2', label: t('formControl.optionLabel') + '2' }
+        ]) + '</span>';
       case 'select':
         return '<span class="ef-select-view ef-select-view-single ef-select-view-size-medium"><span class="ef-select-view-value" style="color:#94a3b8;">' + esc(t('formControl.pickPlaceholder')) + '</span><i class="fa-solid fa-caret-down" style="margin-left:6px;color:#94a3b8;"></i></span>';
       case 'cascadeSelect':
@@ -212,6 +221,27 @@
       '<i class="' + icon + '"></i>' + esc(text) + '</span>';
   }
 
+  var _checkboxSvg = '<svg aria-hidden="true" focusable="false" viewBox="0 0 1024 1024" width="200" height="200" fill="currentColor" class="ef-checkbox-icon-check"><path d="M877.44815445 206.10060629a64.72691371 64.72691371 0 0 0-95.14856334 4.01306852L380.73381888 685.46812814 235.22771741 533.48933518a64.72691371 64.72691371 0 0 0-92.43003222-1.03563036l-45.82665557 45.82665443a64.72691371 64.72691371 0 0 0-0.90617629 90.61767965l239.61903446 250.10479331a64.72691371 64.72691371 0 0 0 71.19960405 15.14609778 64.33855261 64.33855261 0 0 0 35.08198741-21.23042702l36.24707186-42.71976334 40.5190474-40.77795556-3.36579926-3.49525333 411.40426297-486.74638962a64.72691371 64.72691371 0 0 0-3.88361443-87.64024149l-45.3088404-45.43829334z" p-id="840"></path></svg>';
+
+  // 复选框选项预览：与运行时/框架主题一致的 label.ef-checkbox 结构
+  // Checkbox option preview: same label.ef-checkbox structure as the framework theme.
+  function choicePreview(kind, options) {
+    if (kind !== 'checkbox') { return optionPreview(kind); }
+    var html = '';
+    (options || []).forEach(function (opt) {
+      var value = String(opt.value != null ? opt.value : (opt.label || ''));
+      var label = String(opt.label != null ? opt.label : value);
+      var checked = !!opt.checked;
+      html += '<label class="ef-checkbox' + (checked ? ' ef-checkbox-checked' : '') + '">'
+        + '<input type="checkbox" class="ef-checkbox-target" value="' + esc(value) + '"' + (checked ? ' checked' : '') + '>'
+        + '<span class="ef-icon-hover ef-checkbox-icon-hover' + (checked ? ' ef-icon-hover-disabled' : '') + '">'
+        + '<div class="ef-checkbox-icon">' + (checked ? _checkboxSvg : '') + '</div></span>'
+        + '<span class="ef-checkbox-label">' + esc(label) + '</span>'
+        + '</label>';
+    });
+    return html;
+  }
+
   function optionPreview(kind) {
     var html = '';
     for (var i = 0; i < 2; i++) {
@@ -239,6 +269,10 @@
         $widget.empty();
         $widget.append(getWidgetHtml(fieldType));
       }
+      if (fieldType === 'progress' && window.efInitProgressWidget) { window.efInitProgressWidget($widget); }
+      if (fieldType === 'color' && window.efInitColorWidget) { window.efInitColorWidget($widget); }
+      if (fieldType === 'percent' && window.efInitPercentWidget) { window.efInitPercentWidget($widget); }
+      if (fieldType === 'checkbox' && window.efInitCheckboxWidget) { window.efInitCheckboxWidget($widget); }
     });
     if ($row.find('> .drag-handle').length === 0) {
       $row.prepend('<div class="drag-handle" draggable="true"><i class="fa fa-grip-vertical"></i></div>');
@@ -412,6 +446,137 @@
     if (!fieldType) return;
     window.efCreateFormField(fieldType, label);
   });
+  // 进度条：设计画布的默认配置与即时预览 / progress bar defaults & canvas preview
+  var PROGRESS_DEFAULTS = {
+    'progress-source': 'fixed',
+    'progress-value': '0.6',
+    'progress-scale': 'ratio',
+    'progress-show-text': 'right',
+    'progress-decimals': '0',
+    'progress-height': '8',
+    'progress-rounded': 'true',
+    'progress-color': '#3370ff',
+    'progress-track-color': '#e2e8f0',
+    'progress-empty-text': '\u2014'
+  };
+
+  function ensureProgressDefaults($w) {
+    Object.keys(PROGRESS_DEFAULTS).forEach(function (key) {
+      if ($w.attr('data-' + key) === undefined) {
+        $w.attr('data-' + key, PROGRESS_DEFAULTS[key]);
+      }
+    });
+  }
+
+  function progressPreviewPercent($w) {
+    var source = $w.attr('data-progress-source') || 'fixed';
+    var scale = $w.attr('data-progress-scale') || 'ratio';
+    if (source === 'fixed') {
+      var value = parseFloat($w.attr('data-progress-value'));
+      if (isNaN(value)) { return null; }
+      return scale === 'ratio' ? value * 100 : value;
+    }
+    // 绑定字段/比值在设计态没有真实数据：用示例值 / sample value in design mode
+    return 60;
+  }
+
+  // 初始化单个进度条控件（补齐默认属性并绘制画布预览）
+  // Initialize one progress widget: fill defaults and paint the canvas preview.
+  window.efInitProgressWidget = function ($w) {
+    if (!$w || !$w.length) { return; }
+    ensureProgressDefaults($w);
+    if (window.efPaintProgress) {
+      window.efPaintProgress($w, progressPreviewPercent($w));
+    }
+  };
+
+  function hydrateProgressWidgets() {
+    $('.ef-form-widget[data-field-type="progress"]').each(function () {
+      window.efInitProgressWidget($(this));
+    });
+  }
+  window.efHydrateProgressWidgets = hydrateProgressWidgets;
+
+  // 颜色控件：把旧版静态色块升级为可交互的色块 + 十六进制文本
+  // Color field: upgrade legacy static swatches to an interactive swatch + hex text.
+  function hydrateColorWidgets() {
+    $('.ef-form-widget[data-field-type="color"]').each(function () {
+      if (window.efInitColorWidget) { window.efInitColorWidget($(this)); }
+    });
+  }
+  window.efHydrateColorWidgets = hydrateColorWidgets;
+
+  // 百分比控件：补齐 inputmode/min/max/data-scale，并绑定失焦/提交规范化
+  // Percentage field: set input hints and bind blur/submit normalization.
+  function hydratePercentWidgets() {
+    $('.ef-form-widget[data-field-type="percent"]').each(function () {
+      if (window.efInitPercentWidget) { window.efInitPercentWidget($(this)); }
+    });
+  }
+  window.efHydratePercentWidgets = hydratePercentWidgets;
+
+  // 复选框：从 data-choices 或现有 DOM 提取选项，升级为框架主题结构
+  // Checkbox: read choices from data-choices or the existing DOM and upgrade to the theme markup.
+  function readCheckboxChoices($w) {
+    var list = [];
+    $w.find('label').each(function () {
+      var $label = $(this);
+      var $input = $label.find('input[type="checkbox"]').first();
+      var label = $label.find('.ef-checkbox-label').first().text().trim();
+      if (!label) { label = $label.text().trim(); }
+      var value = $input.length ? String($input.attr('value') || '') : '';
+      if (!value) { value = label; }
+      if (label || value) { list.push({ value: value, label: label || value }); }
+    });
+    return list;
+  }
+
+  window.efRenderCheckboxGroup = function ($w, choices) {
+    if (!$w || !$w.length) { return; }
+    var list = [];
+    (choices || []).forEach(function (c) {
+      if (!c) { return; }
+      var value = String(c.value != null ? c.value : (c.label != null ? c.label : ''));
+      var label = String(c.label != null ? c.label : value);
+      if (value === '' && label === '') { return; }
+      list.push({ value: value || label, label: label || value });
+    });
+    if (!list.length) { return; }
+    $w.attr('data-choices', JSON.stringify(list));
+    var $keep = $w.children('.ef-component-close-btn, .ef-widget-delete-btn').detach();
+    $w.empty().append('<span class="ef-checkbox-group">' + choicePreview('checkbox', list) + '</span>');
+    if ($keep.length) { $w.append($keep); }
+  };
+
+  window.efInitCheckboxWidget = function ($w) {
+    if (!$w || !$w.length) { return; }
+    $w = $w.first();
+    var choices = null;
+    try { choices = JSON.parse($w.attr('data-choices') || 'null'); } catch (e) { choices = null; }
+    if (!Array.isArray(choices) || !choices.length) {
+      choices = readCheckboxChoices($w);
+    }
+    if (!choices.length) {
+      choices = [
+        { value: 'option_1', label: t('formControl.optionLabel') + '1' },
+        { value: 'option_2', label: t('formControl.optionLabel') + '2' }
+      ];
+    }
+    $w.attr('data-choices', JSON.stringify(choices));
+    if (!$w.find('.ef-checkbox-group').length || !$w.find('.ef-checkbox-target').length) {
+      var $keep = $w.children('.ef-component-close-btn, .ef-widget-delete-btn').detach();
+      $w.empty().append('<span class="ef-checkbox-group">' + choicePreview('checkbox', choices) + '</span>');
+      if ($keep.length) { $w.append($keep); }
+    }
+  };
+
+  function hydrateCheckboxWidgets() {
+    $('.ef-form-widget[data-field-type="checkbox"]').each(function () {
+      window.efInitCheckboxWidget($(this));
+    });
+  }
+  window.efHydrateCheckboxWidgets = hydrateCheckboxWidgets;
+
   // 画布中已保存的组织类控件（用户/部门/公司）若是旧占位样式，替换为框架真实选择器结构
   // Upgrade saved org controls (user/department/company) to the framework selectors.
   function hydrateOrgWidgets() {
@@ -452,6 +617,10 @@
   }
   window.efHydrateOrgWidgets = hydrateOrgWidgets;
   $(document).ready(hydrateOrgWidgets);
+  $(document).ready(hydrateProgressWidgets);
+  $(document).ready(hydrateColorWidgets);
+  $(document).ready(hydratePercentWidgets);
+  $(document).ready(hydrateCheckboxWidgets);
   $(document).on('cell-selection-changed', hydrateOrgWidgets);
 
 })();

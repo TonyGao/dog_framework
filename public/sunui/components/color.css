@@ -1,0 +1,88 @@
+/**
+ * 颜色控件样式 / Color field styles.
+ *
+ * 画布、预览、运行期表单与属性面板「默认值」共用。
+ * Shared by the designer canvas, preview, runtime form and the property panel default value.
+ */
+
+.ef-color-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  height: 36px;
+  padding: 4px 8px 4px 4px;
+  border: 1px solid #d9d9d9;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.ef-widget-no-border .ef-color-control {
+  border-color: transparent;
+}
+
+.ef-widget-no-rounded .ef-color-control {
+  border-radius: 0;
+}
+
+.ef-color-input {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.ef-color-input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.ef-color-input::-webkit-color-swatch {
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+}
+
+.ef-color-input::-moz-color-swatch {
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+}
+
+.ef-color-input::-moz-focus-inner {
+  border: 0;
+  padding: 0;
+}
+
+.ef-color-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 26px;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 13px;
+  color: #334155;
+  text-transform: uppercase;
+}
+
+.ef-color-text::placeholder {
+  color: #94a3b8;
+  text-transform: none;
+}
+
+.ef-color-text.ef-color-invalid {
+  color: #ef4444;
+}
+
+/* 只读 / readonly */
+.ef-form-widget[data-readonly="true"] .ef-color-input {
+  pointer-events: none;
+}
+
+.ef-form-widget[data-readonly="true"] .ef-color-text {
+  color: #64748b;
+}

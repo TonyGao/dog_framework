@@ -415,6 +415,88 @@ class ViewEditorApiController extends AbstractController
                     $config['formula'] = $formulaExpr;
                 }
 
+                // 复选框/单选内联选项 / inline choices for checkbox/radio
+                $choices = $node->getAttribute('data-choices');
+                if ($choices !== '') {
+                    $decodedChoices = json_decode($choices, true);
+                    if (\is_array($decodedChoices)) {
+                        $config['choices'] = array_values($decodedChoices);
+                    }
+                }
+                $optionMode = $node->getAttribute('data-option-mode');
+                if ($optionMode !== '') {
+                    $config['optionMode'] = $optionMode;
+                }
+                $optionSetCode = $node->getAttribute('data-option-set-code');
+                if ($optionSetCode !== '') {
+                    $config['optionSetCode'] = $optionSetCode;
+                }
+
+                // 进度条 / progress bar
+                $progressSource = $node->getAttribute('data-progress-source');
+                if ($progressSource !== '') {
+                    $config['progressSource'] = $progressSource;
+                }
+                $progressValue = $node->getAttribute('data-progress-value');
+                if ($progressValue !== '') {
+                    $config['progressValue'] = is_numeric($progressValue) ? (float) $progressValue : $progressValue;
+                }
+                $progressField = $node->getAttribute('data-progress-field');
+                if ($progressField !== '') {
+                    $config['progressField'] = $progressField;
+                }
+                $progressCurrent = $node->getAttribute('data-progress-current');
+                if ($progressCurrent !== '') {
+                    $config['progressCurrent'] = $progressCurrent;
+                }
+                $progressTotal = $node->getAttribute('data-progress-total');
+                if ($progressTotal !== '') {
+                    $config['progressTotal'] = $progressTotal;
+                }
+                $progressScale = $node->getAttribute('data-progress-scale');
+                if ($progressScale !== '') {
+                    $config['progressScale'] = $progressScale;
+                }
+                $progressShowText = $node->getAttribute('data-progress-show-text');
+                if ($progressShowText !== '') {
+                    $config['progressShowText'] = $progressShowText;
+                }
+                $progressDecimals = $node->getAttribute('data-progress-decimals');
+                if ($progressDecimals !== '') {
+                    $config['progressDecimals'] = (int) $progressDecimals;
+                }
+                $progressHeight = $node->getAttribute('data-progress-height');
+                if ($progressHeight !== '') {
+                    $config['progressHeight'] = (int) $progressHeight;
+                }
+                $progressRounded = $node->getAttribute('data-progress-rounded');
+                if ($progressRounded !== '') {
+                    $config['progressRounded'] = $progressRounded === 'true';
+                }
+                $progressColor = $node->getAttribute('data-progress-color');
+                if ($progressColor !== '') {
+                    $config['progressColor'] = $progressColor;
+                }
+                $progressTrackColor = $node->getAttribute('data-progress-track-color');
+                if ($progressTrackColor !== '') {
+                    $config['progressTrackColor'] = $progressTrackColor;
+                }
+                $progressTextColor = $node->getAttribute('data-progress-text-color');
+                if ($progressTextColor !== '') {
+                    $config['progressTextColor'] = $progressTextColor;
+                }
+                $progressEmptyText = $node->getAttribute('data-progress-empty-text');
+                if ($progressEmptyText !== '') {
+                    $config['progressEmptyText'] = $progressEmptyText;
+                }
+                $progressThresholds = $node->getAttribute('data-progress-thresholds');
+                if ($progressThresholds !== '') {
+                    $decodedThresholds = json_decode($progressThresholds, true);
+                    if (\is_array($decodedThresholds)) {
+                        $config['progressThresholds'] = $decodedThresholds;
+                    }
+                }
+
                 // 链接地址 / link url
                 $linkUrl = $node->getAttribute('data-link-url');
                 if ($linkUrl !== '') {

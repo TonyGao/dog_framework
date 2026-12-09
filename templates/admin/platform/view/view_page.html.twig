@@ -20,6 +20,10 @@
 	// Apply the designer's per-field config at render time, then evaluate show-conditions.
 	$(function () {
 		if (window.efApplyDefaultValues) { window.efApplyDefaultValues(document); }
+		// 百分比：默认值回填后规范化 / normalize percent inputs after defaults
+		if (window.efInitPercentWidgets) { window.efInitPercentWidgets(document); }
+		// 进度条：默认值回填后按绑定字段/比值绘制 / paint progress bars after defaults
+		if (window.efInitProgressBars) { window.efInitProgressBars(document); }
 		if (window.efApplyConditions) { window.efApplyConditions(document); }
 	});
 	</script>

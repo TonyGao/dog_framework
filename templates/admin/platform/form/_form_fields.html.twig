@@ -174,7 +174,7 @@ form.edit-form {
     </div>
     {% elseif field.fieldType == 'progress' %}
     <div class="editor-field-row ef-layout-field" data-field-name="{{ fieldName }}" style="width: 100%; display: block;">
-      <div class="ef-component ef-form-widget" data-field-name="{{ fieldName }}" data-field-type="progress" style="width: 100%;"><div style="height: 8px; border-radius: 4px; background: #e2e8f0; overflow: hidden;"><div style="width: {{ field.config.progress|default(60) }}%; height: 100%; background: #3370ff;"></div></div></div>
+      {% include 'admin/platform/form/_progress.html.twig' with {config: field.config|default({}), fieldName: fieldName, alias: field.fieldLabel} %}
     </div>
     {% elseif field.fieldType == 'aiFill' %}
     <div class="editor-field-row ef-layout-field" data-field-name="{{ fieldName }}" style="width: 100%; display: block;">
@@ -265,7 +265,14 @@ form.edit-form {
     {% elseif field.fieldType == 'badge' %}
     <div style="grid-column: 1 / -1;"><span class="ef-label ef-label-primary">{{ field.fieldLabel|trans }}</span></div>
     {% elseif field.fieldType == 'progress' %}
-    <div style="grid-column: 1 / -1;"><div style="height: 8px; border-radius: 4px; background: #e2e8f0; overflow: hidden;"><div style="width: {{ field.config.progress|default(60) }}%; height: 100%; background: #3370ff;"></div></div></div>
+    <div style="grid-column: 1 / -1;">
+      {% include 'admin/platform/form/_progress.html.twig' with {
+        config: field.config|default({}),
+        fieldName: fieldName,
+        alias: field.fieldLabel,
+        condition: field.config.showCondition|default(null)
+      } %}
+    </div>
     {% elseif field.fieldType == 'aiFill' %}
     <div style="grid-column: 1 / -1;">
       <button type="button" class="btn primary small ef-ai-fill-btn" data-ai-prompt="{{ field.config.aiPrompt|default('') }}" data-ai-role="{{ field.config.aiRole|default('lightweight') }}"><i class="fa-solid fa-wand-magic-sparkles" style="margin-right: 4px;"></i>{{ field.fieldLabel|trans }}</button>

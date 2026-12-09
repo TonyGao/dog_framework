@@ -295,6 +295,10 @@ $(document).ready(function () {
         .attr('data-field-type', fieldType)
         .attr('data-field-name', fieldName);
       if (window.efFormWidgetHtml) { $widget.append(window.efFormWidgetHtml(fieldType)); }
+      if (fieldType === 'progress' && window.efInitProgressWidget) { window.efInitProgressWidget($widget); }
+      if (fieldType === 'color' && window.efInitColorWidget) { window.efInitColorWidget($widget); }
+      if (fieldType === 'percent' && window.efInitPercentWidget) { window.efInitPercentWidget($widget); }
+      if (fieldType === 'checkbox' && window.efInitCheckboxWidget) { window.efInitCheckboxWidget($widget); }
       $content.append($widget);
 
       // 选中新加入的控件

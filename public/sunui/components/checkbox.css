@@ -135,3 +135,8 @@
   transform: translate(-50%) translateY(-50%) scale(0);
   content: "";
 }
+
+/* 只读：禁用点击但保留提交值 / readonly: block clicks, keep submitted values */
+.ef-form-widget[data-readonly="true"] .ef-checkbox-group {
+  pointer-events: none;
+}

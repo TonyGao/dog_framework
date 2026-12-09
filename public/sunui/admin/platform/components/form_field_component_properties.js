@@ -4,6 +4,8 @@
     let currentLabel = null;
     let bgPicker = null;
     let regularBgPicker = null;
+    let progressColorPicker = null;
+    let progressTrackColorPicker = null;
 
     function generateHTML() {
         return `
@@ -375,6 +377,16 @@
                         </div>
                     </div>
                 </div>
+                <div class="property-group compact" id="field-choices-group" style="display: none;">
+                    <div class="property-group-title">${t('formFieldComp.choiceOptionsTitle')}</div>
+                    <div class="property-item compact">
+                        <div class="property-label">${t('formFieldComp.choiceOptionsLabel')}</div>
+                        <div class="property-control">
+                            <textarea id="form-choices" class="ef-textarea" rows="5" style="width: 100%; font-family: ui-monospace, Menlo, monospace;" placeholder="${t('formFieldComp.choiceOptionsPlaceholder')}"></textarea>
+                            <div style="font-size: 12px; color: #94a3b8; margin-top: 4px;">${t('formFieldComp.choiceOptionsHint')}</div>
+                        </div>
+                    </div>
+                </div>
                 <div class="property-group compact" id="field-formula-group" style="display: none;">
                     <div class="property-group-title">${t('formFieldComp.formulaTitle')}</div>
                     <div class="property-item compact" data-property="formula-expr">
@@ -385,6 +397,115 @@
                     </div>
                     <div class="property-item compact">
                         <div style="font-size: 12px; color: #94a3b8;">${t('formFieldComp.formulaHint')}</div>
+                    </div>
+                </div>
+                <div class="property-group compact" id="field-progress-group" style="display: none;">
+                    <div class="property-group-title">${t('formFieldComp.progressTitle')}</div>
+                    <div class="property-item compact" data-property="progress-source">
+                        <div class="property-label">${t('formFieldComp.progressSource')}</div>
+                        <div class="property-control">
+                            <select id="form-progress-source" class="ef-input ef-input-size-small" style="width: 100%;">
+                                <option value="fixed">${t('formFieldComp.progressSourceFixed')}</option>
+                                <option value="field">${t('formFieldComp.progressSourceField')}</option>
+                                <option value="ratio">${t('formFieldComp.progressSourceRatio')}</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="property-item compact" data-property="progress-value">
+                        <div class="property-label">${t('formFieldComp.progressValue')}</div>
+                        <div class="property-control">
+                            <input type="number" id="form-progress-value" class="ef-input ef-input-size-small" style="width: 100%;" min="0" max="1" step="0.01" value="0.6">
+                            <div id="form-progress-value-hint" style="font-size: 12px; color: #94a3b8; margin-top: 4px;"></div>
+                        </div>
+                    </div>
+                    <div class="property-item compact" data-property="progress-field">
+                        <div class="property-label">${t('formFieldComp.progressField')}</div>
+                        <div class="property-control">
+                            <select id="form-progress-field" class="ef-input ef-input-size-small" style="width: 100%;"></select>
+                        </div>
+                    </div>
+                    <div class="property-item compact" data-property="progress-current">
+                        <div class="property-label">${t('formFieldComp.progressCurrent')}</div>
+                        <div class="property-control">
+                            <select id="form-progress-current" class="ef-input ef-input-size-small" style="width: 100%;"></select>
+                        </div>
+                    </div>
+                    <div class="property-item compact" data-property="progress-total">
+                        <div class="property-label">${t('formFieldComp.progressTotal')}</div>
+                        <div class="property-control">
+                            <select id="form-progress-total" class="ef-input ef-input-size-small" style="width: 100%;"></select>
+                        </div>
+                    </div>
+                    <div class="property-item compact" data-property="progress-scale">
+                        <div class="property-label">${t('formFieldComp.progressScale')}</div>
+                        <div class="property-control">
+                            <select id="form-progress-scale" class="ef-input ef-input-size-small" style="width: 100%;">
+                                <option value="ratio">${t('formFieldComp.progressScaleRatio')}</option>
+                                <option value="percent">${t('formFieldComp.progressScalePercent')}</option>
+                            </select>
+                            <div style="font-size: 12px; color: #94a3b8; margin-top: 4px;">${t('formFieldComp.progressScaleHint')}</div>
+                        </div>
+                    </div>
+                    <div class="property-item compact" data-property="progress-show-text">
+                        <div class="property-label">${t('formFieldComp.progressShowText')}</div>
+                        <div class="property-control">
+                            <select id="form-progress-show-text" class="ef-input ef-input-size-small" style="width: 100%;">
+                                <option value="right">${t('formFieldComp.progressTextRight')}</option>
+                                <option value="inside">${t('formFieldComp.progressTextInside')}</option>
+                                <option value="above">${t('formFieldComp.progressTextAbove')}</option>
+                                <option value="none">${t('formFieldComp.progressTextNone')}</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="property-item compact" data-property="progress-decimals">
+                        <div class="property-label">${t('formFieldComp.progressDecimals')}</div>
+                        <div class="property-control">
+                            <select id="form-progress-decimals" class="ef-input ef-input-size-small" style="width: 100%;">
+                                <option value="0">0</option>
+                                <option value="1">1</option>
+                                <option value="2">2</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="property-item compact" data-property="progress-height">
+                        <div class="property-label">${t('formFieldComp.progressHeight')}</div>
+                        <div class="property-control">
+                            <input type="number" id="form-progress-height" class="ef-input ef-input-size-small" style="width: 100%;" min="4" max="32" step="1" value="8">
+                        </div>
+                    </div>
+                    <div class="property-item p-row" data-property="progress-rounded">
+                        <span class="property-label">${t('formFieldComp.progressRounded')}</span>
+                        <div class="property-control">
+                            <div class="ef-switch ef-switch-type-circle" id="form-progress-rounded-wrapper" aria-checked="true">
+                                <div class="ef-switch-handle"></div>
+                                <input type="hidden" id="form-progress-rounded" value="1">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="property-item p-row" data-property="progress-color">
+                        <span class="property-label">${t('formFieldComp.progressColor')}</span>
+                        <div class="property-control">
+                            <span class="ef-input-wrapper ef-input-rounded" style="padding: 2px; width: auto; cursor: pointer;" id="form-progress-color-trigger">
+                                <span id="form-progress-color-preview" style="display: block; width: 32px; height: 20px; background-color: #3370ff; border-radius: 2px;"></span>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="property-item p-row" data-property="progress-track-color">
+                        <span class="property-label">${t('formFieldComp.progressTrackColor')}</span>
+                        <div class="property-control">
+                            <span class="ef-input-wrapper ef-input-rounded" style="padding: 2px; width: auto; cursor: pointer;" id="form-progress-track-color-trigger">
+                                <span id="form-progress-track-color-preview" style="display: block; width: 32px; height: 20px; background-color: #e2e8f0; border-radius: 2px;"></span>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="property-item compact" data-property="progress-empty-text">
+                        <div class="property-label">${t('formFieldComp.progressEmptyText')}</div>
+                        <div class="property-control">
+                            <input type="text" id="form-progress-empty-text" class="ef-input ef-input-size-small" style="width: 100%;" placeholder="—">
+                        </div>
+                    </div>
+                    <div class="property-item compact">
+                        <div style="font-size: 12px; color: #94a3b8;">${t('formFieldComp.progressHint')}</div>
                     </div>
                 </div>
                 <div class="property-group compact" id="field-link-group" style="display: none;">
@@ -804,6 +925,35 @@
                 e.stopPropagation();
                 if (regularBgPicker) regularBgPicker.open(this);
             });
+
+            // 进度条填充色/轨道色 / progress bar fill & track colors
+            progressColorPicker = new ColorPicker({
+                container: document.body,
+                defaultColor: '#3370ff',
+                themeColor: (window.__GENERAL_CONFIG__ && window.__GENERAL_CONFIG__.themeColor) || '#165DFF',
+                onChange: function(color) {
+                    $('#form-progress-color-preview').css('background-color', color);
+                    writeProgressAttr('color', color);
+                }
+            });
+            $(document).on('click', '#form-progress-color-trigger', function(e) {
+                e.stopPropagation();
+                if (progressColorPicker) progressColorPicker.open(this);
+            });
+
+            progressTrackColorPicker = new ColorPicker({
+                container: document.body,
+                defaultColor: '#e2e8f0',
+                themeColor: (window.__GENERAL_CONFIG__ && window.__GENERAL_CONFIG__.themeColor) || '#165DFF',
+                onChange: function(color) {
+                    $('#form-progress-track-color-preview').css('background-color', color);
+                    writeProgressAttr('track-color', color);
+                }
+            });
+            $(document).on('click', '#form-progress-track-color-trigger', function(e) {
+                e.stopPropagation();
+                if (progressTrackColorPicker) progressTrackColorPicker.open(this);
+            });
         }
     }
 
@@ -852,6 +1002,8 @@
             $('#field-number-group').hide();
             $('#field-section-group').hide();
             $('#field-formula-group').hide();
+            $('#field-progress-group').hide();
+            $('#field-choices-group').hide();
             $('#field-link-group').hide();
             $('#field-entityref-group').hide();
             $('#field-relation-group').hide();
@@ -894,6 +1046,13 @@
                 ? $el
                 : currentLabel.closest('.editor-field-row').find('.ef-form-widget');
             const type = $widget.attr('data-field-type') || '';
+            const isProgress = type === 'progress';
+            const isCheckbox = type === 'checkbox';
+            // 进度条使用专属属性组，通用「控件属性」对它无意义 / progress has its own property group
+            $('#widget-properties-group').toggle(!isProgress);
+            $('#field-progress-group').toggle(isProgress);
+            $('#field-choices-group').toggle(isCheckbox);
+            if (isCheckbox) { populateChoicesEditor(); }
             // 布局属性（跨列数/标签列宽）只对标准字段行网格生效；表格单元格内的控件隐藏之
             // col-span / label-col only apply to the standard field-row grid; hide them for in-cell controls.
             const inFieldRow = $widget.closest('.editor-field-row').length > 0;
@@ -907,7 +1066,7 @@
             // 支持“占位文本”的输入类控件 / input-like controls that support a placeholder
             const _placeholderTypes = [
                 'string', 'text', 'integer', 'entity',
-                'password', 'passwordConfirm', 'email', 'url', 'tel', 'color', 'tags',
+                'password', 'passwordConfirm', 'email', 'url', 'tel', 'tags',
                 'number', 'money', 'percent',
                 'select', 'cascadeSelect', 'multiLevelSelect', 'treeSelect', 'transfer', 'dataSource',
                 'date', 'datetime', 'time', 'week', 'month', 'duration', 'daterange', 'datetimerange',
@@ -918,7 +1077,7 @@
             const h = type === 'text';
             // 圆角对所有控件生效 / rounded applies to every control
             const r = true;
-            const showReq = type !== 'boolean';
+            const showReq = type !== 'boolean' && type !== 'color';
 
             $('[data-property="placeholder"]').toggle(ph);
             $('[data-property="height"]').toggle(h);
@@ -992,8 +1151,11 @@
             $row.find('.ef-form-widget input:not([type="hidden"]), .ef-form-widget textarea').attr('placeholder', phVal);
             $row.find('.ef-form-widget .ef-select-view-input, .ef-form-widget .ef-department-view-input, .ef-form-widget .ef-user-view-input').attr('placeholder', phVal || t('formFieldComponentPropsJs.js2'));
 
-            // 选项来源（下拉/级联/多级/树形/穿梭框字段）/ option source
-            var isOptionField = ['select', 'cascadeSelect', 'multiLevelSelect', 'treeSelect', 'transfer', 'regionAddress', 'address'].indexOf(type) !== -1;
+            // 选项来源（下拉/级联/多级/树形/穿梭框/单选/复选字段）/ option source
+            var isOptionField = ['select', 'cascadeSelect', 'multiLevelSelect', 'treeSelect', 'transfer', 'regionAddress', 'address', 'radio', 'checkbox'].indexOf(type) !== -1;
+            // 表格单元格内的独立控件没有 ViewField 绑定，选项改由「选项配置」内联维护
+            // Standalone in-cell controls have no ViewField; use the inline choices editor instead.
+            if ((type === 'checkbox' || type === 'radio') && !inFieldRow) { isOptionField = false; }
             $('#option-source-group').toggle(isOptionField);
             if (isOptionField) {
                 loadOptionBinding(currentLabel.attr('data-field-name') || '');
@@ -1016,6 +1178,9 @@
             setSwitchState($('#form-hide-label-wrapper'), readDataAttr(currentLabel, 'hide-label', 'false') === 'true');
             setSwitchState($('#form-readonly-wrapper'), readDataAttr(currentLabel, 'readonly', 'false') === 'true');
             setSwitchState($('#form-in-condition-wrapper'), readDataAttr(currentLabel, 'in-condition', 'true') !== 'false');
+            // 进度条只读展示：没有只读/必填/条件来源语义 / display-only: no readonly/required/condition-source
+            $('[data-property="readonly"]').toggle(!isProgress);
+            $('[data-property="in-condition"]').toggle(!isProgress);
 
             // 组织类控件配置 / organization control config
             var orgTypes = ['company', 'department', 'user', 'positionLevel', 'position'];
@@ -1115,6 +1280,31 @@
             $('#field-formula-group').toggle(isFormula);
             if (isFormula) {
                 $('#form-formula').val(readDataAttr(currentLabel, 'formula-expr', ''));
+            }
+
+            // 进度条配置 / progress config
+            if (isProgress) {
+                var progressSource = readProgressAttr('source', 'fixed');
+                $('#form-progress-source').val(progressSource);
+                $('#form-progress-value').val(readProgressAttr('value', '0.6'));
+                $('#form-progress-scale').val(readProgressAttr('scale', 'ratio'));
+                $('#form-progress-scale').data('prev-scale', $('#form-progress-scale').val());
+                $('#form-progress-show-text').val(readProgressAttr('show-text', 'right'));
+                $('#form-progress-decimals').val(readProgressAttr('decimals', '0'));
+                $('#form-progress-height').val(readProgressAttr('height', '8'));
+                $('#form-progress-empty-text').val(readProgressAttr('empty-text', '\u2014'));
+                setSwitchState($('#form-progress-rounded-wrapper'), readProgressAttr('rounded', 'true') !== 'false');
+                populateProgressFieldSelect('#form-progress-field', readProgressAttr('field', ''));
+                populateProgressFieldSelect('#form-progress-current', readProgressAttr('current', ''));
+                populateProgressFieldSelect('#form-progress-total', readProgressAttr('total', ''));
+                var pColor = readProgressAttr('color', '#3370ff');
+                var pTrack = readProgressAttr('track-color', '#e2e8f0');
+                $('#form-progress-color-preview').css('background-color', pColor);
+                $('#form-progress-track-color-preview').css('background-color', pTrack);
+                if (progressColorPicker) { progressColorPicker.setColor(pColor); }
+                if (progressTrackColorPicker) { progressTrackColorPicker.setColor(pTrack); }
+                syncProgressFields();
+                updateProgressValueHint();
             }
 
             // 链接 / link
@@ -1274,6 +1464,41 @@
         }
         // 默认值变化可能触发「默认值 / 数据关联」冲突提示 / refresh the conflict hint
         try { renderDataLinkConflictWarning(); } catch (e) { /* ignore */ }
+    }
+
+    // 复选框默认值：写入标签（保存映射）与控件（自定义设计运行期）
+    // Checkbox default: write to the label (save mapping) and the widget (custom design runtime).
+    function dvSetCheckboxValue(v) {
+        if (!currentLabel) { return; }
+        dvSetValue(v);
+        var $w = fieldWidgetOf(currentLabel);
+        if ($w.length) {
+            if (v === '' || v === null || v === undefined) { $w.removeAttr('data-default-value'); }
+            else { $w.attr('data-default-value', String(v)); }
+            if (window.efSetCheckboxValues) { window.efSetCheckboxValues($w, v); }
+        }
+    }
+
+    function dvNormalizeColor(value) {        if (value === null || value === undefined) { return null; }
+        var v = String(value).trim();
+        if (v === '') { return null; }
+        if (v.charAt(0) !== '#') { v = '#' + v; }
+        if (/^#[0-9a-f]{3}$/i.test(v)) {
+            v = '#' + v.charAt(1) + v.charAt(1) + v.charAt(2) + v.charAt(2) + v.charAt(3) + v.charAt(3);
+        }
+        return /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : null;
+    }
+
+    // 颜色默认值：同时写入标签（保存映射）与控件（设计文件运行期）
+    // Color default: write to the label (save mapping) and the widget (design runtime).
+    function dvSetColorValue(v) {
+        if (!currentLabel) { return; }
+        dvSetValue(v);
+        var $w = fieldWidgetOf(currentLabel);
+        if ($w.length) {
+            $w.attr('data-default-value', String(v));
+            if (window.efSetColorValue) { window.efSetColorValue($w, v); }
+        }
     }
 
     function dvDestroy() {
@@ -1448,19 +1673,94 @@
             return;
         }
 
-        // ④ 数值类 → 数字输入 / numeric input
+        // ④ 颜色类 → 色块 + 十六进制文本 / color: swatch + hex text
+        if (type === 'color') {
+            var hex = dvNormalizeColor(value) || '#3370ff';
+            var $box = $('<span class="ef-color-control" style="height: 32px;"></span>');
+            var $color = $('<input type="color" class="ef-color-input">').val(hex);
+            var $text = $('<input type="text" class="ef-color-text" maxlength="7" spellcheck="false" autocomplete="off">')
+                .val(hex.toUpperCase());
+            $box.append($color).append($text);
+            $c.append($box);
+            $color.on('input change', function () {
+                var v = dvNormalizeColor($(this).val()) || '#3370ff';
+                $text.val(v.toUpperCase());
+                dvSetColorValue(v);
+            });
+            $text.on('input', function () {
+                var v = dvNormalizeColor($(this).val());
+                if (!v) { return; }
+                $color.val(v);
+                dvSetColorValue(v);
+            }).on('blur', function () {
+                var v = dvNormalizeColor($(this).val());
+                if (!v) {
+                    $(this).val((dvNormalizeColor($color.val()) || '#3370ff').toUpperCase());
+                } else {
+                    $(this).val(v.toUpperCase());
+                }
+            });
+            return;
+        }
+
+        // ⑤ 复选框组 → 勾选列表 / checkbox group: checked list
+        if (type === 'checkbox') {
+            var choices = readChoiceList(currentLabel);
+            if (!choices.length) {
+                $c.append($('<div style="font-size:12px;color:#94a3b8;"></div>').text(t('formFieldComp.choiceOptionsEmpty')));
+                return;
+            }
+            var chosen = [];
+            if (Array.isArray(value)) {
+                chosen = value.map(String);
+            } else if (value !== null && value !== undefined && String(value).trim() !== '') {
+                var rawValue = String(value).trim();
+                if (rawValue.charAt(0) === '[') {
+                    try {
+                        var parsedValue = JSON.parse(rawValue);
+                        if (Array.isArray(parsedValue)) { chosen = parsedValue.map(String); }
+                    } catch (e) { chosen = []; }
+                }
+                if (!chosen.length) {
+                    chosen = rawValue.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+                }
+            }
+            var $box = $('<div style="display:flex;flex-wrap:wrap;gap:8px 16px;"></div>');
+            choices.forEach(function (c) {
+                var $label = $('<label style="display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#334155;cursor:pointer;"></label>');
+                $('<input type="checkbox">').val(c.value).prop('checked', chosen.indexOf(String(c.value)) !== -1).appendTo($label);
+                $label.append(document.createTextNode(c.label));
+                $box.append($label);
+            });
+            $box.on('change', 'input[type="checkbox"]', function () {
+                var vals = $box.find('input[type="checkbox"]:checked').map(function () { return String($(this).val()); }).get();
+                dvSetCheckboxValue(vals.length ? JSON.stringify(vals) : '');
+            });
+            $c.append($box);
+            return;
+        }
+
+        // ⑥ 数值类 → 数字输入 / numeric input
         if (DV_NUMBER_TYPES.indexOf(type) !== -1) {
             var step = '1';
             var scale = parseInt(readDataAttr(currentLabel, 'scale', '0'), 10);
             if (!isNaN(scale) && scale > 0) { step = '0.' + new Array(scale).join('0') + '1'; }
             var $num = $('<input type="number" class="ef-input ef-input-size-small" style="width:100%;">')
                 .attr('step', step).val(value || '');
+            if (type === 'percent') {
+                var pMin = readDataAttr(currentLabel, 'min', '');
+                var pMax = readDataAttr(currentLabel, 'max', '');
+                $num.attr({
+                    min: pMin === '' ? 0 : pMin,
+                    max: pMax === '' ? 100 : pMax
+                });
+            }
             $c.append($num);
             $num.on('input change', function () { dvSetValue($(this).val()); });
             return;
         }
 
-        // ⑤ 选择类 → 按已配置选项的下拉（无选项时退化为文本框）
+        // ⑦ 选择类 → 按已配置选项的下拉（无选项时退化为文本框）
         if (DV_SELECT_TYPES.indexOf(type) !== -1) {
             var multiple = (type === 'checkbox' || type === 'transfer') || readDataAttr(currentLabel, 'multiple', 'false') === 'true';
             var chosen = [];
@@ -1497,7 +1797,7 @@
             return;
         }
 
-        // ⑥ 其它 → 文本输入 / fallback: plain text
+        // ⑧ 其它 → 文本输入 / fallback: plain text
         var $text = $('<input type="text" class="ef-input ef-input-size-small" style="width:100%;">')
             .attr('placeholder', ph).val(value || '');
         $c.append($text);
@@ -1580,6 +1880,12 @@
      * 并尊重「加入条件判断」开关（显式为 false 的字段不列出）。
      */
     function collectConditionFields() {
+        // 没有值的展示型控件不能作为条件来源 / display-only controls cannot be a condition source
+        var NON_VALUE_TYPES = [
+            'progress', 'badge', 'staticText', 'descriptionText', 'divider', 'section',
+            'link', 'image', 'file', 'attachment', 'embed', 'signature', 'aiFill',
+            'autoNumber', 'collection'
+        ];
         var list = [];
         var seen = {};
         $('#canvas [data-field-name]').each(function () {
@@ -1588,6 +1894,7 @@
             if (!name || seen[name]) { return; }
             var $w = $el.hasClass('ef-form-widget') ? $el : $el.closest('.editor-field-row').find('.ef-form-widget');
             if (!$w.length && $el.hasClass('ef-form-label')) { $w = $el.parent().find('.ef-form-widget'); }
+            if (NON_VALUE_TYPES.indexOf($w.attr('data-field-type') || '') !== -1) { return; }
             var $label = $el.hasClass('ef-form-label') ? $el : $el.closest('.editor-field-row').find('.ef-form-label');
             if ($w.attr('data-in-condition') === 'false' || $label.attr('data-in-condition') === 'false') { return; }
             var alias = $w.attr('data-field-alias') || $label.attr('data-field-alias') || $label.find('label').text().trim() || name;
@@ -1689,6 +1996,8 @@
     function hide() {
         if (bgPicker) bgPicker.close();
         if (regularBgPicker) regularBgPicker.close();
+        if (progressColorPicker) progressColorPicker.close();
+        if (progressTrackColorPicker) progressTrackColorPicker.close();
         $('#form-label-properties').hide();
         currentLabel = null;
     }
@@ -1710,6 +2019,186 @@
     function saveToDataAttr(attr) {
         if (!currentLabel) return;
         currentLabel.attr('data-' + attr, $('#form-' + attr + (attr === 'height' ? '-value' : '')).val());
+    }
+
+    // ===== 复选框：选项编辑 / checkbox: inline choices editor =====
+    function readChoiceList($label) {
+        var $w = fieldWidgetOf($label);
+        var raw = ($w.length ? $w.attr('data-choices') : '') || ($label ? $label.attr('data-choices') : '');
+        if (raw) {
+            try {
+                var parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) {
+                    return parsed.map(function (c) {
+                        var value = String(c && c.value != null ? c.value : (c && c.label != null ? c.label : ''));
+                        var label2 = String(c && c.label != null ? c.label : value);
+                        return { value: value || label2, label: label2 || value };
+                    }).filter(function (c) { return c.value !== '' || c.label !== ''; });
+                }
+            } catch (e) { /* ignore */ }
+        }
+        var list = [];
+        $w.find('label').each(function () {
+            var $l = $(this);
+            var $input = $l.find('input[type="checkbox"]').first();
+            var text = $l.find('.ef-checkbox-label').first().text().trim();
+            if (!text) { text = $l.text().trim(); }
+            var value = $input.length ? String($input.attr('value') || '') : '';
+            if (!value) { value = text; }
+            if (text || value) { list.push({ value: value || text, label: text || value }); }
+        });
+        return list;
+    }
+
+    function choicesToText(list) {
+        return (list || []).map(function (c) {
+            return String(c.label) === String(c.value) ? c.label : (c.label + '=' + c.value);
+        }).join('\n');
+    }
+
+    function parseChoicesText(text) {
+        var list = [];
+        String(text || '').split(/\r?\n/).forEach(function (line) {
+            var s = String(line || '').trim();
+            if (!s || s.charAt(0) === '#') { return; }
+            var label = s;
+            var value = s;
+            var idx = s.indexOf('=');
+            if (idx === -1) { idx = s.indexOf('|'); }
+            if (idx !== -1) {
+                label = s.slice(0, idx).trim();
+                value = s.slice(idx + 1).trim();
+            }
+            if (!value) { value = label; }
+            if (!label && !value) { return; }
+            list.push({ value: value || label, label: label || value });
+        });
+        return list;
+    }
+
+    function writeChoiceNodes(list) {
+        if (!currentLabel) { return; }
+        var json = JSON.stringify(list || []);
+        var $w = fieldWidgetOf(currentLabel);
+        currentLabel.attr('data-choices', json);
+        if ($w.length && $w[0] !== currentLabel[0]) { $w.attr('data-choices', json); }
+    }
+
+    function applyChoicesToCanvas(list) {
+        var $w = fieldWidgetOf(currentLabel);
+        if (!$w.length || $w.attr('data-field-type') !== 'checkbox') { return; }
+        if (list && list.length && window.efRenderCheckboxGroup) {
+            window.efRenderCheckboxGroup($w, list);
+            if (window.efSetCheckboxValues) {
+                window.efSetCheckboxValues($w, readDataAttr(currentLabel, 'default-value', ''));
+            }
+        } else {
+            $w.empty().append('<span class="ef-checkbox-group"></span>');
+            $w.attr('data-choices', '[]');
+        }
+        try { dvRender('checkbox', readDataAttr(currentLabel, 'default-value', '')); } catch (e) { /* ignore */ }
+    }
+
+    function populateChoicesEditor() {
+        if (!currentLabel) { return; }
+        var list = readChoiceList(currentLabel);
+        $('#form-choices').val(choicesToText(list));
+    }
+
+    // ===== 进度条：属性面板 / progress property panel =====
+    function collectProgressSourceFields() {
+        // 只有可能产生数字的字段才适合做进度来源 / only numeric-capable fields make sense
+        var numericTypes = [
+            'percent', 'number', 'integer', 'money', 'formula',
+            'duration', 'relationSummary', 'string', 'text', 'switch', 'boolean'
+        ];
+        return collectConditionFields().filter(function (f) {
+            return f.type !== 'progress' && numericTypes.indexOf(f.type) !== -1;
+        });
+    }
+
+    function fieldWidgetOf($label) {
+        if (!$label || !$label.length) { return $(); }
+        if ($label.hasClass('ef-form-widget')) { return $label; }
+        var $w = $label.closest('.editor-field-row').find('.ef-form-widget').first();
+        if (!$w.length) { $w = $label.parent().find('.ef-form-widget').first(); }
+        return $w;
+    }
+
+    function readProgressAttr(attr, def) {
+        if (!currentLabel) { return def; }
+        var $w = fieldWidgetOf(currentLabel);
+        var v = $w.length ? $w.attr('data-progress-' + attr) : undefined;
+        if (v === undefined) { v = currentLabel.attr('data-progress-' + attr); }
+        return (v === undefined || v === '') ? def : v;
+    }
+
+    function populateProgressFieldSelect(selector, selected) {
+        var $sel = $(selector);
+        if (!$sel.length) { return; }
+        var html = '<option value="">' + dvEsc(t('formFieldComp.progressSelectField')) + '</option>';
+        collectProgressSourceFields().forEach(function (f) {
+            html += '<option value="' + dvEsc(f.name) + '">' + dvEsc(f.label) + '</option>';
+        });
+        $sel.html(html).val(selected || '');
+        if (selected && $sel.val() !== selected) {
+            $sel.append('<option value="' + dvEsc(selected) + '">' + dvEsc(selected) + '</option>').val(selected);
+        }
+    }
+
+    function syncProgressFields() {
+        var source = $('#form-progress-source').val() || 'fixed';
+        var scale = $('#form-progress-scale').val() || 'ratio';
+        $('[data-property="progress-value"]').toggle(source === 'fixed');
+        $('[data-property="progress-field"]').toggle(source === 'field');
+        $('[data-property="progress-current"], [data-property="progress-total"]').toggle(source === 'ratio');
+        // 比值模式与刻度无关 / the scale is irrelevant for a ratio of two fields
+        $('[data-property="progress-scale"]').toggle(source !== 'ratio');
+        $('#form-progress-value').attr({
+            min: 0,
+            max: scale === 'ratio' ? 1 : 100,
+            step: scale === 'ratio' ? 0.01 : 1
+        });
+    }
+
+    function updateProgressValueHint() {
+        var source = $('#form-progress-source').val() || 'fixed';
+        var scale = $('#form-progress-scale').val() || 'ratio';
+        var value = parseFloat($('#form-progress-value').val());
+        var $hint = $('#form-progress-value-hint');
+        if (source !== 'fixed' || isNaN(value)) { $hint.text(''); return; }
+        var pct = scale === 'ratio' ? value * 100 : value;
+        $hint.text(value + ' \u2192 ' + pct.toFixed(2).replace(/\.?0+$/, '') + '%');
+    }
+
+    function progressPanelPercent() {
+        var source = $('#form-progress-source').val() || 'fixed';
+        if (source !== 'fixed') { return 60; }
+        var value = parseFloat($('#form-progress-value').val());
+        if (isNaN(value)) { return null; }
+        var scale = $('#form-progress-scale').val() || 'ratio';
+        return scale === 'ratio' ? value * 100 : value;
+    }
+
+    function paintProgressPreview() {
+        if (!currentLabel || !window.efPaintProgress) { return; }
+        var $w = fieldWidgetOf(currentLabel);
+        if ($w.length) { window.efPaintProgress($w, progressPanelPercent()); }
+    }
+
+    function writeProgressAttr(attr, value) {
+        if (!currentLabel) { return; }
+        var targets = [currentLabel];
+        var $w = fieldWidgetOf(currentLabel);
+        if ($w.length && $w[0] !== currentLabel[0]) { targets.push($w); }
+        targets.forEach(function ($target) {
+            if (value === undefined || value === null || value === '') {
+                $target.removeAttr('data-progress-' + attr);
+            } else {
+                $target.attr('data-progress-' + attr, String(value));
+            }
+        });
+        paintProgressPreview();
     }
 
     $(document).on('input', '#form-label-text', function() {
@@ -1968,13 +2457,54 @@
     function loadOptionBinding(fieldName) {
         var vid = optionViewId();
         if (!vid || !fieldName) { return; }
+        var targetLabel = currentLabel;
         loadOptionSets(function () {
             $.get('/api/admin/option/views/' + vid + '/field-binding', { fieldName: fieldName }).done(function (res) {
+                if (!currentLabel || !targetLabel || currentLabel[0] !== targetLabel[0]) { return; }
                 var d = res.data || {};
                 $('#form-option-mode').val(d.optionMode || 'inline');
                 fillOptionSetSelect(d.optionSetCode || '');
                 $('#prop-item-option-set').toggle(d.optionMode === 'ref');
+                writeOptionBindingAttrs(d.optionMode || 'inline', d.optionSetCode || '');
+                loadFieldOptionsToCanvas(fieldName);
             });
+        });
+    }
+
+    function writeOptionBindingAttrs(mode, code) {
+        if (!currentLabel) { return; }
+        var targets = [currentLabel];
+        var $w = fieldWidgetOf(currentLabel);
+        if ($w.length && $w[0] !== currentLabel[0]) { targets.push($w); }
+        targets.forEach(function ($target) {
+            $target.attr('data-option-mode', mode || 'inline');
+            if (code) { $target.attr('data-option-set-code', code); }
+            else { $target.removeAttr('data-option-set-code'); }
+        });
+    }
+
+    function loadFieldOptionsToCanvas(fieldName) {
+        var vid = optionViewId();
+        if (!vid || !fieldName) { return; }
+        var targetLabel = currentLabel;
+        var $target = fieldWidgetOf(targetLabel);
+        if (!$target.length || $target.attr('data-field-type') !== 'checkbox') { return; }
+        $.get('/api/admin/option/field-options', { viewId: vid, fieldName: fieldName }).done(function (res) {
+            if (!currentLabel || !targetLabel || currentLabel[0] !== targetLabel[0]) { return; }
+            var payload = res && res.data ? res.data : [];
+            if (typeof payload === 'string') {
+                try { payload = JSON.parse(payload); } catch (e) { payload = []; }
+            }
+            var values = (payload && payload.values) ? payload.values : [];
+            if (!values.length) { return; }
+            var list = values.map(function (v) {
+                var value = String(v && v.value != null ? v.value : '');
+                var label = String(v && v.label != null ? v.label : value);
+                return { value: value || label, label: label || value };
+            });
+            writeChoiceNodes(list);
+            $('#form-choices').val(choicesToText(list));
+            applyChoicesToCanvas(list);
         });
     }
     function saveOptionBinding() {
@@ -1982,16 +2512,20 @@
         var fieldName = currentLabel.attr('data-field-name') || '';
         var vid = optionViewId();
         if (!vid || !fieldName) { return; }
+        var targetLabel = currentLabel;
         $.ajax({
             url: '/api/admin/option/views/' + vid + '/field-binding',
             method: 'POST',
             contentType: 'application/json',
             data: JSON.stringify({ fieldName: fieldName, optionMode: $('#form-option-mode').val(), optionSetCode: $('#form-option-set').val() || null })
         }).done(function (res) {
+            if (!currentLabel || !targetLabel || currentLabel[0] !== targetLabel[0]) { return; }
             var d = res.data || {};
             $('#form-option-mode').val(d.optionMode || 'inline');
             fillOptionSetSelect(d.optionSetCode || '');
             $('#prop-item-option-set').toggle(d.optionMode === 'ref');
+            writeOptionBindingAttrs(d.optionMode || 'inline', d.optionSetCode || '');
+            loadFieldOptionsToCanvas(fieldName);
         }).fail(function (xhr) { alert(window.apiMsg ? window.apiMsg(xhr) : t('optionMgmt.err.save')); });
     }
     $(document).on('change', '#form-option-mode', function () {
@@ -2130,6 +2664,70 @@
     bindOrgSwitch('#form-section-expanded-wrapper', 'section-expanded');
     $(document).on('input', '#form-formula', function () {
         if (currentLabel) { currentLabel.attr('data-formula-expr', $(this).val()); }
+    });
+
+    // 复选框选项编辑：即时写回 data-choices 并重绘画布 / checkbox choices: persist and repaint
+    $(document).on('input', '#form-choices', function () {
+        if (!currentLabel) { return; }
+        var list = parseChoicesText($(this).val());
+        writeChoiceNodes(list);
+        applyChoicesToCanvas(list);
+    });
+
+    // 进度条属性变更 / progress config change handlers
+    $(document).on('change', '#form-progress-source', function () {
+        writeProgressAttr('source', $(this).val());
+        syncProgressFields();
+        updateProgressValueHint();
+        paintProgressPreview();
+    });
+    $(document).on('input', '#form-progress-value', function () {
+        writeProgressAttr('value', $(this).val());
+        updateProgressValueHint();
+    });
+    $(document).on('change', '#form-progress-field', function () {
+        writeProgressAttr('field', $(this).val());
+    });
+    $(document).on('change', '#form-progress-current', function () {
+        writeProgressAttr('current', $(this).val());
+    });
+    $(document).on('change', '#form-progress-total', function () {
+        writeProgressAttr('total', $(this).val());
+    });
+    $(document).on('change', '#form-progress-scale', function () {
+        var prev = $(this).data('prev-scale') || 'ratio';
+        var next = $(this).val() || 'ratio';
+        if (prev !== next) {
+            var current = parseFloat($('#form-progress-value').val());
+            if (!isNaN(current) && ($('#form-progress-source').val() || 'fixed') === 'fixed') {
+                var converted = next === 'ratio' ? current / 100 : current * 100;
+                $('#form-progress-value').val(String(Number(converted.toFixed(4))));
+                writeProgressAttr('value', $('#form-progress-value').val());
+            }
+        }
+        $(this).data('prev-scale', next);
+        writeProgressAttr('scale', next);
+        syncProgressFields();
+        updateProgressValueHint();
+    });
+    $(document).on('change', '#form-progress-show-text', function () {
+        writeProgressAttr('show-text', $(this).val());
+    });
+    $(document).on('change', '#form-progress-decimals', function () {
+        writeProgressAttr('decimals', $(this).val());
+    });
+    $(document).on('input', '#form-progress-height', function () {
+        writeProgressAttr('height', $(this).val());
+    });
+    $(document).on('input', '#form-progress-empty-text', function () {
+        writeProgressAttr('empty-text', $(this).val());
+    });
+    $(document).on('click', '#form-progress-rounded-wrapper', function () {
+        var $w = $(this);
+        setTimeout(function () {
+            if (!currentLabel) { return; }
+            writeProgressAttr('rounded', $w.attr('aria-checked') === 'true' ? 'true' : 'false');
+        }, 0);
     });
     $(document).on('input', '#form-link-url', function () {
         if (currentLabel) { currentLabel.attr('data-link-url', $(this).val()); }

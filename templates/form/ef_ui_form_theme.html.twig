@@ -382,6 +382,7 @@
         <input component="input" class="ef-input ef-input-size-medium {{ class_attr }}" 
                clearable="true" 
                type="{{ type }}" 
+               inputmode="decimal"
                {{ block('widget_attributes') }} 
                {% if value is not empty %}value="{{ value }}" {% endif %}
                {% if isReadonly %} readonly="readonly" {% endif %}

@@ -149,6 +149,10 @@
 		if (window.EFInitDatePickers) { window.EFInitDatePickers(); }
 		// 回填控件默认值（设计器「属性 → 默认值」）/ apply the designer's configured default values
 		if (window.efApplyDefaultValues) { window.efApplyDefaultValues(document.querySelector('.view-preview-page') || document); }
+		// 百分比：默认值回填后规范化 / normalize percent inputs after defaults
+		if (window.efInitPercentWidgets) { window.efInitPercentWidgets(document.querySelector('.view-preview-page') || document); }
+		// 进度条：默认值回填后按绑定字段/比值绘制 / paint progress bars after defaults
+		if (window.efInitProgressBars) { window.efInitProgressBars(document.querySelector('.view-preview-page') || document); }
 		/* 必填未填底色：由标准组件 required_bg.js 统一处理（所有控件通用）。
 		   Required background is handled by the shared required_bg.js component. */
 		if (window.efInitRequiredBg) { window.efInitRequiredBg(document.querySelector('.view-preview-page') || document); }

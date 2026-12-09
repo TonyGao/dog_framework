@@ -119,10 +119,50 @@
     return true;
   }
 
+  /** 复选框组默认值 / checkbox group default values. */
+  function applyCheckboxGroup($w, value) {
+    var $boxes = $w.find('input[type="checkbox"]');
+    if (!$boxes.length) { return false; }
+    var list = [];
+    if (Array.isArray(value)) {
+      list = value.map(String);
+    } else if (value !== null && value !== undefined) {
+      var text = String(value).trim();
+      if (text.charAt(0) === '[') {
+        try {
+          var parsed = JSON.parse(text);
+          if (Array.isArray(parsed)) { list = parsed.map(String); }
+        } catch (e) { list = []; }
+      }
+      if (!list.length && text !== '') {
+        list = text.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+      }
+    }
+    $boxes.each(function () {
+      var $box = $(this);
+      var on = list.indexOf(String($box.val())) !== -1;
+      if (window.efPaintCheckbox) { window.efPaintCheckbox($box, on); }
+      else { $box.prop('checked', on); }
+    });
+    return true;
+  }
+
   /** 文本/数值等输入 / plain inputs */
   function applyInput($w, value) {
     var $input = $w.find('input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]), textarea').first();
     if (!$input.length || $input.val()) { return false; }
+    $input.val(String(value));
+    return true;
+  }
+
+  /** 颜色控件：优先交给 color.js 同步色块与十六进制文本 / color: delegate to color.js */
+  function applyColor($w, value) {
+    if (window.efSetColorValue) {
+      window.efSetColorValue($w, value);
+      return true;
+    }
+    var $input = $w.find('input[type="color"], input:not([type="hidden"])').first();
+    if (!$input.length) { return false; }
     $input.val(String(value));
     return true;
   }
@@ -209,7 +249,7 @@
       $w.addClass('ef-widget-readonly');
       $w.find('input:not([type="hidden"]), textarea').prop('readonly', true).attr('readonly', 'readonly');
       $w.find('.ef-user-view-input, .ef-department-view-input, .scope-search').prop('disabled', true);
-      $w.find('.ef-user-view-single, .ef-department-view-single, .ef-org-selector, .ef-select-view, .ef-select-view-single, [role="switch"], .ef-switch, .ef-user-view-suffix, .ef-department-view-suffix')
+      $w.find('.ef-user-view-single, .ef-department-view-single, .ef-org-selector, .ef-select-view, .ef-select-view-single, [role="switch"], .ef-switch, .ef-user-view-suffix, .ef-department-view-suffix, .ef-checkbox-group, .ef-radio-group')
         .css({ 'pointer-events': 'none' });
       $w.css('cursor', 'not-allowed');
     }
@@ -278,6 +318,8 @@
       case 'daterange': case 'datetimerange':
         done = applyDate($w, value); break;
       case 'boolean': case 'switch': done = applySwitch($w, value); break;
+      case 'checkbox': done = applyCheckboxGroup($w, value); break;
+      case 'color': done = applyColor($w, value); break;
       default: done = applyInput($w, value);
     }
     if (!done) { $w.removeData('efDefaultApplied'); }
@@ -311,11 +353,24 @@
   window.efApplyDefaultValues = function (root) {
     var $root = root ? $(root) : $(document);
     $root.find('.ef-form-widget[data-default-value]').each(function () { applyToWidget($(this)); });
+    // 复选框组默认值（服务端 data-default 在组容器或选项输入上）/ checkbox group defaults
+    $root.find('.ef-checkbox-group, .ef-radio-group').each(function () {
+      var $group = $(this);
+      var raw = $group.attr('data-default');
+      if (raw === undefined) {
+        var $first = $group.find('input[data-default]').first();
+        if ($first.length) { raw = $first.attr('data-default'); }
+      }
+      if (raw === undefined || raw === '') { return; }
+      if ($group.hasClass('ef-checkbox-group')) { applyCheckboxGroup($group, raw); }
+    });
     // 字段状态（只读 / 默认当前用户）：对所有字段控件生效 / field state applies to every control
     $root.find('.ef-form-widget[data-field-name], .ef-form-widget[data-field-type]').each(function () { applyWidgetState($(this)); });
     // 只处理可见控件；hidden 域（如组织类型的提交值）交由控件自身维护，避免写坏取值
     // Only visible controls; hidden fields are maintained by the control itself.
-    $root.find('input[data-default]:not([type="hidden"]), textarea[data-default], select[data-default]').each(function () { applyToPlain($(this)); });
+    $root.find('input[data-default]:not([type="hidden"]), textarea[data-default], select[data-default]')
+      .not('.ef-checkbox-group input, .ef-radio-group input')
+      .each(function () { applyToPlain($(this)); });
   };
 
   $(document).ready(function () {

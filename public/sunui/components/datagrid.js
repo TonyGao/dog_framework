@@ -1253,8 +1253,11 @@ $(document).ready(function () {
 
         let cellContent = '';
         const value = rowData[column.field];
+        const columnType = (column.type === 'progress' || column.format === 'progress')
+          ? 'progress'
+          : ((column.type === 'percent' || column.format === 'percent') ? 'percent' : column.type);
 
-        switch (column.type) {
+        switch (columnType) {
           case 'boolean':
             // 检查值是否等于trueText，因为后端DataGridService已经将布尔值转换为文本
             const trueText = column.trueText || '是';
@@ -1281,6 +1284,39 @@ $(document).ready(function () {
               cellContent = value || '';
             }
             break;
+          case 'progress': {
+            // 进度条列：默认按 0–1 比率，也支持 0–100
+            // Progress column: ratio (0–1) by default, percent (0–100) supported.
+            let pv = Number(value);
+            if (!isFinite(pv)) { pv = 0; }
+            const pScale = column.scale || 'ratio';
+            let pPct = pScale === 'ratio' ? pv * 100 : pv;
+            pPct = Math.max(0, Math.min(100, pPct));
+            const pDecimals = Number.isFinite(Number(column.decimals)) ? Number(column.decimals) : 0;
+            const pHeight = Number(column.height) || 8;
+            const pRounded = (column.rounded === false || column.rounded === 'false') ? '0' : '999px';
+            const pColor = column.color || '#3370ff';
+            const pTrack = column.trackColor || '#e2e8f0';
+            const pShow = ['none', 'right', 'above', 'inside'].indexOf(column.showText) !== -1 ? column.showText : 'right';
+            const pText = pPct.toFixed(pDecimals);
+            const pStyle = `height:${pHeight}px;border-radius:${pRounded};background:${pTrack};`;
+            const pFillStyle = `width:${pPct}%;background:${pColor};border-radius:${pRounded};`;
+            cellContent = `<span class="ef-progress" data-show-text="${pShow}">`
+              + `<span class="ef-progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pText}" aria-valuetext="${pText}%" style="${pStyle}">`
+              + `<span class="ef-progress-fill" style="${pFillStyle}"></span></span>`
+              + `<span class="ef-progress-text">${pText}%</span></span>`;
+            break;
+          }
+          case 'percent': {
+            // 百分比列：默认按 0–1 存储，显示为 0–100%
+            // Percent column: stored 0–1 by default, displayed as 0–100%.
+            let pcValue = Number(value);
+            if (!isFinite(pcValue)) { pcValue = 0; }
+            if ((column.scale || 'ratio') === 'ratio') { pcValue *= 100; }
+            const pcDecimals = Number.isFinite(Number(column.decimals)) ? Number(column.decimals) : 0;
+            cellContent = pcValue.toFixed(pcDecimals) + '%';
+            break;
+          }
           default:
             cellContent = value || '';
         }

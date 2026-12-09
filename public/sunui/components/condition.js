@@ -162,8 +162,27 @@
     if ($sw.length) {
       return String($sw.attr('aria-checked') === 'true');
     }
-    var $cb = $w.find('input[type="checkbox"]').first();
-    if ($cb.length) { return String($cb.prop('checked')); }
+    // 单选组 / radio group
+    var $radios = $w.find('input[type="radio"]');
+    if ($radios.length) {
+      var $chosen = $radios.filter(':checked').first();
+      return $chosen.length ? String($chosen.val()) : '';
+    }
+
+    var $cbs = $w.find('input[type="checkbox"]');
+    if ($cbs.length) {
+      // 复选框组返回选中值数组；单个复选框返回布尔字符串
+      // Checkbox groups return an array of checked values; a single checkbox returns a boolean string.
+      if ($cbs.length > 1 || $w.find('.ef-checkbox-group').length > 0) {
+        var checked = [];
+        $cbs.filter(':checked').each(function () {
+          var v = $(this).val();
+          if (v !== null && v !== undefined) { checked.push(String(v)); }
+        });
+        return checked;
+      }
+      return String($cbs.first().prop('checked'));
+    }
 
     var $sel = $w.find('select').first();
     if ($sel.length) { return String($sel.val() == null ? '' : $sel.val()); }

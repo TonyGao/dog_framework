@@ -1,0 +1,96 @@
+/**
+ * 进度条控件样式 / Progress bar styles.
+ *
+ * 供表单设计器画布、预览、运行期表单、详情页与列表单元格共用。
+ * Shared by the designer canvas, preview, runtime form, detail page and list cells.
+ */
+
+.ef-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.ef-progress-track {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 8px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.ef-progress-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: #3370ff;
+  transition: width 0.18s ease;
+}
+
+.ef-progress-text {
+  flex: 0 0 auto;
+  font-size: 12px;
+  line-height: 1;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+/* 不显示文字 / no text */
+.ef-progress[data-show-text="none"] .ef-progress-text {
+  display: none;
+}
+
+/* 文字在进度条上方 / text above the bar */
+.ef-progress[data-show-text="above"] {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.ef-progress[data-show-text="above"] .ef-progress-text {
+  order: -1;
+  text-align: right;
+}
+
+/* 文字在进度条内部 / text inside the bar */
+.ef-progress[data-show-text="inside"] {
+  display: block;
+  position: relative;
+}
+
+.ef-progress[data-show-text="inside"] .ef-progress-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+/* 空值状态：不显示填充 / empty state: no fill */
+.ef-progress[data-state="empty"] .ef-progress-fill {
+  width: 0 !important;
+}
+
+/* 打印时保留填充色 / keep the fill color when printing */
+@media print {
+  .ef-progress-fill,
+  .ef-progress-track {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ef-progress-fill {
+    transition: none;
+  }
+}
