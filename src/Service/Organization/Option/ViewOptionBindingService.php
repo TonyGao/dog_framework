@@ -55,6 +55,7 @@ class ViewOptionBindingService
                 'optionBinding' => $config['optionBinding'] ?? ['mode' => 'latest', 'version' => null],
                 'cascade' => (bool) ($config['cascade'] ?? false),
                 'multiple' => (bool) ($config['multiple'] ?? false),
+                'tree' => (bool) ($config['tree'] ?? false),
                 'choiceCount' => isset($config['choices']) ? count((array) $config['choices']) : 0,
             ];
         }
@@ -292,6 +293,7 @@ class ViewOptionBindingService
             'optionBinding' => $config['optionBinding'] ?? null,
             'cascade' => (bool) ($config['cascade'] ?? false),
             'multiple' => (bool) ($config['multiple'] ?? false),
+            'tree' => (bool) ($config['tree'] ?? false),
             'choiceCount' => isset($config['choices']) ? count((array) $config['choices']) : 0,
         ];
     }

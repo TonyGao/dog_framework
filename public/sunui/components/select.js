@@ -51,6 +51,66 @@ $(document).ready(function () {
     return map;
   }
 
+  function initTree($view) {
+    var $panel = viewPanel($view);
+    var $nodes = $panel.find('.ef-select-tree-node');
+    if (!$nodes.length) { return; }
+    var selected = selectedValues($view);
+    $nodes.removeClass('is-open');
+    $nodes.each(function () {
+      var $node = $(this);
+      var selfSelected = selected.indexOf(String($node.children('.ef-select-option').first().attr('value'))) !== -1;
+      var descendantSelected = false;
+      $node.children('.ef-select-tree-children').find('.ef-select-option').each(function () {
+        if (selected.indexOf(String($(this).attr('value'))) !== -1) { descendantSelected = true; }
+      });
+      if (descendantSelected || selfSelected) { $node.addClass('is-open'); }
+    });
+    $nodes.each(function () {
+      var $node = $(this);
+      var open = $node.hasClass('is-open');
+      $node.data('efOpen', open);
+      $node.children('.ef-select-option').find('.ef-select-tree-toggle').attr('aria-expanded', open ? 'true' : 'false');
+    });
+  }
+
+  function filterTree($view, query) {
+    var $panel = viewPanel($view);
+    var q = String(query || '').toLowerCase().trim();
+    var $roots = $panel.find('.ef-select-dropdown-list > .ef-select-tree-node');
+    if (!q) {
+      $panel.find('.ef-select-tree-node').show();
+      $panel.find('.ef-select-tree-node').each(function () {
+        var $node = $(this);
+        var open = $node.data('efOpen') === true;
+        $node.toggleClass('is-open', open);
+        $node.children('.ef-select-option').find('.ef-select-tree-toggle').attr('aria-expanded', open ? 'true' : 'false');
+      });
+      $panel.find('.ef-select-option-active').removeClass('ef-select-option-active');
+      var selected = selectedValues($view);
+      $panel.find('.ef-select-option').each(function () {
+        if (selected.indexOf(String($(this).attr('value'))) !== -1) { $(this).addClass('ef-select-option-active'); }
+      });
+      return;
+    }
+    var walk = function ($node) {
+      var $opt = $node.children('.ef-select-option').first();
+      var text = $.trim($opt.children('.ef-select-option-content').first().text()).toLowerCase();
+      var own = text.indexOf(q) !== -1;
+      var childMatch = false;
+      $node.children('.ef-select-tree-children').children('.ef-select-tree-node').each(function () {
+        if (walk($(this))) { childMatch = true; }
+      });
+      var show = own || childMatch;
+      $node.toggle(show);
+      $node.toggleClass('is-open', childMatch);
+      $opt.find('.ef-select-tree-toggle').attr('aria-expanded', childMatch ? 'true' : 'false');
+      $opt.toggleClass('ef-select-option-active', own);
+      return show;
+    };
+    $roots.each(function () { walk($(this)); });
+  }
+
   function setSuffix($view, hasValue) {
     if (!$view.attr('data-name')) {
       return;
@@ -263,6 +323,15 @@ $(document).ready(function () {
   });
 
   // 选取选项（单选：关闭面板；多选：切换选中并保持面板打开）
+  $('body').on('click', '.ef-select-tree-toggle', function (event) {
+    event.preventDefault();
+    event.stopPropagation();
+    var $node = $(this).closest('.ef-select-tree-node');
+    var open = !$node.hasClass('is-open');
+    $node.toggleClass('is-open', open).data('efOpen', open);
+    $(this).attr('aria-expanded', open ? 'true' : 'false');
+  });
+
   $('body').on('click', '.ef-select-option', function () {
     var $option = $(this);
     if ($option.hasClass('ef-select-option-disabled')) {
@@ -365,6 +434,11 @@ $(document).ready(function () {
       if ($view.attr('data-searchable') === 'false' || isDisabled($view)) {
         return;
       }
+      if (!flag) { return; }
+      if ($view.attr('data-tree-mode') === 'true') {
+        filterTree($view, $(this).val());
+        return;
+      }
       if (flag) {
         let contentId = $(this).parent().attr('contentid');
         let optionList = $('#' + contentId)
@@ -408,7 +482,9 @@ $(document).ready(function () {
   );
 
   $('body').on('focusout', '.ef-select-view-input', function () {
+    var $view = $(this).closest('.ef-select-view');
     $(this).val('');
+    if ($view.attr('data-tree-mode') === 'true') { filterTree($view, ''); }
   });
 
   // ── 键盘导航：上下箭头 + 回车选中（多选回车=切换，面板保持打开）──
@@ -475,5 +551,6 @@ $(document).ready(function () {
     } else {
       setSuffix($view, selectedValues($view).length > 0);
     }
+    if ($view.attr('data-tree-mode') === 'true') { initTree($view); }
   });
 });

@@ -11,6 +11,7 @@ use App\Form\Common\OptionTreeType;
 use App\Form\Common\OrgSelectorType;
 use App\Form\Common\RegionAddressType;
 use App\Form\Common\TransferType;
+use App\Form\Common\TreeChoiceType;
 use App\Form\Common\TreeSelectType;
 use App\Service\Form\StandaloneFieldStore;
 use App\Service\Organization\Option\OptionResolver;
@@ -1014,12 +1015,17 @@ class FormFieldRenderer
         if (in_array($fieldType, ['select', 'radio', 'checkbox', 'enum'], true)) {
             $formType = ChoiceType::class;
             $choices = [];
+            $tree = null;
+            $treeMode = 'select' === $fieldType && !empty($config['tree']);
             $mode = $config['optionMode'] ?? 'inline';
             if ('ref' === $mode && !empty($config['optionSetCode'])) {
                 $binding = $config['optionBinding'] ?? [];
                 $version = (($binding['mode'] ?? 'latest') === 'pinned') ? ($binding['version'] ?? 'latest') : 'latest';
                 foreach ($this->optionResolver->resolve((string) $config['optionSetCode'], ['version' => $version, 'flatten' => true]) as $item) {
                     $choices[(string) $item['label']] = (string) $item['value'];
+                }
+                if ($treeMode) {
+                    $tree = $this->optionResolver->resolve((string) $config['optionSetCode'], ['version' => $version]);
                 }
                 $options['choice_translation_domain'] = false;
             } elseif (!empty($config['choices'])) {
@@ -1045,6 +1051,10 @@ class FormFieldRenderer
             }
             if ($choices) {
                 $options['choices'] = $choices;
+            }
+            if ($treeMode && \is_array($tree) && [] !== $tree) {
+                $formType = TreeChoiceType::class;
+                $options['tree'] = $tree;
             }
             // 下拉视图开关：可搜索 / 可清空（未配置时默认开启）/ select view flags, default on
             if ('select' === $fieldType) {

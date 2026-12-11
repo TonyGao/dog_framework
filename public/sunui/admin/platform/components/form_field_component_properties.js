@@ -209,6 +209,15 @@
                                 </div>
                             </div>
                         </div>
+                        <div class="property-item p-row" data-property="select-tree" style="display: none;">
+                            <span class="property-label">${t('formFieldComp.selectTree')}</span>
+                            <div class="property-control">
+                                <div class="ef-switch ef-switch-type-circle" id="form-select-tree-wrapper" aria-checked="false">
+                                    <div class="ef-switch-handle"></div>
+                                    <input type="hidden" id="form-select-tree" value="0">
+                                </div>
+                            </div>
+                        </div>
                         <div class="property-item p-row ef-option-promote-item">
                             <span class="property-label"></span>
                             <div class="property-control ef-option-promote">
@@ -2804,6 +2813,7 @@
                     setSwitchState($('#form-select-multiple-wrapper'), readDataAttr(currentLabel, 'multiple', 'false') === 'true');
                     setSwitchState($('#form-select-searchable-wrapper'), readDataAttr(currentLabel, 'searchable', 'true') !== 'false');
                     setSwitchState($('#form-select-clearable-wrapper'), readDataAttr(currentLabel, 'clearable', 'true') !== 'false');
+                    setSwitchState($('#form-select-tree-wrapper'), readDataAttr(currentLabel, 'tree-mode', 'false') === 'true');
                 }
                 loadOptionBinding(currentLabel.attr('data-field-name') || '');
             } else {
@@ -5236,6 +5246,8 @@
             if ($refWidget.length) { $refWidget.removeAttr('data-choices'); }
         }
         $('#prop-item-option-set').toggle(mode === 'ref');
+        // 树形展示只对引用选项集的「下拉菜单」有意义 / tree view only applies to ref-bound selects
+        $('[data-property="select-tree"]').toggle(mode === 'ref' && currentWidgetType() === 'select');
         // 引用选项集时也保留选项列表：可直接编辑并同步回选项集
         // Keep the option list in ref mode too: it is editable and synced back to the set.
         $('#prop-item-choices').toggle(isChoiceEditor);
@@ -5935,6 +5947,16 @@
     });
     bindOrgSwitch('#form-select-searchable-wrapper', 'searchable');
     bindOrgSwitch('#form-select-clearable-wrapper', 'clearable');
+    $(document).on('click', '#form-select-tree-wrapper', function () {
+        var $w = $(this);
+        setTimeout(function () {
+            var on = $w.attr('aria-checked') === 'true';
+            if (!currentLabel) { return; }
+            currentLabel.attr('data-tree-mode', on ? 'true' : 'false');
+            var $widget = panelWidget();
+            if ($widget.length) { $widget.attr('data-tree-mode', on ? 'true' : 'false'); }
+        }, 0);
+    });
 
     // 通用配置变更 / common config change handlers
     $(document).on('input', '#form-description', function () {

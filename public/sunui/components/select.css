@@ -494,3 +494,49 @@
   color: #86909c !important;
   font-size: 12px;
 }
+
+/* ── 树形下拉 / tree-mode select ─────────────────────────────────────── */
+.ef-select-dropdown .ef-select-tree-node {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ef-select-dropdown .ef-select-tree-children {
+  display: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ef-select-dropdown .ef-select-tree-node.is-open > .ef-select-tree-children {
+  display: block;
+}
+
+.ef-select-dropdown .ef-select-tree-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #86909c;
+  cursor: pointer;
+  font-size: 10px;
+}
+
+.ef-select-dropdown .ef-select-tree-toggle i {
+  transition: transform 0.15s ease;
+}
+
+.ef-select-dropdown .ef-select-tree-node.is-open > .ef-select-option .ef-select-tree-toggle i {
+  transform: rotate(90deg);
+}
+
+.ef-select-dropdown .ef-select-tree-spacer {
+  flex: 0 0 16px;
+  width: 16px;
+}

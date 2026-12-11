@@ -431,6 +431,30 @@
     </span>
 {%- endblock percent_widget -%}
 
+{%- macro tree_select_options(nodes, level, selectedValues) -%}
+    {%- for node in nodes -%}
+        {%- set children = node.children|default([]) -%}
+        {%- set isSelected = node.value in selectedValues -%}
+        <li class="ef-select-tree-node" data-depth="{{ level }}">
+            <div class="ef-select-option{% if isSelected %} ef-select-option-active{% endif %}" value="{{ node.value }}" id="{{ random() }}" style="padding-left: {{ 10 + level * 16 }}px;">
+                {%- if children|length -%}
+                    <button type="button" class="ef-select-tree-toggle" aria-expanded="false" tabindex="-1"><i class="fa-solid fa-caret-right"></i></button>
+                {%- else -%}
+                    <span class="ef-select-tree-spacer" aria-hidden="true"></span>
+                {%- endif -%}
+                <span class="ef-select-option-content">{{ node.label }}</span>
+            </div>
+            {%- if children|length -%}
+                <ul class="ef-select-tree-children">{{ _self.tree_select_options(children, level + 1, selectedValues) }}</ul>
+            {%- endif -%}
+        </li>
+    {%- endfor -%}
+{%- endmacro -%}
+
+{%- block tree_choice_widget -%}
+    {{- block('choice_widget') -}}
+{%- endblock tree_choice_widget -%}
+
 {%- block choice_widget_collapsed -%}
     {% set selectInputId = random() %}
     {% set selectContentId = random() %}
@@ -474,6 +498,7 @@
       data-multiple="{{ isMultiple ? 'true' : 'false' }}"
       data-searchable="{{ isSearchable ? 'true' : 'false' }}"
       data-clearable="{{ isClearable ? 'true' : 'false' }}"
+      {%- if tree is defined %} data-tree-mode="true"{% endif %}
       data-name="{{ full_name }}"
       {%- if isDisabled %} data-disabled="true"{% endif %}
       >
@@ -564,6 +589,9 @@
             <div class="ef-scrollbar ef-scrollbar-type-embed" style="">
               <div class="ef-scrollbar-container ef-select-dropdown-list-wrapper">
                 <ul class="ef-select-dropdown-list">
+                  {%- if tree is defined -%}
+                    {{- _self.tree_select_options(tree, 0, selectedValues) -}}
+                  {%- else -%}
                   {%- if preferred_choices|length > 0 -%}
                       {% set options = preferred_choices %}
                       {% set render_preferred_choices = true %}
@@ -575,6 +603,7 @@
                   {%- set options = choices -%}
                   {%- set render_preferred_choices = false -%}
                   {{- block('choice_widget_options') -}}
+                  {%- endif -%}
                 </ul>
               </div>
             </div>

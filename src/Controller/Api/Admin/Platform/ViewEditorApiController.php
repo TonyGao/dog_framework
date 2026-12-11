@@ -489,6 +489,11 @@ class ViewEditorApiController extends AbstractController
                 if ($clearable !== '') {
                     $config['clearable'] = $clearable === 'true';
                 }
+                // 树形下拉菜单 / tree-mode select
+                $treeMode = $node->getAttribute('data-tree-mode');
+                if ($treeMode !== '') {
+                    $config['tree'] = $treeMode === 'true';
+                }
                 $relatedCompany = $node->getAttribute('data-related-company');
                 if ($relatedCompany !== '') {
                     $config['relatedCompany'] = $relatedCompany;
