@@ -791,7 +791,10 @@ class ViewEditorController extends BaseController
         // Cascader / multi-level / tree select duplicate the tree-enabled select: hidden from the palette;
         // legacy designs keep rendering through option-tree.js / tree-select.js.
         ['kind' => 'field', 'id' => 'transfer', 'icon' => 'fa-solid fa-right-left'],
-        ['kind' => 'field', 'id' => 'dataSource', 'icon' => 'fa-solid fa-database'],
+        // 「数据源」是未实现的占位控件（无 Form 类型/字段映射/运行期逻辑），已从组件库移除；
+        // 历史设计中若残留 dataSource 类型，运行期退化为普通文本控件。
+        // "Data source" was an unimplemented placeholder (no form type/field map/runtime), removed
+        // from the palette; legacy dataSource fields fall back to plain text at runtime.
       ],
       'intl' => [
         ['kind' => 'field', 'id' => 'country', 'icon' => 'fa-solid fa-flag'],
