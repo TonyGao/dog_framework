@@ -597,6 +597,70 @@ class FormFieldRenderer
         return $resolve($value);
     }
 
+    /**
+     * 把带 parent 的扁平内联选项建成树 / build a tree from flat inline choices with parent.
+     *
+     * @param list<array{value?:string,label?:string,parent?:string}> $choices
+     * @return list<array{value:string,label:string,children:list<array>}>
+     */
+    private function buildChoiceTree(array $choices): array
+    {
+        $meta = [];
+        $order = [];
+        foreach ($choices as $choice) {
+            if (!\is_array($choice)) {
+                continue;
+            }
+            $label = trim((string) ($choice['label'] ?? ''));
+            $value = trim((string) ($choice['value'] ?? ''));
+            if ('' === $value && '' === $label) {
+                continue;
+            }
+            if ('' === $value) {
+                $value = $label;
+            }
+            if ('' === $label) {
+                $label = $value;
+            }
+            if (isset($meta[$value])) {
+                continue;
+            }
+            $parent = trim((string) ($choice['parent'] ?? ''));
+            if ($parent === $value) {
+                $parent = '';
+            }
+            $meta[$value] = ['value' => $value, 'label' => $label, 'parent' => $parent];
+            $order[] = $value;
+        }
+
+        $childrenByParent = ['' => []];
+        $seen = [];
+        foreach ($order as $value) {
+            $parent = (string) $meta[$value]['parent'];
+            if ('' !== $parent && !isset($seen[$parent])) {
+                $parent = '';
+            }
+            $meta[$value]['parent'] = $parent;
+            $childrenByParent[$parent][] = $value;
+            $seen[$value] = true;
+        }
+
+        $build = function (string $parent) use (&$build, $childrenByParent, $meta): array {
+            $out = [];
+            foreach ($childrenByParent[$parent] ?? [] as $value) {
+                $out[] = [
+                    'value' => $value,
+                    'label' => $meta[$value]['label'],
+                    'children' => $build($value),
+                ];
+            }
+
+            return $out;
+        };
+
+        return $build('');
+    }
+
     private function restoreValue(string $type, $value)
     {
         if (\is_string($value) && '' !== $value && \in_array($type, ['date', 'datetime', 'time', 'month'], true)) {
@@ -1033,6 +1097,9 @@ class FormFieldRenderer
                     $choices[(string) $choice['label']] = (string) $choice['value'];
                 }
                 $options['choice_translation_domain'] = 'messages';
+            }
+            if ($treeMode && null === $tree && !empty($config['choices'])) {
+                $tree = $this->buildChoiceTree((array) $config['choices']);
             }
             // 单选/复选始终以展开的选项组渲染，即使选项尚未配置，也与设计器组件一致；
             // 否则 Symfony 会退化成下拉框样式。

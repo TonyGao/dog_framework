@@ -2216,3 +2216,29 @@ input:checked + .slider:before {
   outline: 2px solid rgba(21, 94, 239, .2);
   outline-offset: 1px;
 }
+
+/* 内联选项树形配置：上级选项 / inline tree choices: parent selector */
+.ef-choice-row { flex-wrap: wrap; }
+
+.ef-choice-parent-row {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 1px 22px;
+  color: #94a3b8;
+  font-size: 11.5px;
+}
+
+.ef-choice-parent-label {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.ef-choice-parent {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 26px;
+  padding: 0 6px;
+  font-size: 12px;
+}

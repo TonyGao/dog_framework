@@ -167,35 +167,81 @@ class ViewOptionBindingService
     /**
      * 归一化画布选项 / normalize canvas choices.
      *
-     * @return list<array{value:string,label:string,state:bool}>
+     * 同时兼容两种输入：已嵌套的 children，以及带 parent 的扁平列表；输出统一的嵌套树。
+     * Supports both nested children and a flat list with parent, returning a nested tree.
+     *
+     * @return list<array{value:string,label:string,state:bool,children?:list<array>}>
      */
     private function normalizeItems(array $choices): array
     {
-        $items = [];
+        $flat = [];
+        $walk = function (array $rows, string $parentValue = '') use (&$walk, &$flat): void {
+            foreach ($rows as $choice) {
+                if (!\is_array($choice)) {
+                    continue;
+                }
+                $label = trim((string) ($choice['label'] ?? ''));
+                $value = trim((string) ($choice['value'] ?? ''));
+                if ('' === $label && '' === $value) {
+                    continue;
+                }
+                if ('' === $value) {
+                    $value = $label;
+                }
+                if ('' === $label) {
+                    $label = $value;
+                }
+                if (isset($flat[$value])) {
+                    continue;
+                }
+                $parent = trim((string) ($choice['parent'] ?? $parentValue));
+                if ($parent === $value) {
+                    $parent = '';
+                }
+                $flat[$value] = ['value' => $value, 'label' => $label, 'state' => true, 'parent' => $parent];
+                if (!empty($choice['children']) && \is_array($choice['children'])) {
+                    $walk($choice['children'], $value);
+                }
+            }
+        };
+        $walk($choices);
+
+        // 只允许引用排在前面的选项，避免环 / only allow earlier parents to avoid cycles
+        $ordered = [];
         $seen = [];
-        foreach ($choices as $choice) {
-            if (!\is_array($choice)) {
-                continue;
+        foreach ($flat as $value => $item) {
+            $parent = (string) ($item['parent'] ?? '');
+            if ('' !== $parent && !isset($seen[$parent])) {
+                $parent = '';
             }
-            $label = trim((string) ($choice['label'] ?? ''));
-            $value = trim((string) ($choice['value'] ?? ''));
-            if ('' === $label && '' === $value) {
-                continue;
-            }
-            if ('' === $value) {
-                $value = $label;
-            }
-            if ('' === $label) {
-                $label = $value;
-            }
-            if (isset($seen[$value])) {
-                continue;
-            }
+            $item['parent'] = $parent;
+            $ordered[$value] = $item;
             $seen[$value] = true;
-            $items[] = ['value' => $value, 'label' => $label, 'state' => true];
         }
 
-        return $items;
+        $childrenByParent = ['' => []];
+        foreach ($ordered as $value => $item) {
+            $parent = (string) ($item['parent'] ?? '');
+            if ('' === $parent || !isset($ordered[$parent])) {
+                $parent = '';
+            }
+            $childrenByParent[$parent][] = $value;
+        }
+        $build = function (string $parent) use (&$build, $childrenByParent, $ordered): array {
+            $out = [];
+            foreach ($childrenByParent[$parent] ?? [] as $value) {
+                $node = ['value' => $ordered[$value]['value'], 'label' => $ordered[$value]['label'], 'state' => true];
+                $children = $build($value);
+                if ([] !== $children) {
+                    $node['children'] = $children;
+                }
+                $out[] = $node;
+            }
+
+            return $out;
+        };
+
+        return $build('');
     }
 
     /**

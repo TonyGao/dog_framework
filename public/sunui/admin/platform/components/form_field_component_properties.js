@@ -4910,7 +4910,8 @@
             if (value === '' && label === '') { return; }
             if (value === '') { value = label; }
             if (label === '') { label = value; }
-            out.push({ value: value, label: label });
+            var parent = String(c.parent == null ? '' : c.parent).trim();
+            out.push({ value: value, label: label, parent: parent });
         });
         return out;
     }
@@ -4955,17 +4956,28 @@
                 .appendTo($box);
             return;
         }
+        var isTreeEditor = currentWidgetType() === 'select'
+            && currentLabel && currentLabel.attr('data-tree-mode') === 'true';
+        var depthMap = {};
         var seen = [];
         list.forEach(function (c, idx) {
             var value = String(c.value || '');
             if (value === '') { value = nextChoiceValue(seen); }
+            var parent = String(c.parent == null ? '' : c.parent).trim();
+            if (parent && depthMap[parent] === undefined) { parent = ''; }
+            var depth = parent ? depthMap[parent] + 1 : 0;
+            depthMap[value] = depth;
             seen.push({ value: value });
 
-            var $row = $('<div class="ef-choice-row"></div>').attr('data-value', value);
+            var $row = $('<div class="ef-choice-row"></div>')
+                .attr('data-value', value)
+                .attr('data-parent', parent)
+                .attr('data-depth', depth);
 
             // 序号同时提示内部值 / the index hints at the internal value
             $('<span class="ef-choice-index"></span>')
                 .text(idx + 1)
+                .css('margin-left', (isTreeEditor ? depth * 10 : 0) + 'px')
                 .attr('title', t('formFieldComp.choiceValueTip', { value: value }))
                 .appendTo($row);
 
@@ -4988,24 +5000,52 @@
                 .html('<i class="fa-regular fa-trash-can"></i>')
                 .appendTo($actions);
 
+            if (isTreeEditor) {
+                var $parentRow = $('<div class="ef-choice-parent-row"></div>');
+                $('<span class="ef-choice-parent-label"></span>')
+                    .text(t('formFieldComp.choiceParent'))
+                    .appendTo($parentRow);
+                var $parent = $('<select class="ef-input ef-input-size-small ef-choice-parent"></select>');
+                $parent.append($('<option value=""></option>').text(t('formFieldComp.choiceParentNone')));
+                for (var p = 0; p < idx; p++) {
+                    var pc = list[p];
+                    var pv = String(pc.value || '');
+                    var pDepth = depthMap[pv] === undefined ? 0 : depthMap[pv];
+                    $parent.append($('<option></option>')
+                        .attr('value', pv)
+                        .text('— '.repeat(pDepth) + String(pc.label || pv)));
+                }
+                $parent.val(parent);
+                $parentRow.append($parent);
+                $row.append($parentRow);
+            }
+
             $box.append($row);
         });
     }
 
     function collectChoiceRows(includeEmpty) {
         var list = [];
+        var seen = [];
         $('#form-choice-items .ef-choice-row').each(function () {
             var $row = $(this);
             var label = String($row.find('.ef-choice-label').val() || '').trim();
             var value = String($row.attr('data-value') || '').trim();
+            var parent = String($row.attr('data-parent') || '').trim();
+            if (parent && seen.indexOf(parent) === -1) { parent = ''; }
             if (label === '') {
                 if (includeEmpty) {
-                    list.push({ value: value, label: '' });
+                    var emptyItem = { value: value, label: '' };
+                    if (parent) { emptyItem.parent = parent; }
+                    list.push(emptyItem);
                 }
                 return;
             }
             if (value === '') { value = nextChoiceValue(list); }
-            list.push({ value: value, label: label });
+            var item = { value: value, label: label };
+            if (parent) { item.parent = parent; }
+            list.push(item);
+            seen.push(value);
         });
         return list;
     }
@@ -5162,7 +5202,12 @@
                 } catch (e) { parsed = null; }
                 var values = (parsed && parsed.values) || [];
                 cb(values.map(function (v) {
-                    return { value: String(v.value == null ? '' : v.value), label: String(v.label == null ? v.value : v.label) };
+                    return {
+                        value: String(v.value == null ? '' : v.value),
+                        label: String(v.label == null ? v.value : v.label),
+                        parent: String(v.parent == null ? '' : v.parent),
+                        level: Number(v.level == null ? 0 : v.level)
+                    };
                 }));
             })
             .fail(function () { cb([]); });
@@ -5216,7 +5261,12 @@
                 if (!values.length) { return; }
                 // 服务端规范后的值 / canonical values from the server
                 var canonical = values.map(function (v) {
-                    return { value: String(v.value == null ? '' : v.value), label: String(v.label == null ? v.value : v.label) };
+                    return {
+                        value: String(v.value == null ? '' : v.value),
+                        label: String(v.label == null ? v.value : v.label),
+                        parent: String(v.parent == null ? '' : v.parent),
+                        level: Number(v.level == null ? 0 : v.level)
+                    };
                 });
                 // 同源联动：更新所有绑定该选项集的控件 / refresh every field bound to the same set
                 refreshWidgetsForOptionSet(setCode, canonical);
@@ -5246,8 +5296,8 @@
             if ($refWidget.length) { $refWidget.removeAttr('data-choices'); }
         }
         $('#prop-item-option-set').toggle(mode === 'ref');
-        // 树形展示只对引用选项集的「下拉菜单」有意义 / tree view only applies to ref-bound selects
-        $('[data-property="select-tree"]').toggle(mode === 'ref' && currentWidgetType() === 'select');
+        // 树形展示只对「下拉菜单」有意义；内联/引用都可用 / tree view applies to selects, inline or ref
+        $('[data-property="select-tree"]').toggle(currentWidgetType() === 'select');
         // 引用选项集时也保留选项列表：可直接编辑并同步回选项集
         // Keep the option list in ref mode too: it is editable and synced back to the set.
         $('#prop-item-choices').toggle(isChoiceEditor);
@@ -5330,7 +5380,15 @@
         var $row = $(this).closest('.ef-choice-row');
         var from = $('#form-choice-items .ef-choice-row').index($row);
         if (from < 0) { from = parseInt($(this).attr('data-index'), 10) || 0; }
+        var removed = list[from] || null;
         list.splice(from, 1);
+        if (removed && removed.value) {
+            list.forEach(function (item) {
+                if (String(item.parent || '') === String(removed.value)) {
+                    if (removed.parent) { item.parent = removed.parent; } else { delete item.parent; }
+                }
+            });
+        }
         renderChoiceEditor(list);
         persistChoices(collectChoiceRows(false));
         refreshDefaultChoices();
@@ -5353,6 +5411,14 @@
         persistChoices(collectChoiceRows());
     });
     $(document).on('change', '#form-choice-items .ef-choice-label', function () {
+        refreshDefaultChoices();
+    });
+    $(document).on('change', '#form-choice-items .ef-choice-parent', function () {
+        var $row = $(this).closest('.ef-choice-row');
+        $row.attr('data-parent', String($(this).val() || ''));
+        var list = collectChoiceRows(true);
+        renderChoiceEditor(list);
+        persistChoices(collectChoiceRows(false));
         refreshDefaultChoices();
     });
     $(document).on('click', '#form-choice-batch-toggle', openChoiceBatchModal);
@@ -5425,6 +5491,11 @@
         $('#form-option-mode').val(mode);
         fillOptionSetSelect(d.optionSetCode || '');
         applyOptionModeUi(mode);
+        var treeOn = !!d.tree;
+        if (currentLabel) { currentLabel.attr('data-tree-mode', treeOn ? 'true' : 'false'); }
+        var $treeWidget = panelWidget();
+        if ($treeWidget.length) { $treeWidget.attr('data-tree-mode', treeOn ? 'true' : 'false'); }
+        setSwitchState($('#form-select-tree-wrapper'), treeOn);
         var type = currentWidgetType();
 
         if (mode !== 'ref') {
@@ -5955,6 +6026,8 @@
             currentLabel.attr('data-tree-mode', on ? 'true' : 'false');
             var $widget = panelWidget();
             if ($widget.length) { $widget.attr('data-tree-mode', on ? 'true' : 'false'); }
+            // 树形开关切换后显示/隐藏「上级选项」/ toggle parent controls in the choice editor
+            renderChoiceEditor(currentChoiceList());
         }, 0);
     });
 

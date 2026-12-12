@@ -214,13 +214,15 @@ class OptionResolver
     private function flattenTree(array $tree): array
     {
         $out = [];
-        $walk = function (array $nodes) use (&$walk, &$out): void {
+        $walk = function (array $nodes, string $parentValue = '', int $level = 0) use (&$walk, &$out): void {
             foreach ($nodes as $node) {
                 $children = $node['children'] ?? [];
                 unset($node['children']);
+                $node['parent'] = $parentValue;
+                $node['level'] = $level;
                 $out[] = $node;
                 if ($children) {
-                    $walk($children);
+                    $walk($children, (string) $node['value'], $level + 1);
                 }
             }
         };
@@ -244,6 +246,8 @@ class OptionResolver
                 'label' => $label,
                 'color' => $node['color'] ?? null,
                 'icon' => $node['icon'] ?? null,
+                'parent' => $node['parent'] ?? null,
+                'level' => $node['level'] ?? 0,
                 'children' => $children ? $this->localize($children, $locale) : [],
             ];
         }

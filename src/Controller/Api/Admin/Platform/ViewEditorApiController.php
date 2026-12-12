@@ -1101,8 +1101,24 @@ class ViewEditorApiController extends AbstractController
                 continue;
             }
             $seenValues[$value] = true;
-            $choices[] = ['value' => $value, 'label' => $label];
+            $parent = trim((string) ($choice['parent'] ?? ''));
+            $row = ['value' => $value, 'label' => $label];
+            if ('' !== $parent && $parent !== $value) {
+                $row['parent'] = $parent;
+            }
+            $choices[] = $row;
         }
+
+        // 只允许引用排在前面的选项，天然避免环 / only allow earlier parents, avoiding cycles
+        $seenOrder = [];
+        foreach ($choices as &$choiceRow) {
+            $parent = (string) ($choiceRow['parent'] ?? '');
+            if ('' !== $parent && !isset($seenOrder[$parent])) {
+                unset($choiceRow['parent']);
+            }
+            $seenOrder[$choiceRow['value']] = true;
+        }
+        unset($choiceRow);
 
         return $choices;
     }
