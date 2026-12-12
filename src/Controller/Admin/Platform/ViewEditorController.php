@@ -783,12 +783,13 @@ class ViewEditorController extends BaseController
         ['kind' => 'field', 'id' => 'switch', 'icon' => 'fa-solid fa-toggle-on'],
         ['kind' => 'field', 'id' => 'radio', 'icon' => 'fa-regular fa-circle-dot'],
         ['kind' => 'field', 'id' => 'checkbox', 'icon' => 'fa-regular fa-square-check'],
-        ['kind' => 'field', 'id' => 'select', 'icon' => 'fa-solid fa-caret-down'],
-        // 级联 / 多级下拉与「下拉菜单 + 树形展示」重复：不再出现在组件库；
-        // 历史设计里的旧类型仍按原样渲染（option-tree.js），不影响已保存数据。
-        // Cascader / multi-level duplicate the tree-enabled select: hidden from the palette;
-        // legacy designs keep rendering through option-tree.js.
-        ['kind' => 'field', 'id' => 'treeSelect', 'icon' => 'fa-solid fa-sitemap'],
+        // 级联 / 多级 / 树形选择合并进「下拉菜单 + 树形展示」，搜索这些词仍能找到它。
+        // Cascader / multi-level / tree-select are merged into the tree-enabled Select; keep them searchable.
+        ['kind' => 'field', 'id' => 'select', 'icon' => 'fa-solid fa-caret-down', 'keywords' => 'formControl.selectKeywords'],
+        // 级联 / 多级 / 树形选择与「下拉菜单 + 树形展示」重复：不再出现在组件库；
+        // 历史设计里的旧类型仍按原样渲染（option-tree.js / tree-select.js），不影响已保存数据。
+        // Cascader / multi-level / tree select duplicate the tree-enabled select: hidden from the palette;
+        // legacy designs keep rendering through option-tree.js / tree-select.js.
         ['kind' => 'field', 'id' => 'transfer', 'icon' => 'fa-solid fa-right-left'],
         ['kind' => 'field', 'id' => 'dataSource', 'icon' => 'fa-solid fa-database'],
       ],
