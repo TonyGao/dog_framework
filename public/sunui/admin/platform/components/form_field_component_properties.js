@@ -2391,7 +2391,7 @@
             regularBgPicker = new ColorPicker({
                 container: document.body,
                 defaultColor: '#FFFFFF',
-                themeColor: (window.__GENERAL_CONFIG__ && window.__GENERAL_CONFIG__.themeColor) || '#165DFF',
+                // 常规底色不提供「框架主题色」快捷色块 / no framework theme shortcut for the regular background
                 onChange: function(color) {
                     if (color.toUpperCase() === '#FFFFFF') {
                         if (currentLabel) {
