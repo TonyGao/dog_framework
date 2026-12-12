@@ -1,0 +1,24 @@
+{%- block country_region_widget -%}
+<div class="ef-country-region"
+     data-target="{{ id }}"
+     data-regions-url="{{ regions_url|e('html_attr') }}"
+     data-placeholder-country="{{ country_placeholder|trans|e('html_attr') }}"
+     data-placeholder-region="{{ region_placeholder|trans|e('html_attr') }}"
+     data-empty-region="{{ 'formControl.countryRegionEmpty'|trans|e('html_attr') }}"
+     data-loading-region="{{ 'formControl.countryRegionLoading'|trans|e('html_attr') }}">
+    <input type="hidden" id="{{ id }}" name="{{ full_name }}" value="{{ value|default('')|e('html_attr') }}">
+    <span class="ef-country-region-field">
+        <select class="ef-input ef-input-size-small ef-country-region-country"{% if disabled|default(false) %} disabled="disabled"{% endif %}>
+            <option value="">{{ country_placeholder|trans }}</option>
+            {%- for country in countries -%}
+                <option value="{{ country.value|e('html_attr') }}">{{ country.label }}</option>
+            {%- endfor -%}
+        </select>
+    </span>
+    <span class="ef-country-region-field">
+        <select class="ef-input ef-input-size-small ef-country-region-region" disabled="disabled"{% if disabled|default(false) %} disabled="disabled"{% endif %}>
+            <option value="">{{ region_placeholder|trans }}</option>
+        </select>
+    </span>
+</div>
+{%- endblock country_region_widget -%}

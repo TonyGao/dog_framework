@@ -1,0 +1,115 @@
+<?php
+
+namespace App\Service\Form;
+
+use Symfony\Component\Intl\Countries;
+
+/**
+ * 国家 → 地区/州省 选项 / Country → region (ISO 3166-2) options.
+ *
+ * 国家名称来自 symfony/intl；一级行政区名称来自 CLDR subdivisions 数据。
+ * Country names come from symfony/intl; subdivisions come from the bundled CLDR data.
+ */
+final class CountryRegionOptions
+{
+    private const DATA_FILE = __DIR__ . '/Data/country_regions.json';
+
+    /** 中国省级名称（CLDR 只有英文，这里补中文）/ Chinese names for China's province-level divisions. */
+    private const CN_LABELS = [
+        '71' => '台湾省',
+        '91' => '香港特别行政区',
+        '92' => '澳门特别行政区',
+        'AH' => '安徽省',
+        'BJ' => '北京市',
+        'CQ' => '重庆市',
+        'FJ' => '福建省',
+        'GD' => '广东省',
+        'GS' => '甘肃省',
+        'GX' => '广西壮族自治区',
+        'GZ' => '贵州省',
+        'HA' => '河南省',
+        'HB' => '湖北省',
+        'HE' => '河北省',
+        'HI' => '海南省',
+        'HL' => '黑龙江省',
+        'HN' => '湖南省',
+        'JL' => '吉林省',
+        'JS' => '江苏省',
+        'JX' => '江西省',
+        'LN' => '辽宁省',
+        'NX' => '宁夏回族自治区',
+        'QH' => '青海省',
+        'SC' => '四川省',
+        'SD' => '山东省',
+        'SH' => '上海市',
+        'SN' => '陕西省',
+        'SX' => '山西省',
+        'TJ' => '天津市',
+        'XJ' => '新疆维吾尔自治区',
+        'XZ' => '西藏自治区',
+        'YN' => '云南省',
+        'ZJ' => '浙江省',
+    ];
+
+    /** @var array<string, array<string, string>>|null */
+    private static ?array $data = null;
+
+    /** @return array<int, array{value:string,label:string}> */
+    public static function countries(?string $locale = null): array
+    {
+        try {
+            $names = Countries::getNames($locale);
+        } catch (\Throwable $e) {
+            $names = Countries::getNames('en');
+        }
+
+        $out = [];
+        foreach ($names as $code => $label) {
+            $out[] = ['value' => strtoupper((string) $code), 'label' => (string) $label];
+        }
+        usort($out, static fn (array $a, array $b): int => strcmp($a['label'], $b['label']));
+
+        return $out;
+    }
+
+    /** @return array<int, array{value:string,label:string}> */
+    public static function regions(string $country, ?string $locale = null): array
+    {
+        $country = strtoupper($country);
+        if (!preg_match('/^[A-Z]{2}$/', $country)) {
+            return [];
+        }
+
+        $data = self::data();
+        $regions = $data[$country] ?? [];
+        if ($regions === []) {
+            return [];
+        }
+
+        $isZh = $locale !== null && str_starts_with(str_replace('-', '_', strtolower($locale)), 'zh');
+        $out = [];
+        foreach ($regions as $code => $label) {
+            if ('CN' === $country && $isZh && isset(self::CN_LABELS[$code])) {
+                $label = self::CN_LABELS[$code];
+            }
+            $out[] = ['value' => $country . '-' . $code, 'label' => (string) $label];
+        }
+        usort($out, static fn (array $a, array $b): int => strcmp($a['label'], $b['label']));
+
+        return $out;
+    }
+
+    /** @return array<string, array<string, string>> */
+    private static function data(): array
+    {
+        if (self::$data !== null) {
+            return self::$data;
+        }
+
+        $raw = @file_get_contents(self::DATA_FILE);
+        $decoded = $raw !== false ? json_decode($raw, true) : null;
+        self::$data = \is_array($decoded) ? $decoded : [];
+
+        return self::$data;
+    }
+}

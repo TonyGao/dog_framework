@@ -798,8 +798,9 @@ class ViewEditorController extends BaseController
       ],
       'intl' => [
         ['kind' => 'field', 'id' => 'country', 'icon' => 'fa-solid fa-flag'],
+        ['kind' => 'field', 'id' => 'countryRegion', 'icon' => 'fa-solid fa-map-location-dot'],
         ['kind' => 'field', 'id' => 'language', 'icon' => 'fa-solid fa-language'],
-        ['kind' => 'field', 'id' => 'locale', 'icon' => 'fa-solid fa-globe'],
+        ['kind' => 'field', 'id' => 'locale', 'icon' => 'fa-solid fa-globe', 'keywords' => 'formControl.localeKeywords'],
         ['kind' => 'field', 'id' => 'timezone', 'icon' => 'fa-solid fa-earth-americas'],
         ['kind' => 'field', 'id' => 'currency', 'icon' => 'fa-solid fa-coins'],
       ],

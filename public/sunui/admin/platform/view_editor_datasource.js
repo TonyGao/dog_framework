@@ -308,6 +308,9 @@
         return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px;"><input type="text" class="ef-input ef-input-size-medium" readonly placeholder="' + esc(t('formControl.pickCascade')) + '"></span>';
       case 'multiLevelSelect':
         return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px;"><input type="text" class="ef-input ef-input-size-medium" readonly placeholder="' + esc(t('formControl.pickMultiLevel')) + '"></span>';
+      case 'countryRegion':
+        // 国家 → 地区/州省：两个联动选择器 / country → region: two linked selects
+        return '<span class="ef-country-region" style="display:flex;gap:8px;width:100%;"><span class="ef-country-region-field" style="flex:1 1 0;min-width:0;"><span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px;"><input type="text" class="ef-input ef-input-size-medium" readonly placeholder="' + esc(t('formControl.countryRegionCountry')) + '"></span></span><span class="ef-country-region-field" style="flex:1 1 0;min-width:0;"><span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px;"><input type="text" class="ef-input ef-input-size-medium" readonly placeholder="' + esc(t('formControl.countryRegionRegion')) + '"></span></span></span>';
       case 'dataSource':
         return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px;"><input type="text" class="ef-input ef-input-size-medium" readonly placeholder="' + esc(t('formControl.pickDataSource')) + '"></span>';
       case 'relatedForm':

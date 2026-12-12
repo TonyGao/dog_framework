@@ -1,0 +1,44 @@
+/* 国家 → 地区/州省级联 / country → region cascader */
+.ef-country-region {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.ef-country-region-field {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.ef-country-region-field .ef-input {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 0 10px;
+  border: 1px solid #a7a7a7;
+  border-radius: 6px;
+  background: #fff;
+  color: #1d2129;
+  font-size: 14px;
+}
+
+.ef-country-region-field .ef-input:focus {
+  border-color: #165dff;
+  outline: none;
+  box-shadow: 0 0 0 2px rgb(22 93 255 / 12%);
+}
+
+.ef-country-region-field .ef-input:disabled {
+  background: #f7f8fa;
+  color: #c9cdd4;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .ef-country-region {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

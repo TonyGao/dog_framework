@@ -3174,7 +3174,7 @@
     // 纯展示/无输入语义的控件不提供默认值 / display-only controls have no meaningful default
     var DV_NO_DEFAULT = ['section', 'divider', 'staticText', 'descriptionText', 'badge', 'progress', 'signature',
         'image', 'file', 'attachment', 'location', 'autoNumber', 'formula', 'duration', 'collection', 'embed',
-        'link', 'relationSummary', 'entityRef', 'relatedForm', 'dataSource', 'regionAddress', 'address',
+        'link', 'relationSummary', 'entityRef', 'relatedForm', 'dataSource', 'regionAddress', 'address', 'countryRegion',
         'transfer'];
 
     var dvScopeInstance = null;

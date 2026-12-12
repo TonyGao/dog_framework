@@ -2,6 +2,7 @@
 
 namespace App\Service\Form;
 
+use App\Form\Common\CountryRegionType;
 use App\Form\Common\DepartmentType;
 use App\Form\Common\RegionAddressType;
 use App\Form\Common\SignatureType;
@@ -95,6 +96,7 @@ final class FieldTypeMap
         'collection' => ['form' => \Symfony\Component\Form\Extension\Core\Type\CollectionType::class, 'column' => null, 'stores' => true, 'relation' => 'oneToMany'],
 
         'country' => ['form' => CountryType::class, 'column' => ['type' => 'string', 'length' => 2], 'stores' => true],
+        'countryRegion' => ['form' => CountryRegionType::class, 'column' => ['type' => 'json'], 'stores' => true],
         'language' => ['form' => LanguageType::class, 'column' => ['type' => 'string', 'length' => 10], 'stores' => true],
         'locale' => ['form' => LocaleType::class, 'column' => ['type' => 'string', 'length' => 10], 'stores' => true],
         'timezone' => ['form' => TimezoneType::class, 'column' => ['type' => 'string', 'length' => 64], 'stores' => true],

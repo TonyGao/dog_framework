@@ -11,6 +11,7 @@ twig:
         - 'form/ef_ui_form_theme_signature.html.twig'
         - 'form/ef_ui_form_theme_tree_select.html.twig'
         - 'form/ef_ui_form_theme_transfer.html.twig'
+        - 'form/ef_ui_form_theme_country_region.html.twig'
         - 'form/ef_ui_form_theme_region_address.html.twig'
     # extensions:
     #     - App\Twig\TwigExtension

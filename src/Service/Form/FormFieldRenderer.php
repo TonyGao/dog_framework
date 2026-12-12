@@ -7,6 +7,7 @@ use App\Lib\Str;
 use App\Entity\Platform\View;
 use App\Entity\Platform\ViewField;
 use App\Form\Common\CollectionEntryType;
+use App\Form\Common\CountryRegionType;
 use App\Form\Common\OptionTreeType;
 use App\Form\Common\OrgSelectorType;
 use App\Form\Common\RegionAddressType;
@@ -852,6 +853,14 @@ class FormFieldRenderer
             $formType = OptionTreeType::class;
             $options['tree'] = $this->optionResolver->resolve((string) $config['optionSetCode'], ['version' => 'latest']);
             $options['mode'] = 'cascadeSelect' === $fieldType ? 'cascade' : 'multilevel';
+            $options['mapped'] = false;
+        }
+
+        // 国家 → 地区/州省级联 / country → region cascader (ISO 3166-2)
+        if ('countryRegion' === $fieldType) {
+            $locale = \Locale::getDefault();
+            $formType = CountryRegionType::class;
+            $options['countries'] = \App\Service\Form\CountryRegionOptions::countries($locale);
             $options['mapped'] = false;
         }
 

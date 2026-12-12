@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Tests\App\Form;
+
+use App\Service\Form\CountryRegionOptions;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * 国家 → 地区/州省数据 / country → region dataset.
+ */
+class CountryRegionOptionsTest extends TestCase
+{
+    public function testCountriesAreLocalizedIsoCodes(): void
+    {
+        $countries = CountryRegionOptions::countries('zh_CN');
+        $map = [];
+        foreach ($countries as $item) {
+            $map[$item['value']] = $item['label'];
+        }
+        self::assertArrayHasKey('CN', $map);
+        self::assertArrayHasKey('US', $map);
+    }
+
+    public function testChinaRegionsUseChineseLabels(): void
+    {
+        $regions = CountryRegionOptions::regions('CN', 'zh_CN');
+        $map = [];
+        foreach ($regions as $item) {
+            $map[$item['value']] = $item['label'];
+        }
+        self::assertSame('浙江省', $map['CN-ZJ']);
+        self::assertSame('北京市', $map['CN-BJ']);
+    }
+
+    public function testUsRegionsUseEnglishLabels(): void
+    {
+        $regions = CountryRegionOptions::regions('US', 'en');
+        $map = [];
+        foreach ($regions as $item) {
+            $map[$item['value']] = $item['label'];
+        }
+        self::assertSame('California', $map['US-CA']);
+    }
+
+    public function testInvalidCountryReturnsEmpty(): void
+    {
+        self::assertSame([], CountryRegionOptions::regions('', 'zh_CN'));
+        self::assertSame([], CountryRegionOptions::regions('X1', 'zh_CN'));
+    }
+}
