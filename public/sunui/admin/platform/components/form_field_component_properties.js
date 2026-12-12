@@ -5915,7 +5915,13 @@
             url: '/api/admin/option/views/' + vid + '/field-binding',
             method: 'POST',
             contentType: 'application/json',
-            data: JSON.stringify({ fieldName: fieldName, optionMode: $('#form-option-mode').val(), optionSetCode: $('#form-option-set').val() || null })
+            data: JSON.stringify({
+                fieldName: fieldName,
+                fieldLabel: currentLabel.attr('data-field-alias') || currentLabel.attr('data-field-label') || fieldName,
+                fieldType: currentWidgetType(),
+                optionMode: $('#form-option-mode').val(),
+                optionSetCode: $('#form-option-set').val() || null
+            })
         }).done(function (res) {
             afterOptionBinding(res.data || {}, labelAtSave);
         }).fail(function (xhr) { notifyOptionError(xhr); });
@@ -6343,7 +6349,13 @@
             url: '/api/admin/option/views/' + vid + '/field-promote',
             method: 'POST',
             contentType: 'application/json',
-            data: JSON.stringify({ fieldName: nameDialogFieldName, name: name })
+            data: JSON.stringify({
+                fieldName: nameDialogFieldName,
+                name: name,
+                fieldLabel: currentLabel ? (currentLabel.attr('data-field-alias') || currentLabel.attr('data-field-label') || nameDialogFieldName) : nameDialogFieldName,
+                fieldType: currentWidgetType(),
+                choices: currentChoiceList()
+            })
         }).done(function () {
             closeNameModal();
             optionSetsCache = null;

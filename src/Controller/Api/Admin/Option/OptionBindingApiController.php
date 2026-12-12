@@ -43,7 +43,7 @@ class OptionBindingApiController extends BaseController
         try {
             return ApiResponse::success(json_encode($service->listFields($id)));
         } catch (\InvalidArgumentException $e) {
-            return ApiResponse::error('', $e->getMessage());
+            return ApiResponse::fail($e->getMessage());
         }
     }
 
@@ -74,7 +74,7 @@ class OptionBindingApiController extends BaseController
         try {
             $result = $service->bindByFieldName($id, (string) ($payload['fieldName'] ?? ''), $payload);
         } catch (\InvalidArgumentException $e) {
-            return ApiResponse::error('', $e->getMessage());
+            return ApiResponse::fail($e->getMessage());
         }
 
         return ApiResponse::success(json_encode($result), 200, 'option.msg.bound');
@@ -86,9 +86,14 @@ class OptionBindingApiController extends BaseController
     {
         $payload = $request->toArray();
         try {
-            $result = $service->promoteByFieldName($id, (string) ($payload['fieldName'] ?? ''), isset($payload['name']) ? (string) $payload['name'] : null);
+            $result = $service->promoteByFieldName(
+                $id,
+                (string) ($payload['fieldName'] ?? ''),
+                isset($payload['name']) ? (string) $payload['name'] : null,
+                $payload
+            );
         } catch (\InvalidArgumentException $e) {
-            return ApiResponse::error('', $e->getMessage());
+            return ApiResponse::fail($e->getMessage());
         }
 
         return ApiResponse::success(json_encode($result), 200, 'option.msg.promoted');
@@ -110,7 +115,7 @@ class OptionBindingApiController extends BaseController
                 isset($payload['note']) ? (string) $payload['note'] : null
             );
         } catch (\InvalidArgumentException $e) {
-            return ApiResponse::error('', $e->getMessage());
+            return ApiResponse::fail($e->getMessage());
         }
 
         return ApiResponse::success(json_encode($result), 200, 'option.msg.updated');
@@ -122,7 +127,7 @@ class OptionBindingApiController extends BaseController
         try {
             $field = $service->bind($fieldId, $request->toArray());
         } catch (\InvalidArgumentException $e) {
-            return ApiResponse::error('', $e->getMessage());
+            return ApiResponse::fail($e->getMessage());
         }
 
         return ApiResponse::success(json_encode(['id' => (string) $field->getId()]), 200, 'option.msg.bound');
@@ -134,7 +139,7 @@ class OptionBindingApiController extends BaseController
         try {
             $result = $service->promote($fieldId);
         } catch (\InvalidArgumentException $e) {
-            return ApiResponse::error('', $e->getMessage());
+            return ApiResponse::fail($e->getMessage());
         }
 
         return ApiResponse::success(json_encode($result), 200, 'option.msg.promoted');
@@ -146,7 +151,7 @@ class OptionBindingApiController extends BaseController
         try {
             $result = $service->upgrade($id);
         } catch (\InvalidArgumentException $e) {
-            return ApiResponse::error('', $e->getMessage());
+            return ApiResponse::fail($e->getMessage());
         }
 
         return ApiResponse::success(json_encode($result), 200, 'option.msg.upgraded');

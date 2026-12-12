@@ -50,4 +50,23 @@ class ApiResponse extends Response
     $response->setContent(json_encode($data));
     return $response;
   }
+
+  /**
+   * 客户端/业务错误（如缺少参数、字段不存在），默认 422，避免把可预期的校验失败报成 500。
+   * Client/business error (bad payload, missing field) with a 4xx status instead of 500.
+   */
+  public static function fail(
+    $code = null,
+    $msg = null,
+    $status = 422
+  ) {
+    $response = new ApiResponse('', $status, ['Content-Type' => 'application/json'], $code, $msg);
+    $data = [
+        'code' => $code,
+        'message' => $msg,
+        'data' => null,
+    ];
+    $response->setContent(json_encode($data));
+    return $response;
+  }
 }

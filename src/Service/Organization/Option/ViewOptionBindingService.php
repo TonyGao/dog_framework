@@ -325,6 +325,40 @@ class ViewOptionBindingService
         return $this->em->getRepository(ViewField::class)->findOneBy(['view' => $view, 'fieldName' => $fieldName]);
     }
 
+    /**
+     * 设计器里的新控件在保存前还没有 ViewField；绑定选项集时先补一条占位记录，
+     * 保存设计时 extractAndPersistFieldConfig 会用画布上的真实类型/标签覆盖它。
+     * A new canvas control has no ViewField before the design is saved; create a placeholder
+     * row when binding, and the save pass overwrites it with the real type/label from the canvas.
+     */
+    private function ensureFieldByName(string $viewId, string $fieldName, array $data = []): ViewField
+    {
+        $field = $this->findFieldByName($viewId, $fieldName);
+        if ($field) {
+            return $field;
+        }
+
+        $view = $this->em->getRepository(View::class)->find($viewId)
+            ?? throw new \InvalidArgumentException('option.err.not_found');
+
+        $field = new ViewField();
+        $field->setView($view);
+        $field->setFieldName($fieldName);
+        $label = trim((string) ($data['fieldLabel'] ?? ''));
+        $field->setFieldLabel('' !== $label ? $label : $fieldName);
+        $type = trim((string) ($data['fieldType'] ?? ''));
+        $field->setFieldType('' !== $type ? $type : 'string');
+
+        $sortOrder = 0;
+        foreach ($this->em->getRepository(ViewField::class)->findBy(['view' => $view]) as $existing) {
+            $sortOrder = max($sortOrder, (int) $existing->getSortOrder());
+        }
+        $field->setSortOrder($sortOrder + 1);
+        $this->em->persist($field);
+
+        return $field;
+    }
+
     /** 按字段名读取绑定（供视图编辑器字段属性面板）/ Read binding by field name for the editor panel. */
     public function getFieldBinding(string $viewId, string $fieldName): array
     {
@@ -348,15 +382,29 @@ class ViewOptionBindingService
 
     public function bindByFieldName(string $viewId, string $fieldName, array $data): array
     {
-        $field = $this->findFieldByName($viewId, $fieldName) ?? throw new \InvalidArgumentException('option.err.field_not_found');
+        if ('' === trim($fieldName)) {
+            throw new \InvalidArgumentException('option.err.field_not_found');
+        }
+        $field = $this->ensureFieldByName($viewId, $fieldName, $data);
         $this->bind((string) $field->getId(), $data);
 
         return $this->getFieldBinding($viewId, $fieldName);
     }
 
-    public function promoteByFieldName(string $viewId, string $fieldName, ?string $name = null): array
+    public function promoteByFieldName(string $viewId, string $fieldName, ?string $name = null, array $data = []): array
     {
-        $field = $this->findFieldByName($viewId, $fieldName) ?? throw new \InvalidArgumentException('option.err.field_not_found');
+        if ('' === trim($fieldName)) {
+            throw new \InvalidArgumentException('option.err.field_not_found');
+        }
+        $field = $this->findFieldByName($viewId, $fieldName)
+            ?? $this->ensureFieldByName($viewId, $fieldName, $data);
+        // 新控件尚未保存时，内联选项只在画布上；用请求里的 choices 补进占位记录。
+        // A new unsaved control keeps inline choices on the canvas only; seed them from the request.
+        $config = $field->getConfig() ?? [];
+        if (empty($config['choices']) && !empty($data['choices']) && \is_array($data['choices'])) {
+            $config['choices'] = $data['choices'];
+            $field->setConfig($config);
+        }
 
         return $this->promote((string) $field->getId(), $name);
     }
