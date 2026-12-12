@@ -14,6 +14,11 @@
   cursor: not-allowed;
 }
 
+/* 设计器关闭圆角时，内部预览也不能保留 6px 圆角 / no 6px radius when the designer's rounded switch is off */
+.ef-form-widget.ef-widget-no-rounded > .ef-transfer-view {
+  border-radius: 2px;
+}
+
 .ef-transfer-view .ef-select-view-value {
   gap: 4px;
   flex-wrap: wrap;
