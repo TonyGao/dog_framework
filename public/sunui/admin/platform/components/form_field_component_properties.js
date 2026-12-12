@@ -3622,6 +3622,168 @@
         return '';
     }
 
+    var DV_SELECT_CHEVRON = '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" class="ef-icon ef-select-caret" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>';
+
+    /**
+     * 下拉菜单的默认值直接复用下拉菜单控件（树形时显示层级），
+     * 不再使用原生 select / 复选清单。
+     * The select default value reuses the real select widget (tree hierarchy when enabled)
+     * instead of a native select or checkbox list.
+     */
+    function dvRenderSelectDefault(value) {
+        var $c = $('#form-default-value-control');
+        if (!$c.length) { return; }
+        var labelAtRender = currentLabel;
+        var ph = t('formFieldComp.defaultValueSelect');
+        var multiple = readDataAttr(currentLabel, 'multiple', 'false') === 'true';
+        var treeMode = readDataAttr(currentLabel, 'tree-mode', 'false') === 'true';
+        var expandAll = readDataAttr(currentLabel, 'tree-expand', 'false') === 'true';
+        var chosen = [];
+        try {
+            chosen = value && String(value).charAt(0) === '[' ? JSON.parse(value) : (value ? [value] : []);
+        } catch (e) {
+            chosen = value ? [value] : [];
+        }
+        chosen = (chosen || []).map(function (v) { return String(v); });
+
+        var uid = 'dvsel_' + Date.now().toString(36) + Math.floor(Math.random() * 1000);
+        var $wrap = $('<div class="ef-dv-select"></div>').css({ width: '100%', position: 'relative' });
+        $c.empty().append($wrap);
+
+        dvFetchOptions(function (values) {
+            if (currentLabel !== labelAtRender) { return; }
+            if (!values.length) {
+                var $dvText = $('<input type="text" class="ef-input ef-input-size-small" style="width:100%;">')
+                    .attr('placeholder', ph).val(value || '')
+                    .on('input change', function () { dvSetValue($(this).val()); });
+                $c.empty().append(dvPanelInput($dvText));
+                return;
+            }
+
+            var labelMap = {};
+            values.forEach(function (v) {
+                labelMap[String(v.value == null ? '' : v.value)] = String(v.label == null ? v.value : v.label);
+            });
+            var selectedMap = {};
+            chosen.forEach(function (v) { selectedMap[v] = true; });
+
+            var optionHtml = '';
+            var counter = 0;
+            var makeOption = function (node, depth) {
+                counter += 1;
+                var val = String(node.value == null ? '' : node.value);
+                var label = String(node.label == null ? val : node.label);
+                var active = selectedMap[val] ? ' ef-select-option-active' : '';
+                if (!treeMode) {
+                    return '<li class="ef-select-option' + active + '" value="' + dvEsc(val) + '" id="' + uid + '_o' + counter + '">'
+                        + '<span class="ef-select-option-content">' + dvEsc(label) + '</span></li>';
+                }
+                var children = node.children || [];
+                var html = '<li class="ef-select-tree-node" data-depth="' + depth + '">'
+                    + '<div class="ef-select-option' + active + '" value="' + dvEsc(val) + '" id="' + uid + '_o' + counter + '" style="padding-left:' + (10 + depth * 16) + 'px;">';
+                if (children.length) {
+                    html += '<button type="button" class="ef-select-tree-toggle" aria-expanded="false" tabindex="-1"><i class="fa-solid fa-caret-right"></i></button>';
+                } else {
+                    html += '<span class="ef-select-tree-spacer" aria-hidden="true"></span>';
+                }
+                html += '<span class="ef-select-option-content">' + dvEsc(label) + '</span></div>';
+                if (children.length) {
+                    html += '<ul class="ef-select-tree-children">';
+                    children.forEach(function (child) { html += makeOption(child, depth + 1); });
+                    html += '</ul>';
+                }
+                return html + '</li>';
+            };
+
+            if (treeMode) {
+                var roots = choiceTreeFromList(values);
+                roots.forEach(function (node) { optionHtml += makeOption(node, 0); });
+            } else {
+                values.forEach(function (v) { optionHtml += makeOption(v, 0); });
+            }
+
+            var hiddenHtml = '';
+            if (multiple) {
+                chosen.forEach(function (v) {
+                    hiddenHtml += '<input type="hidden" component="select" name="dv_default" value="' + dvEsc(v) + '">';
+                });
+            } else {
+                hiddenHtml = '<input type="hidden" component="select" name="dv_default" value="' + dvEsc(chosen[0] || '') + '">';
+            }
+
+            var chipsHtml = '';
+            if (multiple) {
+                chosen.forEach(function (v) {
+                    var label = labelMap[v] !== undefined ? labelMap[v] : v;
+                    chipsHtml += '<span class="ef-select-chip" data-value="' + dvEsc(v) + '">'
+                        + '<span class="ef-select-chip-text">' + dvEsc(label) + '</span>'
+                        + '<i class="fa-solid fa-xmark ef-select-chip-close"></i></span>';
+                });
+            }
+            var singleLabel = (!multiple && chosen.length)
+                ? (labelMap[chosen[0]] !== undefined ? labelMap[chosen[0]] : chosen[0])
+                : '';
+            var hasValue = multiple ? chosen.length > 0 : singleLabel !== '';
+            var valueHtml = multiple ? chipsHtml : dvEsc(singleLabel);
+            var suffixHtml = hasValue
+                ? '<i class="fa-regular fa-circle-xmark"></i>'
+                : DV_SELECT_CHEVRON;
+
+            var viewHtml = '<span class="ef-select-view ef-select-view-single ef-select ef-select-view ef-select-view-size-medium ef-select-view-search'
+                + (multiple ? ' ef-select-view-multiple' : '') + '"'
+                + ' id="' + uid + '" contentid="' + uid + '_c"'
+                + ' data-multiple="' + (multiple ? 'true' : 'false') + '" data-searchable="true" data-clearable="true"'
+                + ' data-name="dv_default" data-placeholder="' + dvEsc(ph) + '"'
+                + (treeMode ? ' data-tree-mode="true"' : '')
+                + (expandAll ? ' data-tree-expand="true"' : '')
+                + ' chosen="' + (hasValue ? 'true' : 'false') + '" style="width:100%;">'
+                + '<input class="ef-select-view-input' + (!multiple && hasValue ? ' ef-select-view-input-hidden' : '') + '" placeholder="' + dvEsc(multiple && hasValue ? '' : ph) + '">'
+                + '<span class="ef-select-view-value' + (hasValue ? '' : ' ef-select-view-value-hidden') + '">' + valueHtml + '</span>'
+                + '<span class="ef-select-view-suffix"><span class="ef-select-view-icon">' + suffixHtml + '</span></span>'
+                + '</span>';
+
+            var panelHtml = '<div class="ef-trigger-popup ef-trigger-position-bl" trigger-placement="bl"'
+                + ' style="z-index: 1600; pointer-events: auto;" id="' + uid + '_c" parentId="' + uid + '">'
+                + '<div class="ef-trigger-popup-wrapper" style="transform-origin: 0 0;"><div class="ef-trigger-content">'
+                + '<div class="ef-select-dropdown"><div class="ef-scrollbar ef-scrollbar-type-embed"><div class="ef-scrollbar-container ef-select-dropdown-list-wrapper">'
+                + '<ul class="ef-select-dropdown-list">' + optionHtml + '</ul>'
+                + '</div></div></div></div></div></div>';
+
+            $wrap.append(hiddenHtml + viewHtml + panelHtml);
+
+            // 初始展开：默认展开全部，或只展开已选值路径 / initial tree open state
+            $wrap.find('.ef-select-tree-node').each(function () {
+                var $node = $(this);
+                var directSelected = selectedMap[String($node.children('.ef-select-option').first().attr('value'))] === true;
+                var descendantSelected = false;
+                $node.children('.ef-select-tree-children').find('.ef-select-option').each(function () {
+                    if (selectedMap[String($(this).attr('value'))] === true) { descendantSelected = true; }
+                });
+                var open = expandAll || directSelected || descendantSelected;
+                $node.toggleClass('is-open', open);
+                $node.children('.ef-select-option').find('.ef-select-tree-toggle').attr('aria-expanded', open ? 'true' : 'false');
+            });
+
+            // 控件内部写值后同步 data-default-value / sync the hidden value back to data-default-value
+            var syncValues = function () {
+                if (currentLabel !== labelAtRender) { return; }
+                var vals = [];
+                $wrap.children('input[component="select"]').each(function () {
+                    var v = String($(this).val() == null ? '' : $(this).val());
+                    if (v !== '') { vals.push(v); }
+                });
+                if (multiple) { dvSetValue(vals.length ? JSON.stringify(vals) : ''); }
+                else { dvSetValue(vals.length ? vals[0] : ''); }
+            };
+            $wrap.on('change', 'input[component="select"]', syncValues);
+            // 多选清空/移除最后一个标签时不会触发 change，点击后补一次同步
+            // Removing the last chip/clearing all does not fire change, so sync after the click.
+            $wrap.on('click', '.ef-select-chip-close, .ef-select-view-icon .fa-regular.fa-circle-xmark, .ef-select-view-icon .ef-select-clear-btn', function () {
+                setTimeout(syncValues, 0);
+            });
+        });
+    }
+
     function dvRender(type, value) {
         var $c = $('#form-default-value-control');
         if (!$c.length) { return; }
@@ -4085,7 +4247,12 @@
             return;
         }
 
-        // ⑤ 选择类 → 多选用勾选列表（可再次点击取消），单选用下拉 / multi-select uses toggleable checkboxes
+        // ⑤ 选择类 → 下拉菜单直接用下拉控件（树形可展开），其余多选用勾选列表、单选用下拉
+        // Choice types: the select field uses the real select widget (with tree); others keep the list/native select.
+        if (type === 'select') {
+            dvRenderSelectDefault(value);
+            return;
+        }
         if (DV_SELECT_TYPES.indexOf(type) !== -1) {
             var multiple = (type === 'checkbox' || type === 'transfer') || readDataAttr(currentLabel, 'multiple', 'false') === 'true';
             var chosen = [];
@@ -5682,6 +5849,7 @@
         if ($treeWidget.length) { $treeWidget.attr('data-tree-expand', treeExpand ? 'true' : 'false'); }
         setSwitchState($('#form-select-tree-expand-wrapper'), treeExpand);
         updateSelectTreeExpandRow();
+        refreshDefaultChoices();
         var type = currentWidgetType();
 
         if (mode !== 'ref') {
@@ -6215,6 +6383,7 @@
             // 树形开关切换后刷新「默认展开」与选项编辑器 / refresh expand row and choice editor
             updateSelectTreeExpandRow();
             renderChoiceEditor(currentChoiceList());
+            refreshDefaultChoices();
         }, 0);
     });
     $(document).on('click', '#form-select-tree-expand-wrapper', function () {
@@ -6224,6 +6393,7 @@
             if (currentLabel) { currentLabel.attr('data-tree-expand', on ? 'true' : 'false'); }
             var $widget = panelWidget();
             if ($widget.length) { $widget.attr('data-tree-expand', on ? 'true' : 'false'); }
+            refreshDefaultChoices();
         }, 0);
     });
 
