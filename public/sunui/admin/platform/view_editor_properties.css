@@ -2217,32 +2217,6 @@ input:checked + .slider:before {
   outline-offset: 1px;
 }
 
-/* 内联选项树形配置：上级选项 / inline tree choices: parent selector */
-.ef-choice-row { flex-wrap: wrap; }
-
-.ef-choice-parent-row {
-  flex: 1 0 100%;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 2px 0 1px 22px;
-  color: #94a3b8;
-  font-size: 11.5px;
-}
-
-.ef-choice-parent-label {
-  flex: 0 0 auto;
-  white-space: nowrap;
-}
-
-.ef-choice-parent {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 26px;
-  padding: 0 6px;
-  font-size: 12px;
-}
-
 /* 选项树形配置提示 / choice tree hint */
 .ef-choice-tree-hint {
   flex: 1 0 100%;
@@ -2275,19 +2249,9 @@ input:checked + .slider:before {
   width: 100%;
 }
 
-.ef-choice-editor-modal .ef-choice-list {
-  max-height: 60vh;
-  overflow-y: auto;
-  padding-right: 4px;
-}
-
 .ef-choice-editor-modal .ef-choice-row {
   gap: 8px;
   padding: 5px 6px;
-}
-
-.ef-choice-editor-modal .ef-choice-parent-row {
-  margin-left: 24px;
 }
 
 /* 选项配置弹窗：紧凑树形行 / compact tree rows */
@@ -2301,10 +2265,6 @@ input:checked + .slider:before {
   box-sizing: border-box;
 }
 
-.ef-choice-editor-modal .ef-choice-row.is-child {
-  border-left: 2px solid #bfdbfe;
-}
-
 .ef-choice-editor-modal .ef-choice-index { flex: 0 0 auto; }
 
 .ef-choice-editor-modal .ef-choice-label-wrap {
@@ -2312,33 +2272,63 @@ input:checked + .slider:before {
   min-width: 120px;
 }
 
-.ef-choice-editor-modal .ef-choice-parent-inline {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex: 0 0 150px;
-  min-width: 0;
-}
-
-.ef-choice-editor-modal .ef-choice-parent-label {
-  flex: 0 0 auto;
-  color: #94a3b8;
-  font-size: 11px;
-  white-space: nowrap;
-}
-
-.ef-choice-editor-modal .ef-choice-parent {
-  flex: 1 1 auto;
-  min-width: 0;
-  height: 26px;
-  padding: 0 6px;
-  font-size: 12px;
-}
-
 .ef-choice-editor-modal .ef-choice-actions { flex: 0 0 auto; }
 
+/* 选项树：嵌套列表与拖拽手柄 / option tree: nested lists and drag handle */
 .ef-choice-editor-modal .ef-choice-list {
   max-height: 55vh;
   overflow-y: auto;
   padding: 2px 4px 2px 0;
+}
+
+#form-choice-items,
+.ef-choice-children {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ef-choice-node {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ef-choice-children {
+  position: relative;
+  min-height: 4px;
+  padding-left: 26px;
+}
+
+.ef-choice-children:not(:empty)::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 4px;
+  bottom: 4px;
+  border-left: 1px dashed #bfdbfe;
+}
+
+.ef-choice-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 24px;
+  color: #98a2b3;
+  cursor: grab;
+  font-size: 11px;
+}
+
+.ef-choice-handle:active { cursor: grabbing; }
+
+.ef-choice-drag-ghost { opacity: .35; }
+.ef-choice-drag-chosen { background: #eff4ff; }
+
+/* 拖拽时把空子级区域显出来，方便拖成下级 / reveal empty child zones while dragging */
+#ef-choice-config-modal:has(.ef-choice-drag-chosen) .ef-choice-children:empty {
+  min-height: 18px;
+  border: 1px dashed #c7d7fe;
+  border-radius: 4px;
 }

@@ -4962,7 +4962,7 @@
             +       '<div class="ef-modal-body">'
             +         '<div class="ef-choice-editor ef-choice-editor-modal">'
             +           '<div id="form-choice-tree-hint-modal" class="ef-choice-tree-hint" style="display: none;"></div>'
-            +           '<div id="form-choice-items" class="ef-choice-list"></div>'
+            +           '<ul id="form-choice-items" class="ef-choice-list"></ul>'
             +           '<div class="ef-choice-toolbar">'
             +             '<button type="button" class="ef-choice-add" id="form-choice-add"><i class="fa-solid fa-plus"></i><span>' + t('formFieldComp.choiceAdd') + '</span></button>'
             +             '<button type="button" class="ef-choice-batch" id="form-choice-batch-toggle"><i class="fa-regular fa-clone"></i><span>' + t('formFieldComp.choiceBatch') + '</span></button>'
@@ -5001,12 +5001,43 @@
         else { $('#ef-choice-config-modal').hide(); }
     }
 
+    var choiceSortables = [];
+
+    function isTreeChoiceMode() {
+        return currentWidgetType() === 'select' && currentLabel && currentLabel.attr('data-tree-mode') === 'true';
+    }
+
+    /** 扁平选项（带 parent）→ 嵌套树 / flat choices with parent -> nested tree */
+    function choiceTreeFromList(list) {
+        var flat = [];
+        var seenValues = {};
+        var seen = [];
+        (list || []).forEach(function (c) {
+            var value = String(c && c.value != null ? c.value : '');
+            if (value === '') { value = nextChoiceValue(seen); }
+            seen.push({ value: value });
+            var parent = String(c && c.parent != null ? c.parent : '').trim();
+            if (parent && !seenValues[parent]) { parent = ''; }
+            flat.push({ value: value, label: String(c && c.label != null ? c.label : ''), parent: parent });
+            seenValues[value] = true;
+        });
+        var byParent = {};
+        flat.forEach(function (c) { (byParent[c.parent] = byParent[c.parent] || []).push(c); });
+        var build = function (parent) {
+            return (byParent[parent] || []).map(function (c) {
+                return { value: c.value, label: c.label, children: build(c.value) };
+            });
+        };
+        return build('');
+    }
+
+    /** 重建弹窗内的树形选项列表 / rebuild the tree option list in the modal */
     function renderChoiceEditor(list) {
         ensureChoiceConfigModal();
         var $box = $('#form-choice-items');
         if (!$box.length) { return; }
         var isSelect = currentWidgetType() === 'select';
-        var isTreeEditor = isSelect && currentLabel && currentLabel.attr('data-tree-mode') === 'true';
+        var isTreeEditor = isTreeChoiceMode();
         var hintText = isSelect
             ? t(isTreeEditor ? 'formFieldComp.choiceTreeHintOn' : 'formFieldComp.choiceTreeHintOff')
             : '';
@@ -5014,109 +5045,134 @@
             .toggle(isSelect)
             .text(hintText);
         $('#form-choice-count').text(list && list.length ? '（' + list.length + '）' : '');
+
+        if (typeof Sortable !== 'undefined') {
+            choiceSortables.forEach(function (s) { try { s.destroy(); } catch (e) { /* ignore */ } });
+        }
+        choiceSortables = [];
+        var prevScrollTop = $box.scrollTop();
         $box.empty();
+
         if (!list.length) {
-            $('<div class="ef-choice-empty"></div>')
+            $('<li class="ef-choice-empty"></li>')
                 .text(t('formFieldComp.choiceEmpty'))
                 .appendTo($box);
             return;
         }
-        var depthMap = {};
-        var seen = [];
-        list.forEach(function (c, idx) {
-            var value = String(c.value || '');
-            if (value === '') { value = nextChoiceValue(seen); }
-            var parent = String(c.parent == null ? '' : c.parent).trim();
-            if (parent && depthMap[parent] === undefined) { parent = ''; }
-            var depth = parent ? depthMap[parent] + 1 : 0;
-            depthMap[value] = depth;
-            seen.push({ value: value });
 
-            var $row = $('<div class="ef-choice-row"></div>')
-                .attr('data-value', value)
-                .attr('data-parent', parent)
-                .attr('data-depth', depth)
-                .toggleClass('is-child', isTreeEditor && depth > 0)
-                .css('margin-left', (isTreeEditor ? depth * 14 : 0) + 'px');
+        var roots;
+        if (isTreeEditor) {
+            roots = choiceTreeFromList(list);
+        } else {
+            roots = [];
+            var seen = [];
+            list.forEach(function (c) {
+                var value = String(c && c.value != null ? c.value : '');
+                if (value === '') { value = nextChoiceValue(seen); }
+                seen.push({ value: value });
+                roots.push({ value: value, label: String(c && c.label != null ? c.label : ''), children: [] });
+            });
+        }
 
-            // 序号同时提示内部值 / the index hints at the internal value
-            $('<span class="ef-choice-index"></span>')
-                .text(idx + 1)
-                .attr('title', t('formFieldComp.choiceValueTip', { value: value }))
-                .appendTo($row);
+        var counter = 0;
+        var renderNodes = function (nodes, $parentUl) {
+            (nodes || []).forEach(function (node) {
+                counter += 1;
+                var $li = $('<li class="ef-choice-node"></li>').attr('data-value', node.value);
+                var $row = $('<div class="ef-choice-row"></div>').appendTo($li);
 
-            var $label = $('<input type="text" class="ef-input ef-input-size-small ef-choice-label">')
-                .attr('placeholder', t('formFieldComp.choicePlaceholder'))
-                .val(c.label || '');
-            dvPanelInput($label).addClass('ef-choice-label-wrap').appendTo($row);
+                $('<span class="ef-choice-handle"></span>')
+                    .attr('title', t('formFieldComp.choiceDragHint'))
+                    .html('<i class="fa-solid fa-grip-vertical"></i>')
+                    .appendTo($row);
+                $('<span class="ef-choice-index"></span>')
+                    .text(counter)
+                    .attr('title', t('formFieldComp.choiceValueTip', { value: node.value }))
+                    .appendTo($row);
 
-            var $actions = $('<span class="ef-choice-actions"></span>').appendTo($row);
-            if (isTreeEditor) {
-                $('<button type="button" class="ef-choice-act ef-choice-child"></button>')
-                    .attr('title', t('formFieldComp.choiceAddChild'))
-                    .html('<i class="fa-solid fa-plus"></i>')
-                    .appendTo($actions);
-            }
-            $('<button type="button" class="ef-choice-act ef-choice-up"></button>')
-                .attr('title', t('formFieldComp.choiceUp'))
-                .html('<i class="fa-solid fa-arrow-up"></i>')
-                .appendTo($actions);
-            $('<button type="button" class="ef-choice-act ef-choice-down"></button>')
-                .attr('title', t('formFieldComp.choiceDown'))
-                .html('<i class="fa-solid fa-arrow-down"></i>')
-                .appendTo($actions);
-            $('<button type="button" class="ef-choice-act ef-choice-remove is-danger"></button>')
-                .attr('title', t('formFieldComp.choiceRemove'))
-                .html('<i class="fa-regular fa-trash-can"></i>')
-                .appendTo($actions);
+                var $label = $('<input type="text" class="ef-input ef-input-size-small ef-choice-label">')
+                    .attr('placeholder', t('formFieldComp.choicePlaceholder'))
+                    .val(node.label || '');
+                dvPanelInput($label).addClass('ef-choice-label-wrap').appendTo($row);
 
-            if (isTreeEditor) {
-                var $parentRow = $('<span class="ef-choice-parent-inline"></span>');
-                $('<span class="ef-choice-parent-label"></span>')
-                    .text(t('formFieldComp.choiceParentShort'))
-                    .appendTo($parentRow);
-                var $parent = $('<select class="ef-input ef-input-size-small ef-choice-parent"></select>');
-                $parent.append($('<option value=""></option>').text(t('formFieldComp.choiceParentNone')));
-                for (var p = 0; p < idx; p++) {
-                    var pc = list[p];
-                    var pv = String(pc.value || '');
-                    var pDepth = depthMap[pv] === undefined ? 0 : depthMap[pv];
-                    $parent.append($('<option></option>')
-                        .attr('value', pv)
-                        .text('— '.repeat(pDepth) + String(pc.label || pv)));
+                var $actions = $('<span class="ef-choice-actions"></span>').appendTo($row);
+                if (isTreeEditor) {
+                    $('<button type="button" class="ef-choice-act ef-choice-child"></button>')
+                        .attr('title', t('formFieldComp.choiceAddChild'))
+                        .html('<i class="fa-solid fa-plus"></i>')
+                        .appendTo($actions);
                 }
-                $parent.val(parent);
-                $parentRow.append($parent);
-                $parentRow.insertBefore($actions);
-            }
+                $('<button type="button" class="ef-choice-act ef-choice-remove is-danger"></button>')
+                    .attr('title', t('formFieldComp.choiceRemove'))
+                    .html('<i class="fa-regular fa-trash-can"></i>')
+                    .appendTo($actions);
 
-            $box.append($row);
-        });
+                if (isTreeEditor) {
+                    var $children = $('<ul class="ef-choice-children"></ul>').appendTo($li);
+                    renderNodes(node.children || [], $children);
+                }
+                $parentUl.append($li);
+            });
+        };
+        renderNodes(roots, $box);
+
+        if (typeof Sortable !== 'undefined') {
+            var initSortable = function (el) {
+                if (!el) { return; }
+                choiceSortables.push(new Sortable(el, {
+                    group: { name: 'ef-choice-tree', pull: true, put: true },
+                    handle: '.ef-choice-handle',
+                    animation: 150,
+                    fallbackOnBody: true,
+                    emptyInsertThreshold: 8,
+                    ghostClass: 'ef-choice-drag-ghost',
+                    chosenClass: 'ef-choice-drag-chosen',
+                    onMove: function (evt) {
+                        // 不允许把节点拖进自己的子级 / never drop a node into its own descendants
+                        return !(evt.dragged && evt.to && evt.dragged.contains(evt.to));
+                    },
+                    onEnd: function () {
+                        setTimeout(function () {
+                            var next = collectChoiceRows(true);
+                            renderChoiceEditor(next);
+                            persistChoices(collectChoiceRows(false));
+                            refreshDefaultChoices();
+                        }, 0);
+                    }
+                }));
+            };
+            initSortable($box[0]);
+            if (isTreeEditor) {
+                $box.find('.ef-choice-children').each(function () { initSortable(this); });
+            }
+        }
+        // 重绘后保持滚动位置 / keep the scroll position across re-renders
+        $box.scrollTop(prevScrollTop);
     }
 
     function collectChoiceRows(includeEmpty) {
         var list = [];
-        var seen = [];
-        $('#form-choice-items .ef-choice-row').each(function () {
-            var $row = $(this);
-            var label = String($row.find('.ef-choice-label').val() || '').trim();
-            var value = String($row.attr('data-value') || '').trim();
-            var parent = String($row.attr('data-parent') || '').trim();
-            if (parent && seen.indexOf(parent) === -1) { parent = ''; }
-            if (label === '') {
-                if (includeEmpty) {
-                    var emptyItem = { value: value, label: '' };
-                    if (parent) { emptyItem.parent = parent; }
-                    list.push(emptyItem);
+        var walk = function ($ul, parentValue) {
+            $ul.children('li.ef-choice-node').each(function () {
+                var $li = $(this);
+                var $row = $li.children('.ef-choice-row').first();
+                var value = String($li.attr('data-value') || '').trim();
+                var label = String($row.find('.ef-choice-label').val() || '').trim();
+                if (value === '') { value = nextChoiceValue(list); }
+                var keep = label !== '' || includeEmpty;
+                if (keep) {
+                    var item = { value: value, label: label };
+                    if (parentValue) { item.parent = parentValue; }
+                    list.push(item);
                 }
-                return;
-            }
-            if (value === '') { value = nextChoiceValue(list); }
-            var item = { value: value, label: label };
-            if (parent) { item.parent = parent; }
-            list.push(item);
-            seen.push(value);
-        });
+                var $children = $li.children('.ef-choice-children').first();
+                if ($children.length) {
+                    // 空标签行被丢弃时，子项上移到它的父级 / promote children when an empty parent is dropped
+                    walk($children, keep ? value : parentValue);
+                }
+            });
+        };
+        walk($('#form-choice-items'), '');
         return list;
     }
 
@@ -5374,6 +5430,10 @@
         $('.ef-option-promote-item').toggle(isChoiceEditor && mode !== 'ref');
     }
 
+    function choiceBatchDemoText() {
+        return t(isTreeChoiceMode() ? 'formFieldComp.choiceBatchDemoTree' : 'formFieldComp.choiceBatchDemo');
+    }
+
     // 批量添加弹窗（框架模态窗）/ bulk-add dialog built on the framework modal
     function ensureChoiceBatchModal() {
         if ($('#ef-choice-batch-modal').length) { return; }
@@ -5392,12 +5452,12 @@
             +       '</div>'
             +       '<div class="ef-modal-body">'
             +         '<div class="ef-choice-batch-form">'
-            +           '<p class="ef-choice-batch-hint">' + t('formFieldComp.choiceBatchHint') + '</p>'
-            +           '<textarea id="form-choice-batch-text" class="ef-textarea" rows="7" placeholder="' + t('formFieldComp.choiceBatchPlaceholder') + '"></textarea>'
+            +           '<p class="ef-choice-batch-hint" id="form-choice-batch-hint">' + t('formFieldComp.choiceBatchHint') + '</p>'
             +           '<div class="ef-choice-batch-example">'
             +             '<div class="ef-choice-batch-example-head"><span>' + t('formFieldComp.choiceExample') + '</span><button type="button" id="form-choice-example-fill">' + t('formFieldComp.choiceExampleFill') + '</button></div>'
             +             '<pre id="form-choice-example-text"></pre>'
             +           '</div>'
+            +           '<textarea id="form-choice-batch-text" class="ef-textarea" rows="6" placeholder="' + t('formFieldComp.choiceBatchPlaceholder') + '"></textarea>'
             +         '</div>'
             +       '</div>'
             +       '<div class="ef-modal-footer">'
@@ -5408,7 +5468,7 @@
             +   '</div>'
             + '</div>';
         $('body').append(html);
-        $('#form-choice-example-text').text(t('formFieldComp.choiceBatchDemo'));
+        $('#form-choice-example-text').text(choiceBatchDemoText());
         // 直接绑定关闭元素：模态头部在可拖动区域内，冒泡到 document 会被阻断
         // Bind the close elements directly: the draggable modal header can stop the bubble.
         $('#ef-choice-batch-modal').find('[data-choice-modal-close]').on('click', function (event) {
@@ -5420,6 +5480,8 @@
 
     function openChoiceBatchModal() {
         ensureChoiceBatchModal();
+        $('#form-choice-example-text').text(choiceBatchDemoText());
+        $('#form-choice-batch-hint').text(t(isTreeChoiceMode() ? 'formFieldComp.choiceBatchHintTree' : 'formFieldComp.choiceBatchHint'));
         if (typeof window.openModal === 'function') {
             window.openModal('ef-choice-batch-modal');
         } else {
@@ -5438,54 +5500,45 @@
 
     // 选项编辑事件 / choice editor events
     $(document).on('click', '#form-choice-config-trigger', openChoiceConfigModal);
+    function focusChoiceValue(value) {
+        $('#form-choice-items li.ef-choice-node').filter(function () {
+            return String($(this).attr('data-value')) === String(value);
+        }).first().children('.ef-choice-row').find('.ef-choice-label').trigger('focus');
+    }
+
     $(document).on('click', '#form-choice-add', function () {
         var list = collectChoiceRows(true);
-        list.push({ label: '', value: nextChoiceValue(list) });
+        var value = nextChoiceValue(list);
+        list.push({ label: '', value: value });
         renderChoiceEditor(list);
         persistChoices(collectChoiceRows(false));
         refreshDefaultChoices();
-        $('#form-choice-items .ef-choice-row').last().find('.ef-choice-label').trigger('focus');
+        focusChoiceValue(value);
     });
     $(document).on('click', '.ef-choice-child', function () {
+        var $li = $(this).closest('li.ef-choice-node');
+        var parent = String($li.attr('data-value') || '');
         var list = collectChoiceRows(true);
-        var $row = $(this).closest('.ef-choice-row');
-        var idx = $('#form-choice-items .ef-choice-row').index($row);
-        if (idx < 0) { return; }
-        var parent = String($row.attr('data-value') || '');
-        list.splice(idx + 1, 0, { label: '', value: nextChoiceValue(list), parent: parent });
+        var value = nextChoiceValue(list);
+        list.push({ label: '', value: value, parent: parent });
         renderChoiceEditor(list);
         persistChoices(collectChoiceRows(false));
         refreshDefaultChoices();
-        $('#form-choice-items .ef-choice-row').eq(idx + 1).find('.ef-choice-label').trigger('focus');
+        focusChoiceValue(value);
     });
     $(document).on('click', '.ef-choice-remove', function () {
+        var $li = $(this).closest('li.ef-choice-node');
+        var value = String($li.attr('data-value') || '');
         var list = collectChoiceRows(true);
-        var $row = $(this).closest('.ef-choice-row');
-        var from = $('#form-choice-items .ef-choice-row').index($row);
-        if (from < 0) { from = parseInt($(this).attr('data-index'), 10) || 0; }
-        var removed = list[from] || null;
-        list.splice(from, 1);
-        if (removed && removed.value) {
-            list.forEach(function (item) {
-                if (String(item.parent || '') === String(removed.value)) {
-                    if (removed.parent) { item.parent = removed.parent; } else { delete item.parent; }
-                }
-            });
-        }
-        renderChoiceEditor(list);
-        persistChoices(collectChoiceRows(false));
-        refreshDefaultChoices();
-    });
-    $(document).on('click', '.ef-choice-up, .ef-choice-down', function () {
-        var list = collectChoiceRows(true);
-        var $row = $(this).closest('.ef-choice-row');
-        var from = $('#form-choice-items .ef-choice-row').index($row);
-        if (from < 0) { from = parseInt($(this).attr('data-index'), 10) || 0; }
-        var to = $(this).hasClass('ef-choice-up') ? from - 1 : from + 1;
-        if (to < 0 || to >= list.length) { return; }
-        var tmp = list[from];
-        list[from] = list[to];
-        list[to] = tmp;
+        var removed = null;
+        list.forEach(function (item) { if (String(item.value) === value) { removed = item; } });
+        var parent = removed ? String(removed.parent || '') : '';
+        list = list.filter(function (item) { return String(item.value) !== value; });
+        list.forEach(function (item) {
+            if (String(item.parent || '') === value) {
+                if (parent) { item.parent = parent; } else { delete item.parent; }
+            }
+        });
         renderChoiceEditor(list);
         persistChoices(collectChoiceRows(false));
         refreshDefaultChoices();
@@ -5496,33 +5549,62 @@
     $(document).on('change', '#form-choice-items .ef-choice-label', function () {
         refreshDefaultChoices();
     });
-    $(document).on('change', '#form-choice-items .ef-choice-parent', function () {
-        var $row = $(this).closest('.ef-choice-row');
-        $row.attr('data-parent', String($(this).val() || ''));
-        var list = collectChoiceRows(true);
-        renderChoiceEditor(list);
-        persistChoices(collectChoiceRows(false));
-        refreshDefaultChoices();
-    });
     $(document).on('click', '#form-choice-batch-toggle', openChoiceBatchModal);
     $(document).on('click', '#form-choice-example-fill', function () {
-        $('#form-choice-batch-text').val(t('formFieldComp.choiceBatchDemo')).trigger('focus');
+        $('#form-choice-batch-text').val(choiceBatchDemoText()).trigger('focus');
     });
     $(document).on('keydown', function (event) {
         if (event.key === 'Escape' && $('#ef-choice-batch-modal').is(':visible')) {
             closeChoiceBatchModal();
         }
     });
+    function parseChoiceBatch(text, treeMode) {
+        var out = [];
+        var stack = [];
+        String(text || '').split(/\r?\n/).forEach(function (raw) {
+            var line = String(raw || '').replace(/\s+$/, '');
+            var label = line.trim();
+            if (label === '') { return; }
+            var leading = (line.match(/^[\t ]*/) || [''])[0];
+            var indent = leading.replace(/\t/g, '  ').length;
+            var parent = '';
+            if (treeMode) {
+                while (stack.length && stack[stack.length - 1].indent >= indent) {
+                    stack.pop();
+                }
+                if (stack.length) { parent = stack[stack.length - 1].value; }
+            } else {
+                indent = 0;
+            }
+            var value = nextChoiceValue(out);
+            var item = { label: label, value: value };
+            if (parent) { item.parent = parent; }
+            out.push(item);
+            if (treeMode) { stack.push({ indent: indent, value: value }); }
+        });
+        return out;
+    }
+
     $(document).on('click', '#form-choice-batch-apply', function () {
-        var lines = String($('#form-choice-batch-text').val() || '').split(/\r?\n/);
+        var treeMode = isTreeChoiceMode();
         var list = collectChoiceRows();
         var existing = {};
-        list.forEach(function (c) { existing[c.label] = true; });
-        lines.forEach(function (line) {
-            var label = String(line || '').trim();
-            if (label === '' || existing[label]) { return; }
-            existing[label] = true;
-            list.push({ label: label, value: nextChoiceValue(list) });
+        list.forEach(function (c) { existing[(c.parent || '') + '|' + c.label] = c.value; });
+        var parsed = parseChoiceBatch($('#form-choice-batch-text').val(), treeMode);
+        var valueMap = {};
+        parsed.forEach(function (item) {
+            var parent = item.parent ? String(valueMap[item.parent] || item.parent) : '';
+            var key = parent + '|' + item.label;
+            if (existing[key]) {
+                valueMap[item.value] = existing[key];
+                return;
+            }
+            var value = nextChoiceValue(list);
+            var copy = { label: item.label, value: value };
+            if (parent) { copy.parent = parent; }
+            list.push(copy);
+            existing[key] = value;
+            valueMap[item.value] = value;
         });
         closeChoiceBatchModal();
         renderChoiceEditor(list);
