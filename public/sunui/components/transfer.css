@@ -1,0 +1,98 @@
+/* 穿梭框：选择器外观 + 模态双栏 / transfer: selector view + modal dual lists */
+.ef-transfer {
+  width: 100%;
+}
+
+.ef-transfer-view {
+  width: 100%;
+  min-height: 32px;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.ef-transfer-view.ef-select-view-disabled {
+  cursor: not-allowed;
+}
+
+.ef-transfer-view .ef-select-view-value {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.ef-transfer-view .ef-select-view-input {
+  min-width: 0;
+}
+
+.ef-transfer-modal .ef-modal-body {
+  padding: 16px 20px;
+}
+
+.ef-transfer-grid {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.ef-transfer-panel {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ef-transfer-panel .ef-transfer-list {
+  height: 280px;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 4px;
+  border: 1px solid #e5e6eb;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.ef-transfer-actions {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.ef-transfer-actions .btn {
+  width: 34px;
+  height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ef-transfer-item {
+  padding: 6px 8px;
+  border-radius: 4px;
+  font-size: 13px;
+  line-height: 20px;
+  color: #1d2129;
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ef-transfer-item:hover {
+  background: #f2f3f5;
+}
+
+.ef-transfer-item.is-active {
+  background: #eef2ff;
+  color: #165dff;
+}
+
+.ef-transfer-empty {
+  padding: 18px 8px;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 12px;
+}

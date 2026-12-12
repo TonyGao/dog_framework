@@ -377,7 +377,8 @@ $(document).ready(function () {
     event.stopPropagation();
     var $chip = $(this).closest('.ef-select-chip');
     var $view = $chip.closest('.ef-select-view');
-    if (!$view.length || isDisabled($view)) {
+    // 穿梭框复用 select 芯片外观，但由 transfer.js 处理 / transfer reuses the chips, handled by transfer.js
+    if (!$view.length || $view.hasClass('ef-transfer-view') || isDisabled($view)) {
       return;
     }
     var values = selectedValues($view);
@@ -396,7 +397,7 @@ $(document).ready(function () {
     function (event) {
       event.stopPropagation();
       var $view = $(this).closest('.ef-select-view');
-      if (!$view.length || isDisabled($view)) {
+      if (!$view.length || $view.hasClass('ef-transfer-view') || isDisabled($view)) {
         return;
       }
       if (isMulti($view)) {

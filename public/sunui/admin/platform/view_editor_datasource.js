@@ -249,7 +249,9 @@
       case 'treeSelect':
         return '<div style="border:1px solid #e2e8f0;border-radius:6px;padding:6px 8px;font-size:12px;color:#64748b;"><div><i class="fa-solid fa-caret-right" style="margin-right:4px;"></i>' + esc(t('formControl.treePlaceholder')) + '</div></div>';
       case 'transfer':
-        return '<div style="display:flex;gap:6px;align-items:center;"><div style="flex:1;height:48px;border:1px solid #e2e8f0;border-radius:4px;"></div><i class="fa-solid fa-right-left" style="color:#94a3b8;"></i><div style="flex:1;height:48px;border:1px solid #e2e8f0;border-radius:4px;"></div></div>';
+        // 与表单里的穿梭框一致：标准选择器外观，实际选择在弹窗内完成
+        // Same as the runtime transfer: a standard selector view; the dual-list picker is in a modal.
+        return '<span class="ef-select-view ef-select-view-single ef-select-view-size-medium ef-select-view-search ef-input-rounded" style="display:inline-flex;align-items:center;min-height:36px;width:100%;"><input class="ef-select-view-input" placeholder="' + esc(t('formControl.transferPlaceholder')) + '" readonly tabindex="-1"><span class="ef-select-view-value ef-select-view-value-hidden"></span><span class="ef-select-view-suffix"><span class="ef-select-view-icon"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" class="ef-icon ef-select-caret" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></span></span></span>';
       case 'relationSummary':
         return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px;"><input type="text" class="ef-input ef-input-size-medium" readonly placeholder="' + esc(t('formControl.summaryPlaceholder')) + '"></span>';
       case 'tags':

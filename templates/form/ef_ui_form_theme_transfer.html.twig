@@ -1,5 +1,28 @@
 {%- block transfer_widget -%}
-<div class="ef-transfer" data-target="{{ id }}" data-choices="{{ choices_data|default([])|json_encode|e('html_attr') }}">
+{%- set transferPlaceholder = attr.placeholder|default('formControl.transferPlaceholder'|trans) -%}
+<div class="ef-transfer"
+     data-target="{{ id }}"
+     data-choices="{{ choices_data|default([])|json_encode|e('html_attr') }}"
+     data-label="{{ label|default('')|e('html_attr') }}"
+     data-placeholder="{{ transferPlaceholder|e('html_attr') }}">
     <input type="hidden" id="{{ id }}" name="{{ full_name }}" value="{{ value|default('')|e('html_attr') }}">
+    <span class="ef-transfer-view ef-select-view ef-select-view-single ef-select-view-size-medium ef-select-view-search ef-select-view-multiple ef-input-rounded{% if disabled|default(false) %} ef-select-view-disabled{% endif %}"
+          tabindex="0"
+          role="button"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          chosen="false"
+          data-searchable="false"
+          {%- if disabled|default(false) %} data-disabled="true"{% endif %}>
+        <span class="ef-select-view-value ef-select-view-value-hidden"></span>
+        <input class="ef-select-view-input" placeholder="{{ transferPlaceholder|e('html_attr') }}" readonly tabindex="-1"{% if disabled|default(false) %} disabled="disabled"{% endif %}>
+        <span class="ef-select-view-suffix">
+            <span class="ef-select-view-icon">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" class="ef-icon ef-select-caret" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 9l6 6 6-6"></path>
+                </svg>
+            </span>
+        </span>
+    </span>
 </div>
 {%- endblock transfer_widget -%}

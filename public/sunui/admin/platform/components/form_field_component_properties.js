@@ -3784,6 +3784,50 @@
         });
     }
 
+    /** 穿梭框默认值：复用同一套选择器 + 模态穿梭窗 / transfer default reuses the selector + modal */
+    function dvRenderTransferDefault(value) {
+        var $c = $('#form-default-value-control');
+        if (!$c.length) { return; }
+        var labelAtRender = currentLabel;
+        var ph = t('formFieldComp.defaultValueSelect');
+        var chosen = [];
+        try {
+            chosen = value ? JSON.parse(value) : [];
+        } catch (e) {
+            chosen = value ? String(value).split(',').filter(function (v) { return v !== ''; }) : [];
+        }
+        if (!$.isArray(chosen)) { chosen = chosen ? [String(chosen)] : []; }
+        chosen = chosen.map(function (v) { return String(v); });
+
+        dvFetchOptions(function (values) {
+            if (currentLabel !== labelAtRender) { return; }
+            if (!values.length || !window.EfTransfer || typeof window.EfTransfer.mount !== 'function') {
+                var $dvText = $('<input type="text" class="ef-input ef-input-size-small" style="width:100%;">')
+                    .attr('placeholder', ph).val(value || '')
+                    .on('input change', function () { dvSetValue($(this).val()); });
+                $c.empty().append(dvPanelInput($dvText));
+                return;
+            }
+            var uid = 'dvtransfer_' + Date.now().toString(36) + Math.floor(Math.random() * 1000);
+            var $wrap = $('<div></div>');
+            $c.empty().append($wrap);
+            window.EfTransfer.mount($wrap, {
+                id: uid,
+                choices: values,
+                value: JSON.stringify(chosen),
+                placeholder: ph,
+                label: currentLabel.attr('data-field-alias') || ''
+            });
+            $wrap.find('input[type="hidden"]').on('change', function () {
+                if (currentLabel !== labelAtRender) { return; }
+                var arr = [];
+                try { arr = JSON.parse($(this).val() || '[]'); } catch (e) { arr = []; }
+                if (!$.isArray(arr)) { arr = []; }
+                dvSetValue(arr.length ? JSON.stringify(arr.map(String)) : '');
+            });
+        });
+    }
+
     function dvRender(type, value) {
         var $c = $('#form-default-value-control');
         if (!$c.length) { return; }
@@ -4247,10 +4291,14 @@
             return;
         }
 
-        // ⑤ 选择类 → 下拉菜单直接用下拉控件（树形可展开），其余多选用勾选列表、单选用下拉
-        // Choice types: the select field uses the real select widget (with tree); others keep the list/native select.
+        // ⑤ 选择类 → 下拉菜单用下拉控件，穿梭框用选择器 + 模态，其余多选用勾选列表、单选用下拉
+        // Choice types: select uses the select widget, transfer uses the selector + modal, others keep the list/native select.
         if (type === 'select') {
             dvRenderSelectDefault(value);
+            return;
+        }
+        if (type === 'transfer') {
+            dvRenderTransferDefault(value);
             return;
         }
         if (DV_SELECT_TYPES.indexOf(type) !== -1) {
