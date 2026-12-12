@@ -3638,6 +3638,7 @@
         var multiple = readDataAttr(currentLabel, 'multiple', 'false') === 'true';
         var treeMode = readDataAttr(currentLabel, 'tree-mode', 'false') === 'true';
         var expandAll = readDataAttr(currentLabel, 'tree-expand', 'false') === 'true';
+        var rounded = readDataAttr(currentLabel, 'rounded', 'true') !== 'false';
         var chosen = [];
         try {
             chosen = value && String(value).charAt(0) === '[' ? JSON.parse(value) : (value ? [value] : []);
@@ -3729,7 +3730,8 @@
                 ? '<i class="fa-regular fa-circle-xmark"></i>'
                 : DV_SELECT_CHEVRON;
 
-            var viewHtml = '<span class="ef-select-view ef-select-view-single ef-select ef-select-view ef-select-view-size-medium ef-select-view-search ef-input-rounded'
+            var viewHtml = '<span class="ef-select-view ef-select-view-single ef-select ef-select-view ef-select-view-size-medium ef-select-view-search'
+                + (rounded ? ' ef-input-rounded' : '')
                 + (multiple ? ' ef-select-view-multiple' : '') + '"'
                 + ' id="' + uid + '" contentid="' + uid + '_c"'
                 + ' data-multiple="' + (multiple ? 'true' : 'false') + '" data-searchable="true" data-clearable="true"'
@@ -3816,7 +3818,8 @@
                 choices: values,
                 value: JSON.stringify(chosen),
                 placeholder: ph,
-                label: currentLabel.attr('data-field-alias') || ''
+                label: currentLabel.attr('data-field-alias') || '',
+                rounded: readDataAttr(currentLabel, 'rounded', 'true') !== 'false'
             });
             $wrap.find('input[type="hidden"]').on('change', function () {
                 if (currentLabel !== labelAtRender) { return; }

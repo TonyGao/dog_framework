@@ -1,12 +1,13 @@
 {%- block transfer_widget -%}
 {%- set transferPlaceholder = attr.placeholder|default('formControl.transferPlaceholder'|trans) -%}
+{%- set transferRounded = attr.rounded is defined ? attr.rounded : true -%}
 <div class="ef-transfer"
      data-target="{{ id }}"
      data-choices="{{ choices_data|default([])|json_encode|e('html_attr') }}"
      data-label="{{ label|default('')|e('html_attr') }}"
      data-placeholder="{{ transferPlaceholder|e('html_attr') }}">
     <input type="hidden" id="{{ id }}" name="{{ full_name }}" value="{{ value|default('')|e('html_attr') }}">
-    <span class="ef-transfer-view ef-select-view ef-select-view-single ef-select-view-size-medium ef-select-view-search ef-select-view-multiple ef-input-rounded{% if disabled|default(false) %} ef-select-view-disabled{% endif %}"
+    <span class="ef-transfer-view ef-select-view ef-select-view-single ef-select-view-size-medium ef-select-view-search ef-select-view-multiple{% if transferRounded %} ef-input-rounded{% endif %}{% if disabled|default(false) %} ef-select-view-disabled{% endif %}"
           tabindex="0"
           role="button"
           aria-haspopup="dialog"

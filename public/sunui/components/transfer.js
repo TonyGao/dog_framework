@@ -265,7 +265,10 @@
     var $input = $('<input class="ef-select-view-input" readonly tabindex="-1">').attr('placeholder', placeholder);
     var $suffix = $('<span class="ef-select-view-suffix"><span class="ef-select-view-icon"></span></span>');
     $suffix.find('.ef-select-view-icon').html(CHEVRON);
-    var $view = $('<span class="ef-transfer-view ef-select-view ef-select-view-single ef-select-view-size-medium ef-select-view-search ef-select-view-multiple ef-input-rounded"></span>')
+    var viewClass = 'ef-transfer-view ef-select-view ef-select-view-single ef-select-view-size-medium ef-select-view-search ef-select-view-multiple'
+      + (opts.rounded === false ? '' : ' ef-input-rounded');
+    var $view = $('<span></span>')
+      .addClass(viewClass)
       .attr({ role: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', chosen: 'false', 'data-searchable': 'false' })
       .append($value, $input, $suffix);
 
