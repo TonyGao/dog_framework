@@ -2289,3 +2289,56 @@ input:checked + .slider:before {
 .ef-choice-editor-modal .ef-choice-parent-row {
   margin-left: 24px;
 }
+
+/* 选项配置弹窗：紧凑树形行 / compact tree rows */
+.ef-choice-editor-modal .ef-choice-row {
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  border: 1px solid #eef2f7;
+  background: #fff;
+  box-sizing: border-box;
+}
+
+.ef-choice-editor-modal .ef-choice-row.is-child {
+  border-left: 2px solid #bfdbfe;
+}
+
+.ef-choice-editor-modal .ef-choice-index { flex: 0 0 auto; }
+
+.ef-choice-editor-modal .ef-choice-label-wrap {
+  flex: 1 1 auto;
+  min-width: 120px;
+}
+
+.ef-choice-editor-modal .ef-choice-parent-inline {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 150px;
+  min-width: 0;
+}
+
+.ef-choice-editor-modal .ef-choice-parent-label {
+  flex: 0 0 auto;
+  color: #94a3b8;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.ef-choice-editor-modal .ef-choice-parent {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 26px;
+  padding: 0 6px;
+  font-size: 12px;
+}
+
+.ef-choice-editor-modal .ef-choice-actions { flex: 0 0 auto; }
+
+.ef-choice-editor-modal .ef-choice-list {
+  max-height: 55vh;
+  overflow-y: auto;
+  padding: 2px 4px 2px 0;
+}

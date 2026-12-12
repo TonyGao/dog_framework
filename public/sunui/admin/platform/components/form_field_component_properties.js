@@ -4976,7 +4976,12 @@
             +   '</div>'
             + '</div>';
         $('body').append(html);
-        $(document).on('click', '[data-choice-config-close]', function (event) {
+        // 关闭按钮在可拖动标题栏里：阻止 mousedown 触发拖动，并直接处理 click
+        // The close button sits in the draggable header: stop mousedown from starting a drag.
+        $('#ef-choice-config-modal').on('mousedown', '[data-choice-config-close]', function (event) {
+            event.stopPropagation();
+        });
+        $('#ef-choice-config-modal').on('click', '[data-choice-config-close]', function (event) {
             event.preventDefault();
             event.stopPropagation();
             closeChoiceConfigModal();
@@ -5030,12 +5035,13 @@
             var $row = $('<div class="ef-choice-row"></div>')
                 .attr('data-value', value)
                 .attr('data-parent', parent)
-                .attr('data-depth', depth);
+                .attr('data-depth', depth)
+                .toggleClass('is-child', isTreeEditor && depth > 0)
+                .css('margin-left', (isTreeEditor ? depth * 14 : 0) + 'px');
 
             // 序号同时提示内部值 / the index hints at the internal value
             $('<span class="ef-choice-index"></span>')
                 .text(idx + 1)
-                .css('margin-left', (isTreeEditor ? depth * 10 : 0) + 'px')
                 .attr('title', t('formFieldComp.choiceValueTip', { value: value }))
                 .appendTo($row);
 
@@ -5065,9 +5071,9 @@
                 .appendTo($actions);
 
             if (isTreeEditor) {
-                var $parentRow = $('<div class="ef-choice-parent-row"></div>');
+                var $parentRow = $('<span class="ef-choice-parent-inline"></span>');
                 $('<span class="ef-choice-parent-label"></span>')
-                    .text(t('formFieldComp.choiceParent'))
+                    .text(t('formFieldComp.choiceParentShort'))
                     .appendTo($parentRow);
                 var $parent = $('<select class="ef-input ef-input-size-small ef-choice-parent"></select>');
                 $parent.append($('<option value=""></option>').text(t('formFieldComp.choiceParentNone')));
@@ -5081,7 +5087,7 @@
                 }
                 $parent.val(parent);
                 $parentRow.append($parent);
-                $row.append($parentRow);
+                $parentRow.insertBefore($actions);
             }
 
             $box.append($row);
