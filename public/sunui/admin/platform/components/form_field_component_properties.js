@@ -3729,7 +3729,7 @@
                 ? '<i class="fa-regular fa-circle-xmark"></i>'
                 : DV_SELECT_CHEVRON;
 
-            var viewHtml = '<span class="ef-select-view ef-select-view-single ef-select ef-select-view ef-select-view-size-medium ef-select-view-search'
+            var viewHtml = '<span class="ef-select-view ef-select-view-single ef-select ef-select-view ef-select-view-size-medium ef-select-view-search ef-input-rounded'
                 + (multiple ? ' ef-select-view-multiple' : '') + '"'
                 + ' id="' + uid + '" contentid="' + uid + '_c"'
                 + ' data-multiple="' + (multiple ? 'true' : 'false') + '" data-searchable="true" data-clearable="true"'
