@@ -175,6 +175,7 @@
                         <div class="property-item compact" id="prop-item-choices" style="display: none; align-items: flex-start;">
                             <div class="property-label">${t('formFieldComp.choices')}${helpTip('formFieldComp.choiceAutoValueTip')}</div>
                             <div class="property-control ef-choice-editor">
+                                <div id="form-choice-tree-hint" class="ef-choice-tree-hint" style="display: none;"></div>
                                 <div id="form-choice-items" class="ef-choice-list"></div>
                                 <div class="ef-choice-toolbar">
                                     <button type="button" class="ef-choice-add" id="form-choice-add"><i class="fa-solid fa-plus"></i><span>${t('formFieldComp.choiceAdd')}</span></button>
@@ -4949,6 +4950,13 @@
     function renderChoiceEditor(list) {
         var $box = $('#form-choice-items');
         if (!$box.length) { return; }
+        var isSelect = currentWidgetType() === 'select';
+        var isTreeEditor = isSelect && currentLabel && currentLabel.attr('data-tree-mode') === 'true';
+        $('#form-choice-tree-hint')
+            .toggle(isSelect)
+            .text(isSelect
+                ? t(isTreeEditor ? 'formFieldComp.choiceTreeHintOn' : 'formFieldComp.choiceTreeHintOff')
+                : '');
         $box.empty();
         if (!list.length) {
             $('<div class="ef-choice-empty"></div>')
@@ -4956,8 +4964,6 @@
                 .appendTo($box);
             return;
         }
-        var isTreeEditor = currentWidgetType() === 'select'
-            && currentLabel && currentLabel.attr('data-tree-mode') === 'true';
         var depthMap = {};
         var seen = [];
         list.forEach(function (c, idx) {
@@ -4987,6 +4993,12 @@
             dvPanelInput($label).addClass('ef-choice-label-wrap').appendTo($row);
 
             var $actions = $('<span class="ef-choice-actions"></span>').appendTo($row);
+            if (isTreeEditor) {
+                $('<button type="button" class="ef-choice-act ef-choice-child"></button>')
+                    .attr('title', t('formFieldComp.choiceAddChild'))
+                    .html('<i class="fa-solid fa-plus"></i>')
+                    .appendTo($actions);
+            }
             $('<button type="button" class="ef-choice-act ef-choice-up"></button>')
                 .attr('title', t('formFieldComp.choiceUp'))
                 .html('<i class="fa-solid fa-arrow-up"></i>')
@@ -5374,6 +5386,18 @@
         persistChoices(collectChoiceRows(false));
         refreshDefaultChoices();
         $('#form-choice-items .ef-choice-row').last().find('.ef-choice-label').trigger('focus');
+    });
+    $(document).on('click', '.ef-choice-child', function () {
+        var list = collectChoiceRows(true);
+        var $row = $(this).closest('.ef-choice-row');
+        var idx = $('#form-choice-items .ef-choice-row').index($row);
+        if (idx < 0) { return; }
+        var parent = String($row.attr('data-value') || '');
+        list.splice(idx + 1, 0, { label: '', value: nextChoiceValue(list), parent: parent });
+        renderChoiceEditor(list);
+        persistChoices(collectChoiceRows(false));
+        refreshDefaultChoices();
+        $('#form-choice-items .ef-choice-row').eq(idx + 1).find('.ef-choice-label').trigger('focus');
     });
     $(document).on('click', '.ef-choice-remove', function () {
         var list = collectChoiceRows(true);

@@ -2242,3 +2242,15 @@ input:checked + .slider:before {
   padding: 0 6px;
   font-size: 12px;
 }
+
+/* 选项树形配置提示 / choice tree hint */
+.ef-choice-tree-hint {
+  flex: 1 0 100%;
+  margin: 0 0 4px;
+  color: #94a3b8;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.ef-choice-act.ef-choice-child { color: #155eef; }
+.ef-choice-act.ef-choice-child:hover { background: #eef4ff; }
