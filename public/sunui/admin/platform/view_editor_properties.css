@@ -2254,3 +2254,38 @@ input:checked + .slider:before {
 
 .ef-choice-act.ef-choice-child { color: #155eef; }
 .ef-choice-act.ef-choice-child:hover { background: #eef4ff; }
+
+/* 选项配置弹窗 / choice configuration modal */
+.ef-choice-config-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  width: 100%;
+}
+
+.ef-choice-config-trigger em {
+  margin-left: auto;
+  color: #98a2b3;
+  font-size: 11.5px;
+  font-style: normal;
+}
+
+.ef-choice-editor-modal {
+  width: 100%;
+}
+
+.ef-choice-editor-modal .ef-choice-list {
+  max-height: 60vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.ef-choice-editor-modal .ef-choice-row {
+  gap: 8px;
+  padding: 5px 6px;
+}
+
+.ef-choice-editor-modal .ef-choice-parent-row {
+  margin-left: 24px;
+}

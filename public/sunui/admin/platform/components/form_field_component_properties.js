@@ -175,12 +175,12 @@
                         <div class="property-item compact" id="prop-item-choices" style="display: none; align-items: flex-start;">
                             <div class="property-label">${t('formFieldComp.choices')}${helpTip('formFieldComp.choiceAutoValueTip')}</div>
                             <div class="property-control ef-choice-editor">
+                                <button type="button" class="btn secondary small ef-choice-config-trigger" id="form-choice-config-trigger">
+                                    <i class="fa-solid fa-list-check"></i>
+                                    <span>${t('formFieldComp.choiceConfigButton')}</span>
+                                    <em id="form-choice-count"></em>
+                                </button>
                                 <div id="form-choice-tree-hint" class="ef-choice-tree-hint" style="display: none;"></div>
-                                <div id="form-choice-items" class="ef-choice-list"></div>
-                                <div class="ef-choice-toolbar">
-                                    <button type="button" class="ef-choice-add" id="form-choice-add"><i class="fa-solid fa-plus"></i><span>${t('formFieldComp.choiceAdd')}</span></button>
-                                    <button type="button" class="ef-choice-batch" id="form-choice-batch-toggle"><i class="fa-regular fa-clone"></i><span>${t('formFieldComp.choiceBatch')}</span></button>
-                                </div>
                             </div>
                         </div>
                         <div class="property-item p-row" data-property="select-multiple" style="display: none;">
@@ -4475,6 +4475,7 @@
         if (dvColorPicker) dvColorPicker.close();
         if (progressColorPicker) progressColorPicker.close();
         if (progressTrackColorPicker) progressTrackColorPicker.close();
+        closeChoiceConfigModal();
         $('#form-label-properties').hide();
         currentLabel = null;
     }
@@ -4947,16 +4948,67 @@
         return value;
     }
 
+    function ensureChoiceConfigModal() {
+        if ($('#ef-choice-config-modal').length) { return; }
+        var html = ''
+            + '<div class="ef-modal-container" id="ef-choice-config-modal" style="z-index: 3000;">'
+            +   '<div class="ef-modal-mask" data-choice-config-close></div>'
+            +   '<div class="ef-modal-wrapper ef-modal-wrapper-align-center">'
+            +     '<div class="ef-modal" style="width: 760px;">'
+            +       '<div class="ef-modal-header">'
+            +         '<div class="ef-modal-title ef-modal-title-align-left">' + t('formFieldComp.choiceConfigTitle') + '</div>'
+            +         '<div tabindex="-1" role="button" aria-label="' + t('formFieldComp.choiceCancel') + '" class="ef-modal-close-btn" data-choice-config-close><span class="ef-icon-hover"><i class="fa-solid fa-xmark"></i></span></div>'
+            +       '</div>'
+            +       '<div class="ef-modal-body">'
+            +         '<div class="ef-choice-editor ef-choice-editor-modal">'
+            +           '<div id="form-choice-tree-hint-modal" class="ef-choice-tree-hint" style="display: none;"></div>'
+            +           '<div id="form-choice-items" class="ef-choice-list"></div>'
+            +           '<div class="ef-choice-toolbar">'
+            +             '<button type="button" class="ef-choice-add" id="form-choice-add"><i class="fa-solid fa-plus"></i><span>' + t('formFieldComp.choiceAdd') + '</span></button>'
+            +             '<button type="button" class="ef-choice-batch" id="form-choice-batch-toggle"><i class="fa-regular fa-clone"></i><span>' + t('formFieldComp.choiceBatch') + '</span></button>'
+            +           '</div>'
+            +         '</div>'
+            +       '</div>'
+            +       '<div class="ef-modal-footer">'
+            +         '<button type="button" class="btn primary small" id="ef-choice-config-done">' + t('formFieldComp.choiceConfigDone') + '</button>'
+            +       '</div>'
+            +     '</div>'
+            +   '</div>'
+            + '</div>';
+        $('body').append(html);
+        $(document).on('click', '[data-choice-config-close]', function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            closeChoiceConfigModal();
+        });
+        $('#ef-choice-config-done').on('click', closeChoiceConfigModal);
+    }
+
+    function openChoiceConfigModal() {
+        ensureChoiceConfigModal();
+        renderChoiceEditor(currentChoiceList());
+        if (typeof window.openModal === 'function') { window.openModal('ef-choice-config-modal'); }
+        else { $('#ef-choice-config-modal').show(); }
+    }
+
+    function closeChoiceConfigModal() {
+        if (typeof window.closeModal === 'function') { window.closeModal('ef-choice-config-modal'); }
+        else { $('#ef-choice-config-modal').hide(); }
+    }
+
     function renderChoiceEditor(list) {
+        ensureChoiceConfigModal();
         var $box = $('#form-choice-items');
         if (!$box.length) { return; }
         var isSelect = currentWidgetType() === 'select';
         var isTreeEditor = isSelect && currentLabel && currentLabel.attr('data-tree-mode') === 'true';
-        $('#form-choice-tree-hint')
+        var hintText = isSelect
+            ? t(isTreeEditor ? 'formFieldComp.choiceTreeHintOn' : 'formFieldComp.choiceTreeHintOff')
+            : '';
+        $('#form-choice-tree-hint, #form-choice-tree-hint-modal')
             .toggle(isSelect)
-            .text(isSelect
-                ? t(isTreeEditor ? 'formFieldComp.choiceTreeHintOn' : 'formFieldComp.choiceTreeHintOff')
-                : '');
+            .text(hintText);
+        $('#form-choice-count').text(list && list.length ? '（' + list.length + '）' : '');
         $box.empty();
         if (!list.length) {
             $('<div class="ef-choice-empty"></div>')
@@ -5324,7 +5376,7 @@
             + '<path d="M9.857 9.858 24 24m0 0 14.142 14.142M24 24 38.142 9.858M24 24 9.857 38.142"></path>'
             + '</svg></span>';
         var html = ''
-            + '<div class="ef-modal-container" id="ef-choice-batch-modal" style="z-index: 3000;">'
+            + '<div class="ef-modal-container" id="ef-choice-batch-modal" style="z-index: 3100;">'
             +   '<div class="ef-modal-mask" data-choice-modal-close></div>'
             +   '<div class="ef-modal-wrapper ef-modal-wrapper-align-center">'
             +     '<div class="ef-modal" style="width: 520px;">'
@@ -5379,6 +5431,7 @@
     }
 
     // 选项编辑事件 / choice editor events
+    $(document).on('click', '#form-choice-config-trigger', openChoiceConfigModal);
     $(document).on('click', '#form-choice-add', function () {
         var list = collectChoiceRows(true);
         list.push({ label: '', value: nextChoiceValue(list) });
