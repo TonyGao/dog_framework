@@ -687,6 +687,19 @@
   }
   window.efHydrateProgressWidgets = hydrateProgressWidgets;
 
+  // 已保存的穿梭框若是旧的双栏内联样式，替换为新的选择器外观
+  // Upgrade saved transfer widgets from the old inline dual-list preview to the selector view.
+  function hydrateTransferWidgets() {
+    $('.ef-form-widget[data-field-type="transfer"]').each(function () {
+      var $w = $(this);
+      if (!$w.find('.ef-transfer-view').length) {
+        $w.empty().append(getWidgetHtml('transfer'));
+      }
+      $w.find('.ef-transfer-view').toggleClass('ef-input-rounded', $w.attr('data-rounded') !== 'false');
+    });
+  }
+  window.efHydrateTransferWidgets = hydrateTransferWidgets;
+
   // 画布中已保存的组织类控件（用户/部门/公司/职务级别/岗位）若是旧占位样式，替换为框架真实选择器结构
   // Upgrade saved org controls (user/department/company/position level/position) to the framework selectors.
   function hydrateOrgWidgets() {
@@ -756,6 +769,7 @@
   var hydrateAll = function () {
     hydrateOrgWidgets();
     hydrateProgressWidgets();
+    hydrateTransferWidgets();
     // 人员控件重建后补上「一键清空」按钮 / re-add the clear-all button after re-rendering user widgets
     if (typeof window.efSetupUserClearAll === 'function') { window.efSetupUserClearAll(); }
   };
