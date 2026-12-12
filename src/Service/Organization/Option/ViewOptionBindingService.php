@@ -56,6 +56,7 @@ class ViewOptionBindingService
                 'cascade' => (bool) ($config['cascade'] ?? false),
                 'multiple' => (bool) ($config['multiple'] ?? false),
                 'tree' => (bool) ($config['tree'] ?? false),
+                'treeExpand' => (bool) ($config['treeExpand'] ?? false),
                 'choiceCount' => isset($config['choices']) ? count((array) $config['choices']) : 0,
             ];
         }
@@ -340,6 +341,7 @@ class ViewOptionBindingService
             'cascade' => (bool) ($config['cascade'] ?? false),
             'multiple' => (bool) ($config['multiple'] ?? false),
             'tree' => (bool) ($config['tree'] ?? false),
+            'treeExpand' => (bool) ($config['treeExpand'] ?? false),
             'choiceCount' => isset($config['choices']) ? count((array) $config['choices']) : 0,
         ];
     }

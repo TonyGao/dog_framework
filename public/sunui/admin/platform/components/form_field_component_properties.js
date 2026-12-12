@@ -219,6 +219,15 @@
                                 </div>
                             </div>
                         </div>
+                        <div class="property-item p-row" data-property="select-tree-expand" style="display: none;">
+                            <span class="property-label">${t('formFieldComp.selectTreeExpand')}</span>
+                            <div class="property-control">
+                                <div class="ef-switch ef-switch-type-circle" id="form-select-tree-expand-wrapper" aria-checked="false">
+                                    <div class="ef-switch-handle"></div>
+                                    <input type="hidden" id="form-select-tree-expand" value="0">
+                                </div>
+                            </div>
+                        </div>
                         <div class="property-item p-row ef-option-promote-item">
                             <span class="property-label"></span>
                             <div class="property-control ef-option-promote">
@@ -2815,6 +2824,8 @@
                     setSwitchState($('#form-select-searchable-wrapper'), readDataAttr(currentLabel, 'searchable', 'true') !== 'false');
                     setSwitchState($('#form-select-clearable-wrapper'), readDataAttr(currentLabel, 'clearable', 'true') !== 'false');
                     setSwitchState($('#form-select-tree-wrapper'), readDataAttr(currentLabel, 'tree-mode', 'false') === 'true');
+                    setSwitchState($('#form-select-tree-expand-wrapper'), readDataAttr(currentLabel, 'tree-expand', 'false') === 'true');
+                    updateSelectTreeExpandRow();
                 }
                 loadOptionBinding(currentLabel.attr('data-field-name') || '');
             } else {
@@ -5007,6 +5018,11 @@
         return currentWidgetType() === 'select' && currentLabel && currentLabel.attr('data-tree-mode') === 'true';
     }
 
+    /** 树形下拉的「默认展开」只在树形模式开启时显示 / show default-expand only in tree mode */
+    function updateSelectTreeExpandRow() {
+        $('[data-property="select-tree-expand"]').toggle(isTreeChoiceMode());
+    }
+
     /** 扁平选项（带 parent）→ 嵌套树 / flat choices with parent -> nested tree */
     function choiceTreeFromList(list) {
         var flat = [];
@@ -5661,6 +5677,11 @@
         var $treeWidget = panelWidget();
         if ($treeWidget.length) { $treeWidget.attr('data-tree-mode', treeOn ? 'true' : 'false'); }
         setSwitchState($('#form-select-tree-wrapper'), treeOn);
+        var treeExpand = !!d.treeExpand;
+        if (currentLabel) { currentLabel.attr('data-tree-expand', treeExpand ? 'true' : 'false'); }
+        if ($treeWidget.length) { $treeWidget.attr('data-tree-expand', treeExpand ? 'true' : 'false'); }
+        setSwitchState($('#form-select-tree-expand-wrapper'), treeExpand);
+        updateSelectTreeExpandRow();
         var type = currentWidgetType();
 
         if (mode !== 'ref') {
@@ -6191,8 +6212,18 @@
             currentLabel.attr('data-tree-mode', on ? 'true' : 'false');
             var $widget = panelWidget();
             if ($widget.length) { $widget.attr('data-tree-mode', on ? 'true' : 'false'); }
-            // 树形开关切换后显示/隐藏「上级选项」/ toggle parent controls in the choice editor
+            // 树形开关切换后刷新「默认展开」与选项编辑器 / refresh expand row and choice editor
+            updateSelectTreeExpandRow();
             renderChoiceEditor(currentChoiceList());
+        }, 0);
+    });
+    $(document).on('click', '#form-select-tree-expand-wrapper', function () {
+        var $w = $(this);
+        setTimeout(function () {
+            var on = $w.attr('aria-checked') === 'true';
+            if (currentLabel) { currentLabel.attr('data-tree-expand', on ? 'true' : 'false'); }
+            var $widget = panelWidget();
+            if ($widget.length) { $widget.attr('data-tree-expand', on ? 'true' : 'false'); }
         }, 0);
     });
 

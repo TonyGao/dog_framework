@@ -56,16 +56,23 @@ $(document).ready(function () {
     var $nodes = $panel.find('.ef-select-tree-node');
     if (!$nodes.length) { return; }
     var selected = selectedValues($view);
+    // 设计器配置「默认展开」时展开所有层，否则只展开已选值所在路径
+    // The designer's "expand by default" opens every level; otherwise only the selected path.
+    var expandAll = $view.attr('data-tree-expand') === 'true';
     $nodes.removeClass('is-open');
-    $nodes.each(function () {
-      var $node = $(this);
-      var selfSelected = selected.indexOf(String($node.children('.ef-select-option').first().attr('value'))) !== -1;
-      var descendantSelected = false;
-      $node.children('.ef-select-tree-children').find('.ef-select-option').each(function () {
-        if (selected.indexOf(String($(this).attr('value'))) !== -1) { descendantSelected = true; }
+    if (expandAll) {
+      $nodes.addClass('is-open');
+    } else {
+      $nodes.each(function () {
+        var $node = $(this);
+        var selfSelected = selected.indexOf(String($node.children('.ef-select-option').first().attr('value'))) !== -1;
+        var descendantSelected = false;
+        $node.children('.ef-select-tree-children').find('.ef-select-option').each(function () {
+          if (selected.indexOf(String($(this).attr('value'))) !== -1) { descendantSelected = true; }
+        });
+        if (descendantSelected || selfSelected) { $node.addClass('is-open'); }
       });
-      if (descendantSelected || selfSelected) { $node.addClass('is-open'); }
-    });
+    }
     $nodes.each(function () {
       var $node = $(this);
       var open = $node.hasClass('is-open');

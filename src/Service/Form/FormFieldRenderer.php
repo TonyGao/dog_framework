@@ -1122,6 +1122,7 @@ class FormFieldRenderer
             if ($treeMode && \is_array($tree) && [] !== $tree) {
                 $formType = TreeChoiceType::class;
                 $options['tree'] = $tree;
+                $options['tree_expand'] = !empty($config['treeExpand']);
             }
             // 下拉视图开关：可搜索 / 可清空（未配置时默认开启）/ select view flags, default on
             if ('select' === $fieldType) {

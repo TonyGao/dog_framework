@@ -20,14 +20,17 @@ class TreeChoiceType extends AbstractType
     public function buildView(FormView $view, FormInterface $form, array $options): void
     {
         $view->vars['tree'] = $options['tree'];
+        $view->vars['tree_expand'] = $options['tree_expand'];
     }
 
     public function configureOptions(OptionsResolver $resolver): void
     {
         $resolver->setDefaults([
             'tree' => [],
+            'tree_expand' => false,
         ]);
         $resolver->setAllowedTypes('tree', 'array');
+        $resolver->setAllowedTypes('tree_expand', 'bool');
     }
 
     public function getParent(): string

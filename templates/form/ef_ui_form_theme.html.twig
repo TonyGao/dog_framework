@@ -499,6 +499,7 @@
       data-searchable="{{ isSearchable ? 'true' : 'false' }}"
       data-clearable="{{ isClearable ? 'true' : 'false' }}"
       {%- if tree is defined %} data-tree-mode="true"{% endif %}
+      {%- if tree_expand|default(false) %} data-tree-expand="true"{% endif %}
       data-name="{{ full_name }}"
       {%- if isDisabled %} data-disabled="true"{% endif %}
       >

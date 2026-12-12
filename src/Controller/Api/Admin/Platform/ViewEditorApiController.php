@@ -494,6 +494,11 @@ class ViewEditorApiController extends AbstractController
                 if ($treeMode !== '') {
                     $config['tree'] = $treeMode === 'true';
                 }
+                // 树形默认展开 / expand all tree nodes by default
+                $treeExpand = $node->getAttribute('data-tree-expand');
+                if ($treeExpand !== '') {
+                    $config['treeExpand'] = $treeExpand === 'true';
+                }
                 $relatedCompany = $node->getAttribute('data-related-company');
                 if ($relatedCompany !== '') {
                     $config['relatedCompany'] = $relatedCompany;
