@@ -5,7 +5,7 @@
 
 {% block stylesheets %}
   {{ parent() }}
-  <link rel="stylesheet" type="text/css" href="{{ asset('system-basic-config.css', 'ui') }}?v=9">
+  <link rel="stylesheet" type="text/css" href="{{ asset('system-basic-config.css', 'ui') }}?v=10">
 {% endblock %}
 
 {% block app_content_container %}
@@ -427,7 +427,7 @@
                 <span>{{ 'basicConfig.cityCount'|trans }}</span>
                 <span>{{ 'basicConfig.source'|trans }}</span>
               </div>
-              {% for item in citySummary|slice(0, 8) %}
+              {% for item in citySummary %}
                 <div class="ef-basic-table-row">
                   <span>{{ item.label }}</span>
                   <span>{{ item.cities }}</span>
@@ -439,9 +439,6 @@
                 </div>
               {% endfor %}
             </div>
-            {% if citySummary|length > 8 %}
-              <div class="ef-basic-hint ef-basic-table-more">{{ 'basicConfig.moreCountries'|trans({'%count%': citySummary|length - 8}) }}</div>
-            {% endif %}
           {% else %}
             <div class="ef-basic-empty">{{ 'basicConfig.noCityData'|trans }}</div>
           {% endif %}
