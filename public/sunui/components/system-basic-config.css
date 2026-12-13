@@ -238,3 +238,39 @@
 .ef-basic-field.is-wide {
   grid-column: 1 / -1;
 }
+
+.ef-basic-audit {
+  max-width: 1400px;
+  margin: 20px auto 0;
+}
+
+.ef-basic-table.is-audit .ef-basic-table-row {
+  grid-template-columns: 140px minmax(0, 1fr) 170px 160px;
+}
+
+@media (max-width: 760px) {
+  .ef-basic-table.is-audit .ef-basic-table-row { grid-template-columns: 1fr; gap: 4px; }
+}
+
+.ef-basic-audit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.ef-basic-import {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ef-basic-file {
+  max-width: 200px;
+  color: #4e5969;
+  font-size: 12px;
+}
+
+.ef-basic-audit-hint {
+  margin-bottom: 10px;
+}

@@ -4,11 +4,14 @@ namespace App\Controller\Admin;
 
 use App\Service\Form\CityDataImporter;
 use App\Service\Form\CountryRegionOptions;
+use App\Repository\System\AuditLogRepository;
+use App\Service\System\AuditService;
 use App\Service\System\CountryProfileDefaults;
 use App\Service\System\SystemBasicConfigService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\UploadedFile;
 use Symfony\Component\Intl\Countries;
 use Symfony\Component\Intl\Currencies;
 use Symfony\Component\Intl\Locales;
@@ -24,7 +27,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 class SystemBasicConfigController extends AbstractController
 {
     #[Route('', name: 'admin_system_basic', methods: ['GET'])]
-    public function index(Request $request, SystemBasicConfigService $configService): Response
+    public function index(Request $request, SystemBasicConfigService $configService, AuditLogRepository $auditLogRepository): Response
     {
         $config = $configService->getConfig();
         $locale = (string) ($config['default_locale'] ?? \Locale::getDefault());
@@ -69,11 +72,23 @@ class SystemBasicConfigController extends AbstractController
             'editingCountryLabel' => $editingCountryLabel,
             'editingProfile' => $editingProfile,
             'citySummary' => CountryRegionOptions::cityDataSummary($locale),
+            'recentAudit' => $auditLogRepository->findBy(['target' => 'SystemBasicConfig'], ['createdAt' => 'DESC'], 6),
+        ]);
+    }
+
+    #[Route('/export', name: 'admin_system_basic_export', methods: ['GET'])]
+    public function export(SystemBasicConfigService $configService): Response
+    {
+        $payload = json_encode($configService->exportConfig(), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        return new Response(false !== $payload ? $payload : '{}', 200, [
+            'Content-Type' => 'application/json; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="system-basic-config.json"',
         ]);
     }
 
     #[Route('/save', name: 'admin_system_basic_save', methods: ['POST'])]
-    public function save(Request $request, SystemBasicConfigService $configService, CityDataImporter $importer): Response
+    public function save(Request $request, SystemBasicConfigService $configService, CityDataImporter $importer, AuditService $audit): Response
     {
         if (!$this->isCsrfTokenValid('system_basic_config', (string) $request->request->get('_token'))) {
             $this->addFlash('error', 'basicConfig.invalidToken');
@@ -85,6 +100,44 @@ class SystemBasicConfigController extends AbstractController
         $current = $configService->getConfig();
         $supported = $configService->supportedCountryCodes();
 
+        // 导入配置 / configuration import
+        if ($request->request->has('import_config')) {
+            /** @var UploadedFile|null $file */
+            $file = $request->files->get('config_file');
+            if (!$file instanceof UploadedFile || !$file->isValid()) {
+                $this->addFlash('error', 'basicConfig.importNoFile');
+
+                return $this->redirectToRoute('admin_system_basic');
+            }
+            if ($file->getSize() > 1024 * 1024) {
+                $this->addFlash('error', 'basicConfig.importTooLarge');
+
+                return $this->redirectToRoute('admin_system_basic');
+            }
+
+            $data = json_decode((string) file_get_contents($file->getPathname()), true);
+            if (!\is_array($data)) {
+                $this->addFlash('error', 'basicConfig.importInvalid');
+                $audit->log('import_config', 'SystemBasicConfig', ['result' => 'invalid']);
+
+                return $this->redirectToRoute('admin_system_basic');
+            }
+
+            if (isset($data['supported_countries']) && \is_array($data['supported_countries'])) {
+                $known = Countries::getNames('en');
+                $data['supported_countries'] = array_values(array_filter(
+                    array_map(static fn ($code): string => strtoupper((string) $code), $data['supported_countries']),
+                    static fn (string $code): bool => isset($known[$code])
+                ));
+            }
+
+            $configService->importConfig($data, $user);
+            $audit->log('import_config', 'SystemBasicConfig', ['keys' => \count($data)]);
+            $this->addFlash('success', 'basicConfig.imported');
+
+            return $this->redirectToRoute('admin_system_basic');
+        }
+
         // 支持国家操作 / supported-country actions
         $syncCountry = strtoupper(trim((string) $request->request->get('sync_country', '')));
         if ('' !== $syncCountry) {
@@ -95,6 +148,7 @@ class SystemBasicConfigController extends AbstractController
             }
             try {
                 $result = $importer->import($syncCountry);
+                $audit->log('import_cities', 'SystemBasicConfig', ['country' => $syncCountry, 'imported' => $result]);
                 $this->addFlash('success', 'basicConfig.citySynced');
             } catch (\Throwable $e) {
                 $this->addFlash('warning', 'basicConfig.citySyncFailed');
@@ -106,6 +160,7 @@ class SystemBasicConfigController extends AbstractController
         $removeCountry = strtoupper(trim((string) $request->request->get('remove_country', '')));
         if ('' !== $removeCountry) {
             $configService->removeSupportedCountry($removeCountry, $user);
+            $audit->log('delete_country', 'SystemBasicConfig', ['country' => $removeCountry]);
             $this->addFlash('success', 'basicConfig.countryRemoved');
 
             return $this->redirectToRoute('admin_system_basic');
@@ -131,6 +186,7 @@ class SystemBasicConfigController extends AbstractController
             } else {
                 $this->addFlash('success', 'basicConfig.countryAdded');
             }
+            $audit->log('create_country', 'SystemBasicConfig', ['country' => $newCountry]);
 
             return $this->redirectToRoute('admin_system_basic');
         }
@@ -155,6 +211,7 @@ class SystemBasicConfigController extends AbstractController
                 'postal_required' => $request->request->has('profile_postal_required'),
                 'postal_pattern' => trim((string) $request->request->get('profile_postal_pattern', '')),
             ], $user);
+            $audit->log('update_country_profile', 'SystemBasicConfig', ['country' => $profileCountry]);
             $this->addFlash('success', 'basicConfig.profileSaved');
         }
 
@@ -264,6 +321,7 @@ class SystemBasicConfigController extends AbstractController
             'default_phone_rule' => $defaultPhoneRule,
             'default_postal_required' => '1' === (string) $request->request->get('default_postal_required', '0'),
         ], $user);
+        $audit->log('update', 'SystemBasicConfig', ['section' => 'basic']);
 
         $this->addFlash('success', 'basicConfig.saved');
 

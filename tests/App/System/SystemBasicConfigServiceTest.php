@@ -65,6 +65,59 @@ class SystemBasicConfigServiceTest extends TestCase
         self::assertArrayNotHasKey('US', $service->countryProfiles());
     }
 
+    public function testImportKeepsKnownKeysAndNormalizesCountries(): void
+    {
+        $row = null;
+        $repo = $this->createMock(EntityRepository::class);
+        $repo->method('findOneBy')->willReturnCallback(function () use (&$row) { return $row; });
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->method('getRepository')->willReturn($repo);
+        $em->method('persist')->willReturnCallback(function ($entity) use (&$row) { $row = $entity; });
+        $em->method('flush');
+
+        $service = new SystemBasicConfigService($em);
+        $config = $service->importConfig([
+            'system_name' => 'Imported',
+            'unknown_key' => 'ignored',
+            'supported_countries' => ['cn', 'US'],
+            'country_profiles' => ['US' => ['locale' => 'en_US', 'nested' => ['bad']]],
+        ], 'tester');
+
+        self::assertSame('Imported', $config['system_name']);
+        self::assertArrayNotHasKey('unknown_key', $config);
+        self::assertSame(['CN', 'US'], $config['supported_countries']);
+        self::assertSame('en_US', $config['country_profiles']['US']['locale']);
+        self::assertArrayNotHasKey('nested', $config['country_profiles']['US']);
+    }
+
+    public function testResetClearsCachedConfig(): void
+    {
+        $repo = $this->createMock(EntityRepository::class);
+        $repo->expects(self::exactly(2))->method('findOneBy')->willReturn(null);
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->method('getRepository')->willReturn($repo);
+
+        $service = new SystemBasicConfigService($em);
+        $service->getConfig();
+        $service->getConfig();
+        $service->reset();
+        $service->getConfig();
+    }
+
+    public function testExportContainsCountryProfiles(): void
+    {
+        $row = (new SystemBasicConfig())->setConfig(['supported_countries' => ['CN']]);
+        $repo = $this->createMock(EntityRepository::class);
+        $repo->method('findOneBy')->willReturn($row);
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->method('getRepository')->willReturn($repo);
+
+        $exported = (new SystemBasicConfigService($em))->exportConfig();
+
+        self::assertSame('zh_CN', $exported['country_profiles']['CN']['locale']);
+        self::assertSame(['CN'], $exported['supported_countries']);
+    }
+
     public function testSaveCreatesRowAndMerges(): void
     {
         $repo = $this->createMock(EntityRepository::class);

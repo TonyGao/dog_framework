@@ -5,7 +5,7 @@
 
 {% block stylesheets %}
   {{ parent() }}
-  <link rel="stylesheet" type="text/css" href="{{ asset('system-basic-config.css', 'ui') }}?v=4">
+  <link rel="stylesheet" type="text/css" href="{{ asset('system-basic-config.css', 'ui') }}?v=6">
 {% endblock %}
 
 {% block app_content_container %}
@@ -435,6 +435,57 @@
       </div>
     </div>
   </form>
+
+  <div class="ef-basic-audit">
+    <section class="ef-nav-section">
+      <div class="ef-nav-section-head">
+        <div class="ef-nav-section-title">{{ 'basicConfig.auditLog'|trans }}</div>
+        <div class="ef-basic-audit-actions">
+          <a href="{{ path('admin_system_basic_export') }}" class="btn secondary small">
+            <i class="fa-solid fa-download"></i> {{ 'basicConfig.exportConfig'|trans }}
+          </a>
+          <form method="post" action="{{ path('admin_system_basic_save') }}" enctype="multipart/form-data" class="ef-basic-import">
+            <input type="hidden" name="_token" value="{{ csrf_token('system_basic_config') }}">
+            <input type="file" name="config_file" accept="application/json,.json" class="ef-basic-file">
+            <button type="submit" class="btn secondary small" name="import_config" value="1" formnovalidate>
+              <i class="fa-solid fa-upload"></i> {{ 'basicConfig.importConfig'|trans }}
+            </button>
+          </form>
+        </div>
+      </div>
+      <div class="ef-basic-hint ef-basic-audit-hint">{{ 'basicConfig.auditHint'|trans }}</div>
+      {% if recentAudit is not empty %}
+        <div class="ef-basic-table is-audit">
+          <div class="ef-basic-table-row is-head">
+            <span>{{ 'basicConfig.auditAction'|trans }}</span>
+            <span>{{ 'basicConfig.auditDetail'|trans }}</span>
+            <span>{{ 'basicConfig.auditOperator'|trans }}</span>
+            <span>{{ 'basicConfig.auditTime'|trans }}</span>
+          </div>
+          {% for log in recentAudit %}
+            <div class="ef-basic-table-row">
+              <span><span class="ef-tag ef-tag-blue">{{ ('basicConfig.auditAction.' ~ log.action)|trans }}</span></span>
+              <span>
+                {% if log.details.section is defined %}
+                  {{ ('basicConfig.auditSection.' ~ log.details.section)|trans }}
+                {% elseif log.details.country is defined %}
+                  {{ log.details.country }}
+                {% elseif log.details.keys is defined %}
+                  {{ 'basicConfig.auditKeys'|trans({'%count%': log.details.keys}) }}
+                {% else %}
+                  -
+                {% endif %}
+              </span>
+              <span>{{ log.operatorId|default('-') }}</span>
+              <span>{{ log.createdAt ? log.createdAt|date(config.date_format) ~ ' ' ~ log.createdAt|date(config.time_format) : '-' }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="ef-basic-empty">{{ 'basicConfig.auditEmpty'|trans }}</div>
+      {% endif %}
+    </section>
+  </div>
 </div>
 
 {% endblock %}
