@@ -40,6 +40,7 @@ This guide explains the conventions to follow when contributing UI text, templat
 
 - Supported locales are configured in `config/services.yaml` → `app.supported_locales`.
 - Default locale / timezone: `.env` → `APP_LOCALE`, `APP_TIMEZONE` (Caddyfile sets `date.timezone` / `intl.default_locale`).
+- Request locale order: `?_locale=` → session preference → **system basic configuration default locale** (`系统设置 → 系统基础配置 → 默认语言`, stored in `sys_basic_config`) → framework default (`APP_LOCALE`). `LocaleSubscriber` applies it only when the value is in `app.supported_locales`.
 - Add a new language: add the locale to `app.supported_locales`, create `messages.<locale>.yaml`, and extend the admin language dropdown.
 
 ## 6. Source comments & docs / 源码注释与文档

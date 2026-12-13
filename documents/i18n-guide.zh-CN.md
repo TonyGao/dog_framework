@@ -40,6 +40,7 @@ This guide explains the conventions to follow when contributing UI text, templat
 
 - 支持的语言在 `config/services.yaml` → `app.supported_locales` 配置。
 - 默认语言/时区：`.env` → `APP_LOCALE`、`APP_TIMEZONE`（Caddyfile 设 `date.timezone` / `intl.default_locale`）。
+- 请求语言解析顺序：`?_locale=` → 会话偏好 → **系统基础配置的默认语言**（系统设置 → 系统基础配置 → 默认语言，存于 `sys_basic_config`）→ 框架默认值（`APP_LOCALE`）。`LocaleSubscriber` 只接受 `app.supported_locales` 中的值。
 - 新增语言：加入 `app.supported_locales`、创建 `messages.<locale>.yaml`、扩展 admin 语言下拉。
 
 ## 6. 源码注释与文档 / Source comments & docs

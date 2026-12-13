@@ -2,6 +2,7 @@
 
 namespace App\EventSubscriber;
 
+use App\Service\System\SystemBasicConfigService;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
@@ -28,6 +29,7 @@ class LocaleSubscriber implements EventSubscriberInterface
         private readonly array $supportedLocales,
         #[Autowire('%env(APP_TIMEZONE)%')]
         private readonly string $timezone,
+        private readonly SystemBasicConfigService $basicConfig,
     ) {
     }
 
@@ -63,10 +65,21 @@ class LocaleSubscriber implements EventSubscriberInterface
                 $locale = $this->normalizeLocale((string) $request->getSession()->get('_locale', ''));
                 if ($locale) {
                     $request->setLocale($locale);
+                    return;
                 }
             }
         } catch (\Exception) {
             // Session issue
+        }
+
+        // 3. 系统默认语言（系统基础配置）/ system default locale from the basic configuration
+        try {
+            $defaultLocale = $this->normalizeLocale((string) ($this->basicConfig->getConfig()['default_locale'] ?? ''));
+            if ($defaultLocale) {
+                $request->setLocale($defaultLocale);
+            }
+        } catch (\Throwable) {
+            // 数据库未就绪时保持框架默认 / keep the framework default when the config is unavailable
         }
     }
 
