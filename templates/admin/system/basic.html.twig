@@ -5,7 +5,7 @@
 
 {% block stylesheets %}
   {{ parent() }}
-  <link rel="stylesheet" type="text/css" href="{{ asset('system-basic-config.css', 'ui') }}?v=6">
+  <link rel="stylesheet" type="text/css" href="{{ asset('system-basic-config.css', 'ui') }}?v=7">
 {% endblock %}
 
 {% block app_content_container %}
@@ -213,6 +213,12 @@
               {{ ui.select(nameOrderOptions, 'basicConfig.nameOrder'|trans, '100%', '', 'name_order', 'basic-name-order', config.name_order) }}
             </div>
           </div>
+          <div class="ef-basic-format-preview">
+            <span class="ef-basic-format-label">{{ 'basicConfig.formatPreview'|trans }}</span>
+            <span class="ef-basic-format-value">{{ 'now'|date(config.date_format) }} {{ 'now'|date(config.time_format) }}</span>
+            <span class="ef-basic-format-value">{{ 1234567.89|number_format(2, config.number_decimal_separator, config.number_thousands_separator) }}</span>
+            <span class="ef-basic-format-value">{{ ('basicConfig.weekStart.' ~ (config.first_day_of_week == 0 ? 'sunday' : (config.first_day_of_week == 6 ? 'saturday' : 'monday')))|trans }}</span>
+          </div>
         </section>
 
         <section class="ef-nav-section">
@@ -251,6 +257,18 @@
                 <span class="ef-basic-hint">{{ 'basicConfig.defaultPostalHint'|trans }}</span>
               </div>
             </div>
+          </div>
+          <div class="ef-basic-format-preview">
+            <span class="ef-basic-format-label">{{ 'basicConfig.addressPreview'|trans }}</span>
+            <span class="ef-basic-format-value">
+              {{ config.address_format|replace({
+                '{country}': ef_country_name(config.default_country),
+                '{region}': '浙江省',
+                '{city}': '杭州市',
+                '{district}': '西湖区',
+                '{detail}': config.address_detail_placeholder
+              }) }}
+            </span>
           </div>
         </section>
 

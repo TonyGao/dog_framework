@@ -10,7 +10,8 @@
      data-placeholder-city="{{ city_placeholder|trans|e('html_attr') }}"
      data-empty-region="{{ 'formControl.countryRegionEmpty'|trans|e('html_attr') }}"
      data-empty-city="{{ 'formControl.countryRegionNoCity'|trans|e('html_attr') }}"
-     data-loading-region="{{ 'formControl.countryRegionLoading'|trans|e('html_attr') }}">
+     data-loading-region="{{ 'formControl.countryRegionLoading'|trans|e('html_attr') }}"
+     data-profiles="{{ profiles|default({})|json_encode|e('html_attr') }}">
     <input type="hidden" id="{{ id }}" name="{{ full_name }}" value="{{ value|default('')|e('html_attr') }}">
     <span class="ef-country-region-view ef-select-view ef-select-view-single ef-select-view-size-medium ef-select-view-search{% if countryRegionRounded %} ef-input-rounded{% endif %}{% if disabled|default(false) %} ef-select-view-disabled{% endif %}"
           tabindex="0"

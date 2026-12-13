@@ -119,7 +119,7 @@
                                         <tr class="ef-table-tr">
                                             <td class="ef-table-td" style="{% if employee.employmentStatus == 'inactive' %}text-decoration: underline; text-decoration-color: #ef4444; text-underline-offset: 4px;{% endif %}">{{ employee.name }}</td>
                                             <td class="ef-table-td">{{ employee.employeeNo }}</td>
-                                            <td class="ef-table-td">{{ employee.hireDate ? employee.hireDate|date('Y-m-d') : '未设置' }}</td>
+                                            <td class="ef-table-td">{{ employee.hireDate ? employee.hireDate|ef_date : '未设置' }}</td>
                                             <td class="ef-table-td">
                                                 {% set work_icon = {
                                                     'working': 'fa-briefcase',

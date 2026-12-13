@@ -1246,6 +1246,22 @@ $(document).ready(function () {
             </td>`;
     }
 
+    /**
+     * 日期单元格按系统基础配置输出 / format date cells with the system configuration.
+     * window.EF_DATE_CONFIG 由 base.html.twig 注入（date / datetime / time 均为 moment 格式）。
+     */
+    function formatDateCell(value, kind) {
+      if (!value) { return ''; }
+      var cfg = window.EF_DATE_CONFIG || {};
+      var fmt = kind === 'time' ? cfg.time : (kind === 'date' ? cfg.date : cfg.datetime);
+      if (window.moment && fmt) {
+        var m = window.moment(value);
+        if (m.isValid()) { return m.format(fmt); }
+      }
+      var d = new Date(value);
+      return isNaN(d.getTime()) ? String(value) : d.toLocaleString();
+    }
+
     // 根据配置动态生成列
     if (columns && columns.length > 0) {
       columns.forEach((column) => {
@@ -1274,7 +1290,13 @@ $(document).ready(function () {
             cellContent = `<span class="${badgeClass}">${text}</span>`;
             break;
           case 'datetime':
-            cellContent = value ? new Date(value).toLocaleString('zh-CN') : '';
+            cellContent = formatDateCell(value, 'datetime');
+            break;
+          case 'date':
+            cellContent = formatDateCell(value, 'date');
+            break;
+          case 'time':
+            cellContent = formatDateCell(value, 'time');
             break;
           case 'relation':
             // 处理关联对象，如department.name

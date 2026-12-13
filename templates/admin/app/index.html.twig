@@ -14,7 +14,7 @@
 		<div class="fc-card-foot">
 			<span class="fc-card-meta">
 				<span><i class="fa-regular fa-user"></i>{{ count > 0 ? count ~ ' ' ~ ("app.center.members"|trans) : ("app.center.allVisible"|trans) }}</span>
-				<span><i class="fa-regular fa-clock"></i>{{ item.updatedAt ? item.updatedAt|date('Y-m-d H:i') : '-' }}</span>
+				<span><i class="fa-regular fa-clock"></i>{{ item.updatedAt|ef_datetime ?: '-' }}</span>
 			</span>
 			<span class="fc-card-actions">
 				<a class="fc-card-btn" href="{{ path('admin_app_design', { id: item.id }) }}" title="{{ "app.center.actionEdit"|trans }}"><i class="fa-solid fa-pen"></i></a>
@@ -105,7 +105,7 @@
 										{% set count = memberCounts[item.id ~ ''] ?? 0 %}
 										{{ count > 0 ? count ~ ' ' ~ ("app.center.members"|trans) : ("app.center.allVisible"|trans) }}
 									</td>
-									<td class="fc-col-updated">{{ item.updatedAt ? item.updatedAt|date('Y-m-d H:i:s') : '-' }}</td>
+									<td class="fc-col-updated">{{ item.updatedAt|ef_datetime ?: '-' }}</td>
 									<td class="fc-col-actions">
 										<a href="{{ path('admin_app_design', { id: item.id }) }}">{{ "app.center.actionEdit"|trans }}</a>
 										<button class="fc-link fc-copy" data-id="{{ item.id }}">{{ "app.center.actionCopy"|trans }}</button>
@@ -150,7 +150,7 @@
 										{{ item.name }}
 									</td>
 									<td class="fc-col-visible">{{ (memberCounts[item.id ~ ''] ?? 0) > 0 ? (memberCounts[item.id ~ ''] ?? 0) ~ ' ' ~ ("app.center.members"|trans) : ("app.center.allVisible"|trans) }}</td>
-									<td class="fc-col-updated">{{ item.updatedAt ? item.updatedAt|date('Y-m-d H:i:s') : '-' }}</td>
+									<td class="fc-col-updated">{{ item.updatedAt|ef_datetime ?: '-' }}</td>
 									<td class="fc-col-actions">
 										<a href="{{ path('admin_app_design', { id: item.id }) }}">{{ "app.center.actionEdit"|trans }}</a>
 										<button class="fc-link fc-copy" data-id="{{ item.id }}">{{ "app.center.actionCopy"|trans }}</button>

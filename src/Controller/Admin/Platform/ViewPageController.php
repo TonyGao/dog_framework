@@ -11,8 +11,10 @@ use App\Service\App\RecordScopeResolver;
 use App\Service\Form\FormFieldRenderer;
 use App\Service\Form\FormLayoutService;
 use App\Service\Form\FormSubmissionService;
+use App\Service\System\SystemFormatService;
 use App\Service\Platform\View\ViewPathResolver;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Mapping\ClassMetadata;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -155,7 +157,7 @@ class ViewPageController extends AbstractController
     }
 
     #[Route('/views/{id}/records', name: 'platform_view_records', methods: ['GET'])]
-    public function records(string $id, Request $request, TranslatorInterface $translator, FormSubmissionService $submissionService): Response
+    public function records(string $id, Request $request, TranslatorInterface $translator, FormSubmissionService $submissionService, SystemFormatService $formats): Response
     {
         [$view, $error] = $this->requireGeneratedView($id, $translator, $submissionService);
         if (null === $view) {
@@ -187,7 +189,7 @@ class ViewPageController extends AbstractController
         foreach ($rows as $row) {
             $cells = [];
             foreach ($properties as $property) {
-                $cells[] = $this->propertyValue($row, (string) $property->getPropertyName(), $translator);
+                $cells[] = $this->propertyValue($row, (string) $property->getPropertyName(), $translator, $formats, $meta);
             }
             $records[] = ['id' => (string) $row->getId(), 'cells' => $cells];
         }
@@ -211,6 +213,7 @@ class ViewPageController extends AbstractController
         TranslatorInterface $translator,
         FormSubmissionService $submissionService,
         \App\Service\Form\RecordSchemaResolver $schemaResolver,
+        SystemFormatService $formats,
     ): Response {
         [$view, $error] = $this->requireGeneratedView($id, $translator, $submissionService);
         if (null === $view) {
@@ -234,11 +237,12 @@ class ViewPageController extends AbstractController
 
         $resolved = $schemaResolver->resolve($view, $record);
 
+        $meta = $this->em->getClassMetadata($fqn);
         $fields = [];
         foreach ($resolved['fields'] as $field) {
             $fields[] = [
                 'label' => $field['label'],
-                'value' => $this->propertyValue($record, $field['name'], $translator),
+                'value' => $this->propertyValue($record, $field['name'], $translator, $formats, $meta),
             ];
         }
 
@@ -288,7 +292,7 @@ class ViewPageController extends AbstractController
         }
     }
 
-    private function propertyValue(object $row, string $name, TranslatorInterface $translator): string
+    private function propertyValue(object $row, string $name, TranslatorInterface $translator, SystemFormatService $formats, ?ClassMetadata $meta = null): string
     {
         $getter = 'get'.str_replace('_', '', ucwords($name, '_'));
         if (!method_exists($row, $getter)) {
@@ -301,14 +305,33 @@ class ViewPageController extends AbstractController
             return '';
         }
 
+        $type = (null !== $meta && $meta->hasField($name)) ? (string) $meta->getTypeOfField($name) : '';
+
         if ($value instanceof \DateTimeInterface) {
-            return $value->format('Y-m-d H:i');
+            return match ($type) {
+                'date_immutable', 'date' => $formats->formatDate($value),
+                'time_immutable', 'time' => $formats->formatTime($value),
+                default => $formats->formatDateTime($value),
+            };
         }
         if (\is_bool($value)) {
             return $value ? $translator->trans('common.yes') : '';
         }
         if (\is_array($value)) {
+            if (isset($value['country']) || isset($value['province']) || isset($value['region'])) {
+                return $formats->formatAddress($value);
+            }
+
             return (string) json_encode($value, JSON_UNESCAPED_UNICODE);
+        }
+        if (\is_string($value) && \in_array($type, ['json', 'json_array'], true)) {
+            $decoded = json_decode($value, true);
+            if (\is_array($decoded) && (isset($decoded['country']) || isset($decoded['province']) || isset($decoded['region']))) {
+                return $formats->formatAddress($decoded);
+            }
+        }
+        if (\in_array($type, ['decimal', 'float'], true) && is_numeric($value)) {
+            return $formats->formatNumber($value, 2);
         }
 
         return (string) ($value ?? '');

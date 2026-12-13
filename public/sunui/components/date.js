@@ -13,6 +13,8 @@ window.EFDate = window.EFDate || {};
 window.EFDate.getLocaleConfig = function(format = 'YYYY-MM-DD') {
   const lang = document.documentElement.lang || 'zh_CN';
   const isZh = lang === 'zh_CN';
+  const cfg = window.EF_DATE_CONFIG || {};
+  const firstDay = typeof cfg.firstDay === 'number' ? cfg.firstDay : 1;
 
   const base = isZh ? {
     applyLabel: '确定',
@@ -22,7 +24,7 @@ window.EFDate.getLocaleConfig = function(format = 'YYYY-MM-DD') {
     customRangeLabel: '自定义',
     daysOfWeek: ['日', '一', '二', '三', '四', '五', '六'],
     monthNames: ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'],
-    firstDay: 1
+    firstDay: firstDay
   } : {
     applyLabel: 'Apply',
     cancelLabel: 'Clear',
@@ -31,7 +33,7 @@ window.EFDate.getLocaleConfig = function(format = 'YYYY-MM-DD') {
     customRangeLabel: 'Custom',
     daysOfWeek: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'],
     monthNames: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
-    firstDay: 1
+    firstDay: firstDay
   };
 
   return Object.assign({}, base, { format: format });
@@ -301,6 +303,10 @@ window.EFDate.getDefaultOptions = function(format = 'YYYY-MM-DD') {
       if ($(this).data('daterangepicker')) { return; }
       if (inDesignerCanvas($(this))) { return; }
       var fmt = fieldFormat($(this), def);
+      // 12 小时制：关闭 24 小时下拉 / 12-hour format disables the 24-hour selects
+      if (opts && opts.timePicker && /(^|[^A-Za-z])h{1,2}:/.test(fmt)) {
+        opts = Object.assign({}, opts, { timePicker24Hour: false });
+      }
       // 日期时间跨天范围按每日时间窗口；时间控件按起止时间窗口
       // daily window for cross-day datetimes; time-of-day window for time controls
       var dailyWin = dailyTimeWindow($(this)) || timeRangeWindow($(this));

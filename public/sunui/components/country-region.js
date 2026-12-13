@@ -249,6 +249,8 @@
     var requestId = 0;
     var cityRequestId = 0;
     var isDisabled = $country.prop('disabled');
+    var profiles = {};
+    try { profiles = JSON.parse($wrap.attr('data-profiles') || '{}') || {}; } catch (e) { profiles = {}; }
 
     enhanceSelect($country, $wrap.attr('data-placeholder-country') || '');
     enhanceSelect($region, $wrap.attr('data-placeholder-region') || '');
@@ -273,6 +275,33 @@
       $view.attr({ chosen: text !== '' ? 'true' : 'false', title: text });
     }
 
+    /**
+     * 同步所选国家的档案（语言/时区/电话区号）并广播事件。
+     * Mirror the selected country profile (locale/timezone/phone code) and emit an event.
+     */
+    function syncProfile() {
+      var code = String($country.val() || '');
+      var profile = profiles[code] || null;
+      $wrap.attr('data-selected-country', code);
+      if (profile) {
+        $wrap.attr({
+          'data-locale': String(profile.locale || ''),
+          'data-timezone': String(profile.timezone || ''),
+          'data-phone-code': String(profile.phone_code || '')
+        });
+      } else {
+        $wrap.removeAttr('data-locale');
+        $wrap.removeAttr('data-timezone');
+        $wrap.removeAttr('data-phone-code');
+      }
+      if (typeof global.CustomEvent === 'function') {
+        $wrap[0].dispatchEvent(new CustomEvent('ef:country-change', {
+          bubbles: true,
+          detail: { country: code, profile: profile }
+        }));
+      }
+    }
+
     function write() {
       $hidden.val(JSON.stringify({
         country: String($country.val() || ''),
@@ -280,6 +309,7 @@
         city: String($city.val() || '')
       })).trigger('change');
       updateView();
+      syncProfile();
     }
 
     $view.on('click', function () {
@@ -418,6 +448,7 @@
       hideCities();
     }
     updateView();
+    syncProfile();
   }
 
   function initAll() {

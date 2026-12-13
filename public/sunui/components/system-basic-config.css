@@ -274,3 +274,29 @@
 .ef-basic-audit-hint {
   margin-bottom: 10px;
 }
+
+.ef-basic-format-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px dashed #c9cdd4;
+  border-radius: 6px;
+  background: #f7f8fa;
+  color: #1d2129;
+  font-size: 13px;
+}
+
+.ef-basic-format-label {
+  color: #86909c;
+  font-size: 12px;
+}
+
+.ef-basic-format-value {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #fff;
+  font-variant-numeric: tabular-nums;
+}

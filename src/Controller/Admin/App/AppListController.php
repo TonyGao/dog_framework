@@ -5,6 +5,7 @@ namespace App\Controller\Admin\App;
 use App\Controller\BaseController;
 use App\Entity\Platform\DataGrid;
 use App\Service\Platform\DataGridService;
+use App\Service\System\SystemFormatService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -56,7 +57,7 @@ class AppListController extends BaseController
      * 导出为 CSV / Export as CSV.
      */
     #[Route('/api/admin/app/list/{gridId}/export', name: 'api_app_list_export', methods: ['GET'])]
-    public function export(string $gridId, EntityManagerInterface $em, DataGridService $dataGridService): Response
+    public function export(string $gridId, EntityManagerInterface $em, DataGridService $dataGridService, SystemFormatService $formats): Response
     {
         $grid = $this->requireGrid($em, $gridId);
         $class = $this->entityClass($em, $gridId);
@@ -86,6 +87,12 @@ class AppListController extends BaseController
                     $numeric = is_numeric($value) ? (float) $value : 0.0;
                     $percent = ($column['scale'] ?? 'ratio') === 'ratio' ? $numeric * 100 : $numeric;
                     $value = number_format($percent, (int) ($column['decimals'] ?? 0)).'%';
+                } elseif (($column['type'] ?? '') === 'datetime' && \is_string($value) && '' !== $value) {
+                    try {
+                        $value = $formats->formatDateTime(new \DateTimeImmutable($value));
+                    } catch (\Throwable) {
+                        // 保留原始字符串 / keep the raw value
+                    }
                 } elseif (\is_array($value) || \is_object($value)) {
                     $value = json_encode($value, JSON_UNESCAPED_UNICODE);
                 }

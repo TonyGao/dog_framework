@@ -73,17 +73,17 @@
                             </div>
                             <div class="ef-detail-item">
                                 <div class="ef-detail-label">{{ "sysAdminView.12"|trans }}</div>
-                                <div class="ef-detail-value">{{ admin.lastLoginAt ? admin.lastLoginAt|date('Y-m-d H:i:s') : '-' }}</div>
+                                <div class="ef-detail-value">{{ admin.lastLoginAt|ef_datetime ?: '-' }}</div>
                             </div>
                         </div>
                         <div class="ef-detail-row-group">
                             <div class="ef-detail-item">
                                 <div class="ef-detail-label">{{ "sysAdminView.13"|trans }}</div>
-                                <div class="ef-detail-value">{{ admin.createdAt ? admin.createdAt|date('Y-m-d H:i:s') : '-' }}</div>
+                                <div class="ef-detail-value">{{ admin.createdAt|ef_datetime ?: '-' }}</div>
                             </div>
                             <div class="ef-detail-item">
                                 <div class="ef-detail-label">{{ "sysAdminView.14"|trans }}</div>
-                                <div class="ef-detail-value">{{ admin.updatedAt ? admin.updatedAt|date('Y-m-d H:i:s') : '-' }}</div>
+                                <div class="ef-detail-value">{{ admin.updatedAt|ef_datetime ?: '-' }}</div>
                             </div>
                         </div>
                     </div>

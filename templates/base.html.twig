@@ -132,18 +132,21 @@
 			<script src="{{ asset('signature.js', 'ui') }}"></script>
 			<script src="{{ asset('tree-select.js', 'ui') }}"></script>
 			<script src="{{ asset('transfer.js', 'ui') }}?v=4"></script>
-			<script src="{{ asset('country-region.js', 'ui') }}?v=7"></script>
+			<script src="{{ asset('country-region.js', 'ui') }}?v=8"></script>
 			<script src="{{ asset('region-address.js', 'ui') }}?v=2"></script>
 			<script src="{{ asset('tree.js', 'ui') }}"></script>
       <script src="{{ asset('tabs.js', 'ui') }}"></script>
       <script src="{{ asset('components.js', 'uilib') }}"></script>
 			<script src="{{ asset('drawer.js', 'ui') }}"></script>
-			<script src="{{ asset('datagrid.js', 'ui') }}"></script>
+			<script src="{{ asset('datagrid.js', 'ui') }}?v=2"></script>
 			<script src="{{ asset('modal.js', 'ui') }}"></script>
 			<script src="{{ asset('tip.js', 'ui') }}"></script>
       <script src="{{ asset('lib/daterangepicker/moment.min.js', 'static') }}"></script>
       <script src="{{ asset('lib/daterangepicker/daterangepicker.js', 'static') }}"></script>
-      <script src="{{ asset('date.js', 'ui') }}?v=47"></script>
+      <script>
+        window.EF_DATE_CONFIG = {{ ef_picker_config()|json_encode|raw }};
+      </script>
+      <script src="{{ asset('date.js', 'ui') }}?v=48"></script>
 			<script src="{{ asset('sunui/admin/platform/undo_redo_manager.js') }}?v=2"></script>
 			<script>
 				$(document).ready(function() {

@@ -16,6 +16,7 @@ use App\Form\Common\TreeChoiceType;
 use App\Form\Common\TreeSelectType;
 use App\Service\Form\StandaloneFieldStore;
 use App\Service\System\SystemBasicConfigService;
+use App\Service\System\SystemFormatService;
 use App\Service\Organization\Option\OptionResolver;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
@@ -53,6 +54,7 @@ class FormFieldRenderer
     private StandaloneFieldStore $standaloneStore;
     private ViewFieldSnapshotService $snapshotStore;
     private SystemBasicConfigService $basicConfig;
+    private SystemFormatService $formats;
 
     public function __construct(
         EntityManagerInterface $em,
@@ -61,7 +63,8 @@ class FormFieldRenderer
         OptionResolver $optionResolver,
         StandaloneFieldStore $standaloneStore,
         ViewFieldSnapshotService $snapshotStore,
-        SystemBasicConfigService $basicConfig
+        SystemBasicConfigService $basicConfig,
+        SystemFormatService $formats
     ) {
         $this->em = $em;
         $this->formFactory = $formFactory;
@@ -70,6 +73,7 @@ class FormFieldRenderer
         $this->standaloneStore = $standaloneStore;
         $this->snapshotStore = $snapshotStore;
         $this->basicConfig = $basicConfig;
+        $this->formats = $formats;
     }
 
     /**
@@ -866,6 +870,11 @@ class FormFieldRenderer
             $formType = CountryRegionType::class;
             $supported = $this->basicConfig->supportedCountryCodes();
             $options['countries'] = \App\Service\Form\CountryRegionOptions::countries($locale, $supported !== [] ? $supported : null);
+            $profiles = $this->basicConfig->countryProfiles();
+            if ($supported !== []) {
+                $profiles = array_intersect_key($profiles, array_flip($supported));
+            }
+            $options['profiles'] = $profiles;
             $options['mapped'] = false;
         }
 
@@ -928,8 +937,31 @@ class FormFieldRenderer
             }
         }
 
-        if (in_array($fieldType, ['date', 'datetime'], true)) {
+        // 日期/时间格式取自系统基础配置 / date & time patterns come from the system configuration
+        if (\in_array($fieldType, ['date', 'datetime'], true)) {
             $options['widget'] = 'single_text';
+            $options['html5'] = false;
+            if ('date' === $fieldType) {
+                $options['format'] = $this->formats->icuDateFormat();
+                $options['attr']['data-format'] = $this->formats->momentDateFormat();
+            } else {
+                $options['format'] = $this->formats->icuDateFormat().' '.$this->formats->icuTimeFormat();
+                $options['attr']['data-format'] = $this->formats->momentDateTimeFormat();
+                $options['with_seconds'] = $this->formats->withSeconds();
+            }
+            $options['attr']['data-first-day'] = (string) $this->formats->firstDayOfWeek();
+        }
+
+        // TimeType 的提交格式固定为 24 小时，只有 24 小时制时才套用系统格式
+        // TimeType parses H:i only, so the system pattern applies in 24-hour mode.
+        if ('time' === $fieldType) {
+            $options['widget'] = 'single_text';
+            $options['html5'] = false;
+            $options['with_seconds'] = $this->formats->withSeconds();
+            if (!str_contains($this->formats->timeFormat(), 'A')) {
+                $options['attr']['data-format'] = $this->formats->momentTimeFormat();
+            }
+            $options['attr']['data-first-day'] = (string) $this->formats->firstDayOfWeek();
         }
 
         if ($fieldType === 'percent') {

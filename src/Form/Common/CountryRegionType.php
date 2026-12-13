@@ -23,6 +23,7 @@ class CountryRegionType extends AbstractType
         $view->vars['country_placeholder'] = $options['country_placeholder'];
         $view->vars['region_placeholder'] = $options['region_placeholder'];
         $view->vars['city_placeholder'] = $options['city_placeholder'];
+        $view->vars['profiles'] = $options['profiles'];
     }
 
     public function configureOptions(OptionsResolver $resolver): void
@@ -34,6 +35,7 @@ class CountryRegionType extends AbstractType
             'country_placeholder' => 'formControl.countryRegionCountry',
             'region_placeholder' => 'formControl.countryRegionRegion',
             'city_placeholder' => 'formControl.countryRegionCity',
+            'profiles' => [],
             'compound' => false,
         ]);
         $resolver->setAllowedTypes('countries', 'array');
@@ -42,6 +44,7 @@ class CountryRegionType extends AbstractType
         $resolver->setAllowedTypes('country_placeholder', 'string');
         $resolver->setAllowedTypes('region_placeholder', 'string');
         $resolver->setAllowedTypes('city_placeholder', 'string');
+        $resolver->setAllowedTypes('profiles', 'array');
     }
 
     public function getBlockPrefix(): string

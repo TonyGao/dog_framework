@@ -1031,7 +1031,7 @@
                                                 </div>
                                             </td>
                                         {% elseif key == 'hireDate' %}
-                                            <td class="sync-val-hireDate">{{ item.hireDate ? item.hireDate|date('Y-m-d') : '' }}</td>
+                                            <td class="sync-val-hireDate">{{ item.hireDate ? item.hireDate|ef_date : '' }}</td>
                                         {% elseif key == 'email' %}
                                             <td>{{ item.email }}</td>
                                         {% elseif key == 'mobile' %}
@@ -1039,7 +1039,7 @@
                                         {% elseif key == 'gender' %}
                                             <td>{{ item.gender }}</td>
                                          {% elseif key == 'birthDate' %}
-                                            <td>{{ item.birthDate ? item.birthDate|date('Y-m-d') : '' }}</td>
+                                            <td>{{ item.birthDate ? item.birthDate|ef_date : '' }}</td>
                                          {% elseif key == 'idCard' %}
                                             <td>{{ item.idCard }}</td>
                                          {% elseif key == 'englishName' %}
@@ -1089,7 +1089,7 @@
                                 </div>
                                 <div class="detail-item">
                                     <span class="detail-label">{{ 'employee.field.entry_date'|trans }}</span>
-                                    <span class="detail-value sync-val-hireDate">{{ item.hireDate ? item.hireDate|date('Y-m-d') : '' }}</span>
+                                    <span class="detail-value sync-val-hireDate">{{ item.hireDate ? item.hireDate|ef_date : '' }}</span>
                                 </div>
                             </div>
 
