@@ -300,3 +300,24 @@
   background: #fff;
   font-variant-numeric: tabular-nums;
 }
+
+/* 内容区自行滚动：页面较长时底部区域不被布局裁切
+ * Scroll inside the content area so the bottom cards stay reachable. */
+.layout-container > .app-body {
+  min-height: 0;
+}
+
+.app-content-container {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* 页面按内容高度撑开，避免作为 flex 子项被压缩 / keep the page at its content height */
+.app-content-container > .ef-basic-page {
+  flex: 0 0 auto;
+}
+
+/* 页面自身在内容区滚动，避免整页出现第二层滚动条 / single scroll area */
+body {
+  overflow: hidden;
+}
