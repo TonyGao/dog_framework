@@ -1,5 +1,6 @@
 {%- block country_region_widget -%}
-<div class="ef-country-region"
+{%- set countryRegionRounded = attr.rounded is defined ? attr.rounded : true -%}
+<div class="ef-country-region{% if countryRegionRounded %} ef-country-region-rounded{% endif %}"
      data-target="{{ id }}"
      data-regions-url="{{ regions_url|e('html_attr') }}"
      data-placeholder-country="{{ country_placeholder|trans|e('html_attr') }}"

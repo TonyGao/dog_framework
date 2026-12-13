@@ -18,7 +18,7 @@
   box-sizing: border-box;
   padding: 0 10px;
   border: 1px solid #a7a7a7;
-  border-radius: 6px;
+  border-radius: 2px;
   background: #fff;
   color: #1d2129;
   font-size: 14px;
@@ -28,6 +28,10 @@
   border-color: #165dff;
   outline: none;
   box-shadow: 0 0 0 2px rgb(22 93 255 / 12%);
+}
+
+.ef-country-region-rounded .ef-country-region-field .ef-input {
+  border-radius: 6px;
 }
 
 .ef-country-region-field .ef-input:disabled {
