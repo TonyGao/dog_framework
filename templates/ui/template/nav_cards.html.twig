@@ -1,0 +1,155 @@
+{#
+  导航类卡片组件 / Navigation cards.
+  用法：{% import 'ui/template/nav_cards.html.twig' as nav %}
+  所有宏都只输出卡片的内部结构，外层布局由 .ef-nav-layout / .ef-nav-col 控制。
+#}
+
+{% macro section(title, body, actionLabel = '', actionHtml = '', extraClass = '') %}
+<section class="ef-nav-section {{ extraClass }}">
+  {% if title or actionLabel or actionHtml %}
+    <div class="ef-nav-section-head">
+      <div class="ef-nav-section-title">{{ title }}</div>
+      {% if actionHtml %}
+        {{ actionHtml|raw }}
+      {% elseif actionLabel %}
+        <a href="#" class="ef-nav-section-action">{{ actionLabel }}<i class="fa-solid fa-angle-right"></i></a>
+      {% endif %}
+    </div>
+  {% endif %}
+  <div class="ef-nav-section-body">{{ body|raw }}</div>
+</section>
+{% endmacro %}
+
+{% macro tabs(items, active = 0) %}
+<span class="ef-nav-tabs">
+  {% for item in items %}
+    <button type="button" class="ef-nav-tab{% if loop.index0 == active %} is-active{% endif %}">{{ item }}</button>
+  {% endfor %}
+</span>
+{% endmacro %}
+
+{% macro links(title, items, actionLabel = '') %}
+  {% set body %}
+    <div class="ef-nav-link-list">
+      {% for item in items %}
+        <a href="{{ item.href|default('#') }}" class="ef-nav-link">
+          <span class="ef-nav-link-icon"><i class="{{ item.icon|default('fa-solid fa-table-cells-large') }}"></i></span>
+          <span>{{ item.label }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  {% endset %}
+  {{ _self.section(title, body, actionLabel) }}
+{% endmacro %}
+
+{% macro tiles(title, items, actionLabel = '') %}
+  {% set body %}
+    <div class="ef-nav-tiles">
+      {% for item in items %}
+        <a href="{{ item.href|default('#') }}" class="ef-nav-tile ef-nav-tone-{{ item.tone|default('blue') }}">
+          <span class="ef-nav-tile-icon"><i class="{{ item.icon|default('fa-solid fa-table-cells-large') }}"></i></span>
+          <span class="ef-nav-tile-text">{{ item.label }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  {% endset %}
+  {{ _self.section(title, body, actionLabel) }}
+{% endmacro %}
+
+{% macro recent(title, items, mode = '', actionLabel = '') %}
+  {% set body %}
+    <div class="ef-nav-recent{% if mode == 'grid' %} is-grid{% elseif mode == 'inline' %} is-inline{% endif %}">
+      {% for item in items %}
+        <a href="{{ item.href|default('#') }}" class="ef-nav-recent-item">
+          <i class="{{ item.icon|default('fa-regular fa-clock') }}"></i>
+          <span class="ef-nav-recent-text">{{ item.label }}</span>
+          <i class="fa-solid fa-angle-right ef-nav-recent-arrow"></i>
+        </a>
+      {% endfor %}
+    </div>
+  {% endset %}
+  {{ _self.section(title, body, actionLabel) }}
+{% endmacro %}
+
+{% macro apps(title, items, columns = 3, actionLabel = '') %}
+  {% set body %}
+    <div class="ef-nav-app-grid{% if columns == 4 %} is-four{% elseif columns == 6 %} is-six{% endif %}">
+      {% for item in items %}
+        <a href="{{ item.href|default('#') }}" class="ef-nav-app ef-nav-tone-{{ item.tone|default('blue') }}">
+          <span class="ef-nav-app-icon"><i class="{{ item.icon|default('fa-solid fa-table-cells-large') }}"></i></span>
+          <span class="ef-nav-app-text">{{ item.label }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  {% endset %}
+  {{ _self.section(title, body, actionLabel) }}
+{% endmacro %}
+
+{% macro favorites(title, items, grid = false, actionLabel = '') %}
+  {% set body %}
+    <div class="ef-nav-favorites{% if grid %} is-grid{% endif %}">
+      {% for item in items %}
+        <a href="{{ item.href|default('#') }}" class="ef-nav-favorite ef-nav-tone-{{ item.tone|default('blue') }}">
+          <span class="ef-nav-favorite-icon"><i class="{{ item.icon|default('fa-solid fa-table-cells-large') }}"></i></span>
+          <span class="ef-nav-favorite-main">
+            <span class="ef-nav-favorite-title">{{ item.label }}</span>
+            {% if item.desc is defined and item.desc %}<span class="ef-nav-favorite-desc">{{ item.desc }}</span>{% endif %}
+          </span>
+          <i class="fa-solid fa-angle-right ef-nav-favorite-arrow"></i>
+        </a>
+      {% endfor %}
+    </div>
+  {% endset %}
+  {{ _self.section(title, body, actionLabel) }}
+{% endmacro %}
+
+{% macro onboarding(title, items, variant = '', actionLabel = '', tabs = [], activeTab = 0) %}
+  {% set actionHtml = tabs|length ? _self.tabs(tabs, activeTab) : '' %}
+  {% set body %}
+    <div class="ef-nav-onboarding {{ variant }}">
+      {% for item in items %}
+        <a href="{{ item.href|default('#') }}" class="ef-nav-onboarding-card ef-nav-tone-{{ item.tone|default('blue') }}">
+          <span class="ef-nav-onboarding-icon"><i class="{{ item.icon|default('fa-solid fa-circle-info') }}"></i></span>
+          <span class="ef-nav-onboarding-main">
+            <span class="ef-nav-onboarding-title">{{ item.label }}</span>
+            {% if item.desc is defined and item.desc %}<span class="ef-nav-onboarding-desc">{{ item.desc }}</span>{% endif %}
+          </span>
+          <i class="fa-solid fa-angle-right ef-nav-onboarding-arrow"></i>
+        </a>
+      {% endfor %}
+    </div>
+  {% endset %}
+  {{ _self.section(title, body, actionLabel, actionHtml) }}
+{% endmacro %}
+
+{% macro features(title, items) %}
+  {% set body %}
+    <div class="ef-nav-features">
+      {% for item in items %}
+        <a href="{{ item.href|default('#') }}" class="ef-nav-feature">
+          <span class="ef-nav-feature-icon"><i class="{{ item.icon|default('fa-solid fa-wand-magic-sparkles') }}"></i></span>
+          <span class="ef-nav-feature-main">
+            <span class="ef-nav-feature-title">{{ item.label }}</span>
+            {% if item.desc is defined and item.desc %}<span class="ef-nav-feature-desc">{{ item.desc }}</span>{% endif %}
+          </span>
+        </a>
+      {% endfor %}
+    </div>
+  {% endset %}
+  {{ _self.section(title, body) }}
+{% endmacro %}
+
+{% macro promos(items) %}
+  <div class="ef-nav-promos">
+    {% for item in items %}
+      <a href="{{ item.href|default('#') }}" class="ef-nav-promo">
+        <span class="ef-nav-promo-visual"></span>
+        <span class="ef-nav-promo-body">
+          <span class="ef-nav-promo-title">{{ item.label }}</span>
+          {% if item.desc is defined and item.desc %}<span class="ef-nav-promo-desc">{{ item.desc }}</span>{% endif %}
+          <span class="ef-nav-promo-btn">{{ item.button|default('立即试用') }}</span>
+        </span>
+      </a>
+    {% endfor %}
+  </div>
+{% endmacro %}

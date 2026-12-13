@@ -117,6 +117,12 @@ class TestController extends AbstractController
       ]);
   }
 
+  #[Route('/test/nav-cards', methods: ['GET'], name: 'test_nav_cards')]
+  public function navCards(): Response
+  {
+      return $this->render('test/nav_cards.html.twig');
+  }
+
   #[Route('/test/department', methods: ['GET'], name: 'test_department')]
   public function department(EntityManagerInterface $em): Response
   {

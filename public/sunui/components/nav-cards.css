@@ -1,0 +1,639 @@
+/* 导航类卡片组件 / Navigation cards
+ * 用于工作台、门户、配置入口等页面；不包含侧边/顶部导航。
+ * For workbench, portals and config entry pages; no side/top navigation.
+ */
+.ef-nav-page {
+  --ef-nav-primary: #165dff;
+  --ef-nav-primary-hover: #4080ff;
+  --ef-nav-primary-soft: #e8f3ff;
+  --ef-nav-text: #1d2129;
+  --ef-nav-text-2: #4e5969;
+  --ef-nav-text-3: #86909c;
+  --ef-nav-border: #e5e6eb;
+  --ef-nav-fill: #f7f8fa;
+  --ef-nav-surface: #fff;
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 24px;
+  background: #f2f3f5;
+  color: var(--ef-nav-text);
+  font-size: 14px;
+  line-height: 1.5715;
+}
+
+.ef-nav-hero {
+  max-width: 1400px;
+  margin: 0 auto 20px;
+  padding: 28px 32px;
+  border-radius: 8px;
+  background: var(--ef-nav-primary);
+  color: #fff;
+}
+
+.ef-nav-hero h1 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.ef-nav-hero p {
+  margin: 0;
+  color: rgb(255 255 255 / 78%);
+  font-size: 13px;
+}
+
+.ef-nav-layout {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.ef-nav-col {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.ef-nav-section {
+  padding: 16px;
+  border: 1px solid var(--ef-nav-border);
+  border-radius: 8px;
+  background: var(--ef-nav-surface);
+}
+
+.ef-nav-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.ef-nav-section-title {
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.ef-nav-section-action {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  color: var(--ef-nav-text-2);
+  font-size: 12px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ef-nav-section-action:hover {
+  color: var(--ef-nav-primary);
+}
+
+.ef-nav-section-action i {
+  font-size: 10px;
+}
+
+/* 快捷操作：列表 */
+.ef-nav-link-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ef-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: var(--ef-nav-fill);
+  color: var(--ef-nav-text);
+  font-size: 13px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ef-nav-link:hover {
+  border-color: var(--ef-nav-primary);
+  background: #fff;
+  color: var(--ef-nav-primary);
+}
+
+.ef-nav-link-icon {
+  display: inline-flex;
+  flex: 0 0 16px;
+  align-items: center;
+  justify-content: center;
+  color: var(--ef-nav-primary);
+  font-size: 13px;
+}
+
+/* 图标入口：网格 */
+.ef-nav-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px 8px;
+}
+
+.ef-nav-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 4px;
+  border-radius: 6px;
+  color: var(--ef-nav-text-2);
+  font-size: 12px;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ef-nav-tile:hover {
+  background: var(--ef-nav-fill);
+  color: var(--ef-nav-primary);
+}
+
+.ef-nav-tile-icon,
+.ef-nav-app-icon,
+.ef-nav-favorite-icon,
+.ef-nav-onboarding-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  background: var(--ef-nav-primary-soft);
+  color: var(--ef-nav-primary);
+  font-size: 18px;
+}
+
+.ef-nav-tile-text,
+.ef-nav-app-text {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 最近访问 */
+.ef-nav-recent {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ef-nav-recent.is-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ef-nav-recent.is-inline {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.ef-nav-recent.is-inline .ef-nav-recent-item {
+  flex: 1 1 150px;
+}
+
+.ef-nav-recent-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 9px 10px;
+  border-radius: 4px;
+  background: var(--ef-nav-fill);
+  color: var(--ef-nav-text);
+  font-size: 13px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ef-nav-recent-item:hover {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--ef-nav-border);
+  color: var(--ef-nav-primary);
+}
+
+.ef-nav-recent-item i {
+  flex: 0 0 14px;
+  color: var(--ef-nav-text-3);
+  font-size: 12px;
+  text-align: center;
+}
+
+.ef-nav-recent-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ef-nav-recent-arrow {
+  margin-left: auto;
+  color: #c9cdd4;
+  font-size: 12px;
+}
+
+/* 常用应用 / 我的常用：图标网格 */
+.ef-nav-app-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 12px;
+}
+
+.ef-nav-app-grid.is-four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.ef-nav-app-grid.is-six {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.ef-nav-app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--ef-nav-text);
+  font-size: 12px;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ef-nav-app:hover .ef-nav-app-icon {
+  transform: translateY(-1px);
+}
+
+.ef-nav-app-icon {
+  transition: transform 0.15s ease;
+}
+
+/* 我的常用：带描述的卡片 */
+.ef-nav-favorites {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ef-nav-favorites.is-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ef-nav-favorite {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--ef-nav-border);
+  border-radius: 6px;
+  background: #fff;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ef-nav-favorite:hover {
+  border-color: var(--ef-nav-primary);
+}
+
+.ef-nav-favorite-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  font-size: 15px;
+}
+
+.ef-nav-favorite-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ef-nav-favorite-title {
+  color: var(--ef-nav-text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.ef-nav-favorite-desc {
+  overflow: hidden;
+  color: var(--ef-nav-text-3);
+  font-size: 12px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ef-nav-favorite-arrow {
+  flex: 0 0 auto;
+  color: #c9cdd4;
+  font-size: 12px;
+}
+
+/* 轻松上手：引导卡片 */
+.ef-nav-onboarding {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ef-nav-onboarding-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--ef-nav-border);
+  border-radius: 6px;
+  background: #fff;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ef-nav-onboarding-card:hover {
+  border-color: var(--ef-nav-primary);
+}
+
+.ef-nav-onboarding-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ef-nav-onboarding-title {
+  color: var(--ef-nav-text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.ef-nav-onboarding-desc {
+  overflow: hidden;
+  color: var(--ef-nav-text-3);
+  font-size: 12px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ef-nav-onboarding-arrow {
+  flex: 0 0 auto;
+  color: #c9cdd4;
+  font-size: 12px;
+}
+
+.ef-nav-onboarding.is-center .ef-nav-onboarding-card {
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.ef-nav-onboarding.is-center .ef-nav-onboarding-desc {
+  white-space: normal;
+}
+
+.ef-nav-onboarding.is-plain .ef-nav-onboarding-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  font-size: 15px;
+}
+
+/* 功能选择：带右上角折角的卡片 */
+.ef-nav-features {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ef-nav-feature {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--ef-nav-primary);
+  border-radius: 4px;
+  background: #fff;
+  text-decoration: none;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.ef-nav-feature::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  border-top: 16px solid var(--ef-nav-primary);
+  border-left: 16px solid transparent;
+}
+
+.ef-nav-feature:hover {
+  background: var(--ef-nav-primary-soft);
+}
+
+.ef-nav-feature-icon {
+  display: inline-flex;
+  flex: 0 0 28px;
+  align-items: center;
+  justify-content: center;
+  color: var(--ef-nav-primary);
+  font-size: 18px;
+}
+
+.ef-nav-feature-main {
+  min-width: 0;
+}
+
+.ef-nav-feature-title {
+  overflow: hidden;
+  color: var(--ef-nav-text);
+  font-size: 13px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ef-nav-feature-desc {
+  overflow: hidden;
+  color: var(--ef-nav-text-3);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 推广卡片 */
+.ef-nav-promos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ef-nav-promo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--ef-nav-border);
+  border-radius: 6px;
+  background: #f0f7ff;
+  overflow: hidden;
+  text-decoration: none;
+}
+
+.ef-nav-promo-visual {
+  position: relative;
+  height: 86px;
+  overflow: hidden;
+  background: #dbeafe;
+}
+
+.ef-nav-promo-visual::before,
+.ef-nav-promo-visual::after {
+  content: "";
+  position: absolute;
+  bottom: -18px;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: rgb(22 93 255 / 16%);
+}
+
+.ef-nav-promo-visual::before { left: 18px; }
+.ef-nav-promo-visual::after { right: 22px; width: 54px; height: 54px; background: rgb(22 93 255 / 10%); }
+
+.ef-nav-promo-body {
+  padding: 10px 12px 14px;
+}
+
+.ef-nav-promo-title {
+  color: var(--ef-nav-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ef-nav-promo-desc {
+  margin-top: 2px;
+  color: var(--ef-nav-text-2);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.ef-nav-promo-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 26px;
+  margin-top: 10px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 2px;
+  background: var(--ef-nav-primary);
+  color: #fff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ef-nav-promo-btn:hover {
+  background: var(--ef-nav-primary-hover);
+}
+
+/* 分段切换（功能一 / 功能二） */
+.ef-nav-tabs {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 4px;
+  background: var(--ef-nav-fill);
+}
+
+.ef-nav-tab {
+  padding: 3px 10px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ef-nav-text-2);
+  font-size: 12px;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.ef-nav-tab.is-active {
+  background: #fff;
+  color: var(--ef-nav-primary);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
+}
+
+/* 颜色主题：用于应用图标分类 */
+.ef-nav-tone-blue .ef-nav-tile-icon,
+.ef-nav-tone-blue .ef-nav-app-icon,
+.ef-nav-tone-blue .ef-nav-favorite-icon,
+.ef-nav-tone-blue .ef-nav-onboarding-icon { background: #e8f3ff; color: #165dff; }
+.ef-nav-tone-cyan .ef-nav-tile-icon,
+.ef-nav-tone-cyan .ef-nav-app-icon,
+.ef-nav-tone-cyan .ef-nav-favorite-icon,
+.ef-nav-tone-cyan .ef-nav-onboarding-icon { background: #e6fffb; color: #0fc6c2; }
+.ef-nav-tone-green .ef-nav-tile-icon,
+.ef-nav-tone-green .ef-nav-app-icon,
+.ef-nav-tone-green .ef-nav-favorite-icon,
+.ef-nav-tone-green .ef-nav-onboarding-icon { background: #e8ffea; color: #00b42a; }
+.ef-nav-tone-orange .ef-nav-tile-icon,
+.ef-nav-tone-orange .ef-nav-app-icon,
+.ef-nav-tone-orange .ef-nav-favorite-icon,
+.ef-nav-tone-orange .ef-nav-onboarding-icon { background: #fff7e8; color: #ff7d00; }
+.ef-nav-tone-purple .ef-nav-tile-icon,
+.ef-nav-tone-purple .ef-nav-app-icon,
+.ef-nav-tone-purple .ef-nav-favorite-icon,
+.ef-nav-tone-purple .ef-nav-onboarding-icon { background: #f5e8ff; color: #722ed1; }
+
+@media (max-width: 1100px) {
+  .ef-nav-layout { grid-template-columns: 1fr; }
+  .ef-nav-onboarding,
+  .ef-nav-features,
+  .ef-nav-promos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 680px) {
+  .ef-nav-page { padding: 16px; }
+  .ef-nav-hero { padding: 20px; }
+  .ef-nav-app-grid.is-six,
+  .ef-nav-app-grid.is-four,
+  .ef-nav-app-grid,
+  .ef-nav-tiles,
+  .ef-nav-favorites.is-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ef-nav-onboarding,
+  .ef-nav-features,
+  .ef-nav-promos { grid-template-columns: 1fr; }
+}
+
+/* 我的常用网格：用轻底色区分分类 / tinted favorites grid */
+.ef-nav-favorites.is-grid .ef-nav-favorite {
+  border-color: transparent;
+  background: #f7f9ff;
+}
+
+.ef-nav-favorites.is-grid .ef-nav-favorite.ef-nav-tone-blue { background: #f0f7ff; }
+.ef-nav-favorites.is-grid .ef-nav-favorite.ef-nav-tone-cyan { background: #f0fffd; }
+.ef-nav-favorites.is-grid .ef-nav-favorite.ef-nav-tone-green { background: #f2fff4; }
+.ef-nav-favorites.is-grid .ef-nav-favorite.ef-nav-tone-orange { background: #fff9f0; }
+.ef-nav-favorites.is-grid .ef-nav-favorite.ef-nav-tone-purple { background: #faf2ff; }

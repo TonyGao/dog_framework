@@ -1,0 +1,90 @@
+{% extends "base.html.twig" %}
+{% import 'ui/template/nav_cards.html.twig' as nav %}
+
+{% block body %}
+{% set quickLinks = [
+  {label: '入口名称', icon: 'fa-solid fa-table-cells-large'},
+  {label: '入口名称', icon: 'fa-solid fa-table-list'},
+  {label: '入口名称', icon: 'fa-solid fa-folder-open'},
+  {label: '入口名称', icon: 'fa-solid fa-sliders'}
+] %}
+{% set quickTiles = [
+  {label: '入口名称', icon: 'fa-solid fa-window-maximize', tone: 'blue'},
+  {label: '入口名称', icon: 'fa-solid fa-chart-simple', tone: 'cyan'},
+  {label: '入口名称', icon: 'fa-solid fa-database', tone: 'green'},
+  {label: '入口名称', icon: 'fa-solid fa-shield-halved', tone: 'purple'},
+  {label: '入口名称', icon: 'fa-solid fa-cloud', tone: 'orange'},
+  {label: '入口名称', icon: 'fa-solid fa-gear', tone: 'blue'}
+] %}
+{% set recentItems = [
+  {label: '项目管理', icon: 'fa-regular fa-folder'},
+  {label: '项目管理', icon: 'fa-regular fa-folder'},
+  {label: '项目管理', icon: 'fa-regular fa-folder'},
+  {label: '项目管理', icon: 'fa-regular fa-folder'},
+  {label: '项目管理', icon: 'fa-regular fa-folder'},
+  {label: '项目管理', icon: 'fa-regular fa-folder'}
+] %}
+{% set appItems = [
+  {label: 'MDOS运营分析', icon: 'fa-solid fa-chart-line', tone: 'cyan'},
+  {label: '设备能耗管理', icon: 'fa-solid fa-bolt', tone: 'blue'},
+  {label: '欠费明细分析', icon: 'fa-solid fa-file-invoice-dollar', tone: 'purple'},
+  {label: 'POS机管理后台', icon: 'fa-solid fa-desktop', tone: 'orange'},
+  {label: '工单服务', icon: 'fa-solid fa-headset', tone: 'blue'},
+  {label: '报表中心', icon: 'fa-solid fa-chart-pie', tone: 'green'}
+] %}
+{% set favoriteItems = [
+  {label: '工单服务', desc: '一款跟踪流进度的工具', icon: 'fa-solid fa-headset', tone: 'blue'},
+  {label: 'MDOS运营分析', desc: '操作简单，直观准确的分析图', icon: 'fa-solid fa-chart-line', tone: 'cyan'},
+  {label: '设备能耗管理', desc: '实时监测并制定最优能耗方案', icon: 'fa-solid fa-bolt', tone: 'blue'},
+  {label: '欠费明细分析', desc: '欠费明细分析一次搞定', icon: 'fa-solid fa-file-invoice-dollar', tone: 'purple'},
+  {label: 'POS机管理后台', desc: 'POS数据的设置与统计', icon: 'fa-solid fa-desktop', tone: 'orange'},
+  {label: '报表中心', desc: '常用报表集中管理', icon: 'fa-solid fa-chart-pie', tone: 'green'}
+] %}
+{% set onboardingItems = [
+  {label: '完善组织架构', desc: '导入/邀请成员', icon: 'fa-solid fa-sitemap', tone: 'blue'},
+  {label: '探索企业应用', desc: '灵活管理考勤/审批', icon: 'fa-solid fa-compass', tone: 'green'},
+  {label: '分配管理员权限', desc: '与同伴协同工作', icon: 'fa-solid fa-user-gear', tone: 'purple'},
+  {label: '更多进阶操作', desc: '快速了解全功能', icon: 'fa-solid fa-circle-question', tone: 'cyan'}
+] %}
+{% set featureItems = [
+  {label: '功能选择一', desc: '全面高效管理企业采购活动', icon: 'fa-solid fa-cart-shopping'},
+  {label: '功能选择二', desc: '全面高效管理企业采购活动', icon: 'fa-solid fa-cart-shopping'},
+  {label: '功能选择三', desc: '全面高效管理企业采购活动', icon: 'fa-solid fa-cart-shopping'},
+  {label: '功能选择四', desc: '全面高效管理企业采购活动', icon: 'fa-solid fa-cart-shopping'}
+] %}
+{% set promoItems = [
+  {label: '微商城', desc: '全渠道全场景私域解决方案', button: '立即试用'},
+  {label: '微商城', desc: '全渠道全场景私域解决方案', button: '立即试用'},
+  {label: '微商城', desc: '全渠道全场景私域解决方案', button: '立即试用'},
+  {label: '微商城', desc: '全渠道全场景私域解决方案', button: '立即试用'}
+] %}
+
+<div class="ef-nav-page">
+  <div class="ef-nav-hero">
+    <h1>导航类组件</h1>
+    <p>常用类型：快捷入口等（不包含侧边/顶部导航）</p>
+  </div>
+
+  <div class="ef-nav-layout">
+    <div class="ef-nav-col">
+      {{ nav.links('快捷操作', quickLinks, '配置') }}
+      {{ nav.tiles('快捷操作', quickTiles, '查看更多') }}
+      {{ nav.recent('最近访问', recentItems|slice(0, 3), 'grid') }}
+      {{ nav.apps('常用应用', appItems, 3, '全部应用') }}
+      {{ nav.favorites('我的常用', favoriteItems|slice(0, 3), false, '更多') }}
+      {{ nav.apps('常用应用', appItems|slice(0, 4), 3, '全部应用') }}
+      {{ nav.apps('快捷操作', appItems|slice(0, 6), 3) }}
+    </div>
+
+    <div class="ef-nav-col">
+      {{ nav.recent('最近访问', recentItems, 'inline', '查看更多') }}
+      {{ nav.onboarding('轻松上手', onboardingItems, '', '', ['功能一', '功能二'], 0) }}
+      {{ nav.onboarding('轻松上手', onboardingItems, 'is-plain', '', ['功能一', '功能二'], 0) }}
+      {{ nav.onboarding('轻松上手', onboardingItems, 'is-center', '', ['功能一', '功能二'], 0) }}
+      {{ nav.favorites('我的常用', favoriteItems, true, '更多') }}
+      {{ nav.features('功能选择', featureItems) }}
+      {{ nav.promos(promoItems) }}
+    </div>
+  </div>
+</div>
+{% endblock %}
