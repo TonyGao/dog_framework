@@ -14,6 +14,8 @@ final class CountryRegionOptions
 {
     private const DATA_FILE = __DIR__ . '/Data/country_regions.json';
     private const CITIES_FILE = __DIR__ . '/Data/cn_cities.json';
+    private const BUNDLED_CITIES_DIR = __DIR__ . '/Data/cities';
+    private const IMPORTED_CITIES_DIR = __DIR__ . '/../../../var/i18n/cities';
 
     /** 中国省级名称（CLDR 只有英文，这里补中文）/ Chinese names for China's province-level divisions. */
     private const CN_LABELS = [
@@ -58,6 +60,9 @@ final class CountryRegionOptions
 
     /** @var array<string, array<int, array{value:string,label:string}>>|null */
     private static ?array $cities = null;
+
+    /** @var array<string, array<string, array<int, array{value:string,label:string,zh?:string}>>> */
+    private static array $cityFiles = [];
 
     /** @return array<int, array{value:string,label:string}> */
     public static function countries(?string $locale = null): array
@@ -109,17 +114,64 @@ final class CountryRegionOptions
      *
      * @return array<int, array{value:string,label:string}>
      */
-    public static function cities(string $country, string $region): array
+    public static function cities(string $country, string $region, ?string $locale = null): array
     {
-        if ('CN' !== strtoupper($country)) {
-            return [];
+        $country = strtoupper($country);
+        if ('CN' === $country) {
+            $suffix = strtoupper((string) preg_replace('/^CN-/', '', strtoupper($region)));
+            if (!preg_match('/^[A-Z0-9]{2}$/', $suffix)) {
+                return [];
+            }
+
+            return self::cityData()[$suffix] ?? [];
         }
-        $suffix = strtoupper((string) preg_replace('/^CN-/', '', strtoupper($region)));
-        if (!preg_match('/^[A-Z0-9]{2}$/', $suffix)) {
+
+        $suffix = strtoupper((string) preg_replace('/^' . preg_quote($country, '/') . '-/', '', strtoupper($region)));
+        if (!preg_match('/^[A-Z0-9]{2,3}$/', $suffix)) {
             return [];
         }
 
-        return self::cityData()[$suffix] ?? [];
+        $list = self::cityFile($country)[$suffix] ?? [];
+        $isZh = $locale !== null && str_starts_with(str_replace('-', '_', strtolower($locale)), 'zh');
+        return array_map(static function (array $item) use ($isZh): array {
+            $label = $isZh && !empty($item['zh']) ? (string) $item['zh'] : (string) $item['label'];
+            if ($label === '' && !empty($item['zh'])) {
+                $label = (string) $item['zh'];
+            }
+
+            return ['value' => (string) $item['value'], 'label' => $label];
+        }, $list);
+    }
+
+    /** Imported cities directory (also used by the admin importer). */
+    public static function importedCitiesDir(): string
+    {
+        return self::IMPORTED_CITIES_DIR;
+    }
+
+    /** @return array<string, array<int, array{value:string,label:string,zh?:string}>> */
+    private static function cityFile(string $country): array
+    {
+        if (isset(self::$cityFiles[$country])) {
+            return self::$cityFiles[$country];
+        }
+
+        $candidates = [
+            self::BUNDLED_CITIES_DIR . '/' . $country . '.json',
+            self::IMPORTED_CITIES_DIR . '/' . $country . '.json',
+        ];
+        foreach ($candidates as $file) {
+            if (!is_file($file)) {
+                continue;
+            }
+            $raw = @file_get_contents($file);
+            $decoded = $raw !== false ? json_decode($raw, true) : null;
+            if (\is_array($decoded)) {
+                return self::$cityFiles[$country] = $decoded;
+            }
+        }
+
+        return self::$cityFiles[$country] = [];
     }
 
     /** @return array<string, array<int, array{value:string,label:string}>> */

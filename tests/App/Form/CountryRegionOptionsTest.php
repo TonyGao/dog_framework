@@ -41,7 +41,13 @@ class CountryRegionOptionsTest extends TestCase
             $map[$item['value']] = $item['label'];
         }
         self::assertSame('杭州市', $map['3301']);
-        self::assertSame([], CountryRegionOptions::cities('US', 'US-CA'));
+        $us = CountryRegionOptions::cities('US', 'US-CA', 'en');
+        $usMap = [];
+        foreach ($us as $item) {
+            $usMap[$item['value']] = $item['label'];
+        }
+        self::assertSame('Los Angeles', $usMap['Los Angeles']);
+        self::assertSame([], CountryRegionOptions::cities('US', 'US-ZZ'));
     }
 
     public function testUsRegionsUseEnglishLabels(): void

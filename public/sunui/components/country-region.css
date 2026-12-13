@@ -42,3 +42,18 @@
     align-items: stretch;
   }
 }
+
+.ef-country-region-import {
+  margin-top: 2px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #165dff;
+  font-size: 12px;
+  line-height: 18px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ef-country-region-import:hover { text-decoration: underline; }
+.ef-country-region-import:disabled { color: #94a3b8; cursor: wait; }

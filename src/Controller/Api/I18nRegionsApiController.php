@@ -37,6 +37,6 @@ class I18nRegionsApiController
             return ApiResponse::success('[]');
         }
 
-        return ApiResponse::success(json_encode(CountryRegionOptions::cities($country, $region)));
+        return ApiResponse::success(json_encode(CountryRegionOptions::cities($country, $region, $request->getLocale())));
     }
 }

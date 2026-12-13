@@ -29,14 +29,22 @@
     var $region = $wrap.find('.ef-country-region-region');
     var $city = $wrap.find('.ef-country-region-city');
     var $cityField = $wrap.find('.ef-country-region-city-field');
+    var $import = $wrap.find('.ef-country-region-import');
     var regionsUrl = $wrap.attr('data-regions-url') || '/api/i18n/regions';
     var citiesUrl = $wrap.attr('data-cities-url') || '/api/i18n/cities';
+    var importUrl = $wrap.attr('data-import-url') || '/api/admin/i18n/cities/import';
+    var canImport = $wrap.attr('data-can-import') === '1';
     var placeholderRegion = $wrap.attr('data-placeholder-region') || '';
     var placeholderCity = $wrap.attr('data-placeholder-city') || '';
     var emptyRegion = $wrap.attr('data-empty-region') || '';
+    var emptyCity = $wrap.attr('data-empty-city') || placeholderCity;
     var loadingRegion = $wrap.attr('data-loading-region') || '';
+    var importLabel = $wrap.attr('data-import-label') || 'Import city data';
+    var importingLabel = $wrap.attr('data-importing-label') || 'Importing…';
+    var importError = $wrap.attr('data-import-error') || 'Import failed';
     var requestId = 0;
     var cityRequestId = 0;
+    var cityDataSeen = {};
     var isDisabled = $country.prop('disabled');
 
     function write() {
@@ -55,17 +63,33 @@
     function hideCities() {
       ++cityRequestId;
       $cityField.hide();
+      $import.hide();
       $city.empty().append($('<option value=""></option>').text(placeholderCity));
       $city.prop('disabled', true);
     }
 
-    function setCityOptions(items, selected) {
-      if (!$.isArray(items) || !items.length) {
+    function showImportPrompt() {
+      ++cityRequestId;
+      var country = String($country.val() || '');
+      if (!canImport || 'CN' === country || cityDataSeen[country]) {
         hideCities();
-        write();
         return;
       }
       $cityField.show();
+      $city.empty().append($('<option value=""></option>').text(emptyCity));
+      $city.prop('disabled', true);
+      $import.text(importLabel).prop('disabled', false).show();
+    }
+
+    function setCityOptions(items, selected) {
+      if (!$.isArray(items) || !items.length) {
+        showImportPrompt();
+        write();
+        return;
+      }
+      cityDataSeen[String($country.val() || '')] = true;
+      $cityField.show();
+      $import.hide();
       $city.empty().append($('<option value=""></option>').text(placeholderCity));
       items.forEach(function (item) {
         $city.append($('<option></option>')
@@ -79,12 +103,13 @@
 
     function loadCities(country, region, selected) {
       var token = ++cityRequestId;
-      if (!country || !region || 'CN' !== country) {
+      if (!country || !region) {
         hideCities();
         write();
         return;
       }
       $cityField.show();
+      $import.hide();
       $city.empty().append($('<option value=""></option>').text(loadingRegion));
       $city.prop('disabled', true);
       write();
@@ -99,7 +124,7 @@
         })
         .fail(function () {
           if (token !== cityRequestId) { return; }
-          hideCities();
+          showImportPrompt();
           write();
         });
     }

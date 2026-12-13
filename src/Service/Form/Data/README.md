@@ -15,3 +15,9 @@ rendered as `CN-AH`).
 `cn_cities.json` is generated from https://github.com/modood/Administrative-divisions-of-China
 (`dist/pca-code.json`, WTFPL). It contains province-level municipalities' districts and each
 province's prefecture-level cities (no district level for provinces).
+
+## Major-country cities
+
+`cities/{ISO2}.json` contains bundled cities for major developed countries; see
+`cities/README.md` for source, license and filtering rules. On-demand imports for
+other countries are cached under `var/i18n/cities/`.
