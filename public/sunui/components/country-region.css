@@ -1,9 +1,40 @@
 /* 国家 → 地区/州省级联 / country → region cascader */
 .ef-country-region {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  display: block;
   width: 100%;
+}
+
+.ef-country-region-view {
+  width: 100%;
+  cursor: pointer;
+}
+
+.ef-country-region-view.ef-select-view-disabled {
+  cursor: not-allowed;
+}
+
+.ef-country-region-view .ef-select-view-value {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ef-country-region-fields {
+  display: none;
+}
+
+.ef-country-region-modal-body .ef-country-region-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ef-country-region-label {
+  margin-bottom: -8px;
+  color: #4e5969;
+  font-size: 12px;
+  line-height: 18px;
 }
 
 .ef-country-region-field {
@@ -47,20 +78,7 @@
   }
 }
 
-.ef-country-region-import {
-  margin-top: 2px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: #165dff;
-  font-size: 12px;
-  line-height: 18px;
-  text-align: left;
-  cursor: pointer;
-}
 
-.ef-country-region-import:hover { text-decoration: underline; }
-.ef-country-region-import:disabled { color: #94a3b8; cursor: wait; }
 
 /* 可输入关键字过滤的选择器 / type-to-filter picker */
 .ef-country-region-native {
@@ -147,4 +165,22 @@
   color: #94a3b8 !important;
   cursor: default !important;
   text-align: center;
+}
+
+.ef-country-region-modal .ef-modal-body {
+  padding: 18px 20px 8px;
+}
+
+.ef-country-region-modal .ef-country-region-field {
+  flex: none;
+  width: 100%;
+}
+
+/* 弹窗内的搜索下拉不能被 modal-body 的滚动容器裁剪 / picker panels must escape the modal body scroller */
+.ef-country-region-modal .ef-modal-body {
+  overflow: visible;
+}
+
+.ef-country-region-modal .ef-country-region-search-panel {
+  z-index: 3200;
 }

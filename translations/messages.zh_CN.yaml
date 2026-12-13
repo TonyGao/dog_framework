@@ -3216,6 +3216,8 @@ formControl.countryRegionKeywords: '州省 省份 行政区 国家 地区 provin
 formControl.countryRegionCountry: '国家'
 formControl.countryRegionRegion: '地区/州省'
 formControl.countryRegionCity: '城市/区县'
+formControl.countryRegionPlaceholder: '请选择国家地区'
+formControl.countryRegionTitle: '选择国家地区'
 formControl.countryRegionNoCity: '暂无城市数据'
 formControl.countryRegionImport: '导入城市数据'
 formControl.countryRegionImporting: '正在导入…'

@@ -1,39 +1,57 @@
 {%- block country_region_widget -%}
 {%- set countryRegionRounded = attr.rounded is defined ? attr.rounded : true -%}
-<div class="ef-country-region{% if countryRegionRounded %} ef-country-region-rounded{% endif %}"
+<div class="ef-country-region"
      data-target="{{ id }}"
+     data-label="{{ label|default('')|e('html_attr') }}"
      data-regions-url="{{ regions_url|e('html_attr') }}"
+     data-cities-url="{{ cities_url|e('html_attr') }}"
      data-placeholder-country="{{ country_placeholder|trans|e('html_attr') }}"
      data-placeholder-region="{{ region_placeholder|trans|e('html_attr') }}"
      data-placeholder-city="{{ city_placeholder|trans|e('html_attr') }}"
-     data-cities-url="{{ cities_url|e('html_attr') }}"
-     data-can-import="{{ is_granted('ROLE_ADMIN') ? '1' : '0' }}"
-     data-import-url="/api/admin/i18n/cities/import"
-     data-empty-city="{{ 'formControl.countryRegionNoCity'|trans|e('html_attr') }}"
-     data-import-label="{{ 'formControl.countryRegionImport'|trans|e('html_attr') }}"
-     data-importing-label="{{ 'formControl.countryRegionImporting'|trans|e('html_attr') }}"
-     data-import-error="{{ 'formControl.countryRegionImportFailed'|trans|e('html_attr') }}"
      data-empty-region="{{ 'formControl.countryRegionEmpty'|trans|e('html_attr') }}"
+     data-empty-city="{{ 'formControl.countryRegionNoCity'|trans|e('html_attr') }}"
      data-loading-region="{{ 'formControl.countryRegionLoading'|trans|e('html_attr') }}">
     <input type="hidden" id="{{ id }}" name="{{ full_name }}" value="{{ value|default('')|e('html_attr') }}">
-    <span class="ef-country-region-field">
-        <select class="ef-input ef-input-size-small ef-country-region-country"{% if disabled|default(false) %} disabled="disabled"{% endif %}>
-            <option value="">{{ country_placeholder|trans }}</option>
-            {%- for country in countries -%}
-                <option value="{{ country.value|e('html_attr') }}">{{ country.label }}</option>
-            {%- endfor -%}
-        </select>
+    <span class="ef-country-region-view ef-select-view ef-select-view-single ef-select-view-size-medium ef-select-view-search{% if countryRegionRounded %} ef-input-rounded{% endif %}{% if disabled|default(false) %} ef-select-view-disabled{% endif %}"
+          tabindex="0"
+          role="button"
+          aria-haspopup="dialog"
+          aria-expanded="false"
+          chosen="false"
+          data-searchable="false"
+          {%- if disabled|default(false) %} data-disabled="true"{% endif %}>
+        <span class="ef-select-view-value ef-select-view-value-hidden"></span>
+        <input class="ef-select-view-input" placeholder="{{ 'formControl.countryRegionPlaceholder'|trans|e('html_attr') }}" readonly tabindex="-1"{% if disabled|default(false) %} disabled="disabled"{% endif %}>
+        <span class="ef-select-view-suffix">
+            <span class="ef-select-view-icon">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" class="ef-icon ef-select-caret" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 9l6 6 6-6"></path>
+                </svg>
+            </span>
+        </span>
     </span>
-    <span class="ef-country-region-field">
-        <select class="ef-input ef-input-size-small ef-country-region-region" disabled="disabled"{% if disabled|default(false) %} disabled="disabled"{% endif %}>
-            <option value="">{{ region_placeholder|trans }}</option>
-        </select>
-    </span>
-    <span class="ef-country-region-field ef-country-region-city-field" style="display: none;">
-        <select class="ef-input ef-input-size-small ef-country-region-city" disabled="disabled"{% if disabled|default(false) %} disabled="disabled"{% endif %}>
-            <option value="">{{ city_placeholder|trans }}</option>
-        </select>
-        <button type="button" class="ef-country-region-import" style="display: none;">{{ 'formControl.countryRegionImport'|trans }}</button>
-    </span>
+    <div class="ef-country-region-fields{% if countryRegionRounded %} ef-country-region-rounded{% endif %}">
+        <span class="ef-country-region-label">{{ country_placeholder|trans }}</span>
+        <span class="ef-country-region-field">
+            <select class="ef-input ef-input-size-small ef-country-region-country"{% if disabled|default(false) %} disabled="disabled"{% endif %}>
+                <option value="">{{ country_placeholder|trans }}</option>
+                {%- for country in countries -%}
+                    <option value="{{ country.value|e('html_attr') }}">{{ country.label }}</option>
+                {%- endfor -%}
+            </select>
+        </span>
+        <span class="ef-country-region-label">{{ region_placeholder|trans }}</span>
+        <span class="ef-country-region-field">
+            <select class="ef-input ef-input-size-small ef-country-region-region" disabled="disabled"{% if disabled|default(false) %} disabled="disabled"{% endif %}>
+                <option value="">{{ region_placeholder|trans }}</option>
+            </select>
+        </span>
+        <span class="ef-country-region-label ef-country-region-city-label" style="display: none;">{{ city_placeholder|trans }}</span>
+        <span class="ef-country-region-field ef-country-region-city-field" style="display: none;">
+            <select class="ef-input ef-input-size-small ef-country-region-city" disabled="disabled"{% if disabled|default(false) %} disabled="disabled"{% endif %}>
+                <option value="">{{ city_placeholder|trans }}</option>
+            </select>
+        </span>
+    </div>
 </div>
 {%- endblock country_region_widget -%}

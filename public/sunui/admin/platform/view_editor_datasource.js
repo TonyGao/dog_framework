@@ -309,8 +309,8 @@
       case 'multiLevelSelect':
         return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px;"><input type="text" class="ef-input ef-input-size-medium" readonly placeholder="' + esc(t('formControl.pickMultiLevel')) + '"></span>';
       case 'countryRegion':
-        // 国家 → 地区/州省：两个联动选择器 / country → region: two linked selects
-        return '<span class="ef-country-region" style="display:flex;gap:8px;width:100%;"><span class="ef-country-region-field" style="flex:1 1 0;min-width:0;"><span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px;"><input type="text" class="ef-input ef-input-size-medium" readonly placeholder="' + esc(t('formControl.countryRegionCountry')) + '"></span></span><span class="ef-country-region-field" style="flex:1 1 0;min-width:0;"><span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px;"><input type="text" class="ef-input ef-input-size-medium" readonly placeholder="' + esc(t('formControl.countryRegionRegion')) + '"></span></span><span class="ef-country-region-field" style="flex:1 1 0;min-width:0;"><span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px;"><input type="text" class="ef-input ef-input-size-medium" readonly placeholder="' + esc(t('formControl.countryRegionCity')) + '"></span></span></span>';
+        // 国家地区：选择器外观，选择在弹窗内完成 / country/region: selector view, choose in a modal
+        return '<span class="ef-country-region" style="display:block;width:100%;"><span class="ef-country-region-view ef-select-view ef-select-view-single ef-select-view-size-medium ef-select-view-search ef-input-rounded" style="display:inline-flex;align-items:center;min-height:36px;width:100%;"><input class="ef-select-view-input" placeholder="' + esc(t('formControl.countryRegionPlaceholder')) + '" readonly tabindex="-1"><span class="ef-select-view-value ef-select-view-value-hidden"></span><span class="ef-select-view-suffix"><span class="ef-select-view-icon"><svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" class="ef-icon ef-select-caret" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></span></span></span></span>';
       case 'dataSource':
         return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px;"><input type="text" class="ef-input ef-input-size-medium" readonly placeholder="' + esc(t('formControl.pickDataSource')) + '"></span>';
       case 'relatedForm':
@@ -708,10 +708,10 @@
   function hydrateCountryRegionWidgets() {
     $('.ef-form-widget[data-field-type="countryRegion"]').each(function () {
       var $w = $(this);
-      if (!$w.find('.ef-country-region').length || $w.find('.ef-country-region-field').length < 3) {
+      if (!$w.find('.ef-country-region-view').length) {
         $w.empty().append(getWidgetHtml('countryRegion'));
       }
-      $w.find('.ef-country-region .ef-input-wrapper').toggleClass('ef-input-rounded', $w.attr('data-rounded') !== 'false');
+      $w.find('.ef-country-region-view').toggleClass('ef-input-rounded', $w.attr('data-rounded') !== 'false');
     });
   }
   window.efHydrateCountryRegionWidgets = hydrateCountryRegionWidgets;

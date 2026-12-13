@@ -6,6 +6,72 @@
  * subdivisions on demand. The selected pair is stored as JSON in the hidden input.
  */
 (function (global, $) {
+  var MODAL_ID = 'ef-country-region-modal';
+  var activeWrap = null;
+
+  function t(key) {
+    return (global.t ? global.t(key) : key);
+  }
+
+  function ensureModal() {
+    if ($('#' + MODAL_ID).length) { return; }
+    var html = ''
+      + '<div class="ef-modal-container ef-country-region-modal" id="' + MODAL_ID + '" style="z-index: 3100;">'
+      +   '<div class="ef-modal-mask" data-country-region-close></div>'
+      +   '<div class="ef-modal-wrapper ef-modal-wrapper-align-center">'
+      +     '<div class="ef-modal" style="width: 520px; max-width: calc(100vw - 32px);">'
+      +       '<div class="ef-modal-header">'
+      +         '<div class="ef-modal-title ef-modal-title-align-left" id="ef-country-region-modal-title">' + t('formControl.countryRegionTitle') + '</div>'
+      +         '<div tabindex="-1" role="button" aria-label="' + t('action.cancel') + '" class="ef-modal-close-btn" data-country-region-close><span class="ef-icon-hover"><i class="fa-solid fa-xmark"></i></span></div>'
+      +       '</div>'
+      +       '<div class="ef-modal-body ef-country-region-modal-body"></div>'
+      +       '<div class="ef-modal-footer">'
+      +         '<button type="button" class="btn primary small" data-country-region-close>' + t('action.confirm') + '</button>'
+      +       '</div>'
+      +     '</div>'
+      +   '</div>'
+      + '</div>';
+    $('body').append(html);
+    var $modal = $('#' + MODAL_ID);
+    $modal.on('mousedown', '[data-country-region-close]', function (event) { event.stopPropagation(); });
+    $modal.on('click', '[data-country-region-close]', function (event) {
+      event.preventDefault();
+      closeModalFor();
+    });
+  }
+
+  function openModalFor($wrap) {
+    ensureModal();
+    if (activeWrap) { closeModalFor(); }
+    activeWrap = $wrap;
+    var $fields = $wrap.children('.ef-country-region-fields');
+    $('#' + MODAL_ID).find('.ef-country-region-modal-body').append($fields);
+    $('#' + MODAL_ID).find('#ef-country-region-modal-title')
+      .text(String($wrap.attr('data-label') || '').trim() || t('formControl.countryRegionTitle'));
+    $wrap.find('.ef-country-region-view').attr('aria-expanded', 'true');
+    if (typeof global.openModal === 'function') { global.openModal(MODAL_ID); }
+    else { $('#' + MODAL_ID).show(); }
+    setTimeout(function () {
+      $fields.find('.ef-country-region-search-input').first().trigger('focus');
+    }, 0);
+  }
+
+  function closeModalFor() {
+    if (!$('#' + MODAL_ID).length) { return; }
+    var $modal = $('#' + MODAL_ID);
+    if (activeWrap) {
+      $modal.find('.ef-country-region-picker').each(function () {
+        var picker = $(this).closest('.ef-country-region-field').find('select').data('efPicker');
+        if (picker && typeof picker.close === 'function') { picker.close(true); }
+      });
+      activeWrap.append($modal.find('.ef-country-region-fields'));
+      activeWrap.find('.ef-country-region-view').attr('aria-expanded', 'false');
+    }
+    if (typeof global.closeModal === 'function') { global.closeModal(MODAL_ID); }
+    else { $modal.hide(); }
+    activeWrap = null;
+  }
+
   function parseValue(raw) {
     var value = null;
     try { value = JSON.parse(raw || '{}'); } catch (e) { value = null; }
@@ -172,27 +238,40 @@
     var $region = $wrap.find('.ef-country-region-region');
     var $city = $wrap.find('.ef-country-region-city');
     var $cityField = $wrap.find('.ef-country-region-city-field');
-    var $import = $wrap.find('.ef-country-region-import');
+    var $cityLabel = $wrap.find('.ef-country-region-city-label');
+    var $view = $wrap.find('.ef-country-region-view');
     var regionsUrl = $wrap.attr('data-regions-url') || '/api/i18n/regions';
     var citiesUrl = $wrap.attr('data-cities-url') || '/api/i18n/cities';
-    var importUrl = $wrap.attr('data-import-url') || '/api/admin/i18n/cities/import';
-    var canImport = $wrap.attr('data-can-import') === '1';
     var placeholderRegion = $wrap.attr('data-placeholder-region') || '';
     var placeholderCity = $wrap.attr('data-placeholder-city') || '';
     var emptyRegion = $wrap.attr('data-empty-region') || '';
-    var emptyCity = $wrap.attr('data-empty-city') || placeholderCity;
     var loadingRegion = $wrap.attr('data-loading-region') || '';
-    var importLabel = $wrap.attr('data-import-label') || 'Import city data';
-    var importingLabel = $wrap.attr('data-importing-label') || 'Importing…';
-    var importError = $wrap.attr('data-import-error') || 'Import failed';
     var requestId = 0;
     var cityRequestId = 0;
-    var cityDataSeen = {};
     var isDisabled = $country.prop('disabled');
 
     enhanceSelect($country, $wrap.attr('data-placeholder-country') || '');
     enhanceSelect($region, $wrap.attr('data-placeholder-region') || '');
     enhanceSelect($city, $wrap.attr('data-placeholder-city') || '');
+
+    function selectedLabel($select) {
+      var value = String($select.val() || '');
+      if (!value) { return ''; }
+      var label = value;
+      $select.find('option').each(function () {
+        if (String($(this).val() || '') === value) { label = String($(this).text() || value); }
+      });
+      return label;
+    }
+
+    function updateView() {
+      var parts = [selectedLabel($country), selectedLabel($region), selectedLabel($city)].filter(function (v) { return v !== ''; });
+      var text = parts.join(' / ');
+      var $value = $view.find('.ef-select-view-value');
+      $value.text(text).toggleClass('ef-select-view-value-hidden', text === '');
+      $view.find('.ef-select-view-input').toggleClass('ef-select-view-input-hidden', text !== '');
+      $view.attr({ chosen: text !== '' ? 'true' : 'false', title: text });
+    }
 
     function write() {
       $hidden.val(JSON.stringify({
@@ -200,7 +279,18 @@
         region: String($region.val() || ''),
         city: String($city.val() || '')
       })).trigger('change');
+      updateView();
     }
+
+    $view.on('click', function () {
+      if (isDisabled) { return; }
+      openModalFor($wrap);
+    });
+    $view.on('keydown', function (event) {
+      if (event.key !== 'Enter' && event.key !== ' ') { return; }
+      event.preventDefault();
+      if (!isDisabled) { openModalFor($wrap); }
+    });
 
     function resetRegions(message, disabled) {
       $region.empty().append($('<option value=""></option>').text(message || placeholderRegion));
@@ -211,35 +301,20 @@
     function hideCities() {
       ++cityRequestId;
       $cityField.hide();
-      $import.hide();
+      $cityLabel.hide();
       $city.empty().append($('<option value=""></option>').text(placeholderCity));
       $city.prop('disabled', true);
       refreshPicker($city);
     }
 
-    function showImportPrompt() {
-      ++cityRequestId;
-      var country = String($country.val() || '');
-      if (!canImport || 'CN' === country || cityDataSeen[country]) {
-        hideCities();
-        return;
-      }
-      $cityField.show();
-      $city.empty().append($('<option value=""></option>').text(emptyCity));
-      $city.prop('disabled', true);
-      $import.text(importLabel).prop('disabled', false).show();
-      refreshPicker($city);
-    }
-
     function setCityOptions(items, selected) {
       if (!$.isArray(items) || !items.length) {
-        showImportPrompt();
+        hideCities();
         write();
         return;
       }
-      cityDataSeen[String($country.val() || '')] = true;
       $cityField.show();
-      $import.hide();
+      $cityLabel.show();
       $city.empty().append($('<option value=""></option>').text(placeholderCity));
       items.forEach(function (item) {
         $city.append($('<option></option>')
@@ -260,7 +335,7 @@
         return;
       }
       $cityField.show();
-      $import.hide();
+      $cityLabel.show();
       $city.empty().append($('<option value=""></option>').text(loadingRegion));
       $city.prop('disabled', true);
       refreshPicker($city);
@@ -276,7 +351,7 @@
         })
         .fail(function () {
           if (token !== cityRequestId) { return; }
-          showImportPrompt();
+          hideCities();
           write();
         });
     }
@@ -342,6 +417,7 @@
       resetRegions(placeholderRegion, true);
       hideCities();
     }
+    updateView();
   }
 
   function initAll() {

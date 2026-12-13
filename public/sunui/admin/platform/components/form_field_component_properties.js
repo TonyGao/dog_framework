@@ -4830,7 +4830,7 @@
             else { $c.toggleClass('ef-input-rounded', on); }
         });
         // 国家地区级联：输入框外面还有一层 .ef-country-region-field / country-region wrappers
-        $widget.find('.ef-country-region .ef-input-wrapper, .ef-country-region .ef-input').toggleClass('ef-input-rounded', on);
+        $widget.find('.ef-country-region .ef-input-wrapper, .ef-country-region .ef-input, .ef-country-region .ef-select-view-single').toggleClass('ef-input-rounded', on);
         // 部门控件的根节点被 .ef-deparment-element 包裹 / department root is wrapped by .ef-deparment-element
         $widget.find('.ef-department-view-single').toggleClass('ef-input-rounded', on);
         // 公司（通用范围选择器）圆角 / company scope-selector rounded corners
