@@ -689,7 +689,7 @@ class FormFieldRenderer
      */
     private function resolveTelRule(array $config): array
     {
-        $rule = (string) ($config['phoneRule'] ?? 'mobile');
+        $rule = (string) ($config['phoneRule'] ?? ($this->basicConfig->getConfig()['default_phone_rule'] ?? 'mobile'));
 
         if ('none' === $rule) {
             return ['pattern' => null, 'message' => null];

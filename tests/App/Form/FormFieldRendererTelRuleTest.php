@@ -18,6 +18,9 @@ class FormFieldRendererTelRuleTest extends TestCase
     {
         $ref = new \ReflectionClass(FormFieldRenderer::class);
         $renderer = $ref->newInstanceWithoutConstructor();
+        $basicConfig = $this->createMock(\App\Service\System\SystemBasicConfigService::class);
+        $basicConfig->method('getConfig')->willReturn(['default_phone_rule' => 'mobile']);
+        (new \ReflectionProperty(FormFieldRenderer::class, 'basicConfig'))->setValue($renderer, $basicConfig);
         $method = $ref->getMethod('resolveTelRule');
 
         return $method->invoke($renderer, $config);
@@ -44,6 +47,9 @@ class FormFieldRendererTelRuleTest extends TestCase
 
         $ref = new \ReflectionClass(FormFieldRenderer::class);
         $renderer = $ref->newInstanceWithoutConstructor();
+        $basicConfig = $this->createMock(\App\Service\System\SystemBasicConfigService::class);
+        $basicConfig->method('getConfig')->willReturn(['default_phone_rule' => 'mobile']);
+        (new \ReflectionProperty(FormFieldRenderer::class, 'basicConfig'))->setValue($renderer, $basicConfig);
         $method = $ref->getMethod('addFieldToBuilder');
         $method->invoke($renderer, $builder, $field, []);
 
@@ -106,6 +112,19 @@ class FormFieldRendererTelRuleTest extends TestCase
     {
         $this->assertNull($this->resolve(['phoneRule' => 'custom', 'phoneRegex' => ''])['pattern']);
         $this->assertNull($this->resolve(['phoneRule' => 'custom', 'phoneRegex' => '('])['pattern']);
+    }
+
+    public function testUsesSystemDefaultPhoneRuleWhenFieldHasNone(): void
+    {
+        $ref = new \ReflectionClass(FormFieldRenderer::class);
+        $renderer = $ref->newInstanceWithoutConstructor();
+        $basicConfig = $this->createMock(\App\Service\System\SystemBasicConfigService::class);
+        $basicConfig->method('getConfig')->willReturn(['default_phone_rule' => 'both']);
+        (new \ReflectionProperty(FormFieldRenderer::class, 'basicConfig'))->setValue($renderer, $basicConfig);
+        $method = $ref->getMethod('resolveTelRule');
+        $rule = $method->invoke($renderer, []);
+
+        self::assertSame('phone.both.invalid', $rule['message']);
     }
 
     public function testGeneratedConstraintAcceptsEmptyButRejectsBadValue(): void

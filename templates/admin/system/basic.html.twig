@@ -5,7 +5,7 @@
 
 {% block stylesheets %}
   {{ parent() }}
-  <link rel="stylesheet" type="text/css" href="{{ asset('system-basic-config.css', 'ui') }}?v=3">
+  <link rel="stylesheet" type="text/css" href="{{ asset('system-basic-config.css', 'ui') }}?v=4">
 {% endblock %}
 
 {% block app_content_container %}
@@ -43,6 +43,12 @@
 {% set nameOrderOptions = [
   {value: 'given_first', label: 'basicConfig.nameOrder.givenFirst'|trans},
   {value: 'family_first', label: 'basicConfig.nameOrder.familyFirst'|trans}
+] %}
+{% set phoneRuleOptions = [
+  {value: 'mobile', label: 'basicConfig.phoneRule.mobile'|trans},
+  {value: 'landline', label: 'basicConfig.phoneRule.landline'|trans},
+  {value: 'both', label: 'basicConfig.phoneRule.both'|trans},
+  {value: 'international', label: 'basicConfig.phoneRule.international'|trans}
 ] %}
 <div class="ef-nav-page ef-basic-page">
   {% for type, messages in app.flashes %}
@@ -205,6 +211,45 @@
             <div class="ef-basic-field">
               <label>{{ 'basicConfig.nameOrder'|trans }}</label>
               {{ ui.select(nameOrderOptions, 'basicConfig.nameOrder'|trans, '100%', '', 'name_order', 'basic-name-order', config.name_order) }}
+            </div>
+          </div>
+        </section>
+
+        <section class="ef-nav-section">
+          <div class="ef-nav-section-head">
+            <div class="ef-nav-section-title">{{ 'basicConfig.addressContact'|trans }}</div>
+            <span class="ef-basic-hint">{{ 'basicConfig.addressHint'|trans }}</span>
+          </div>
+          <div class="ef-basic-grid">
+            <div class="ef-basic-field is-wide">
+              <label for="basic-address-format">{{ 'basicConfig.addressFormat'|trans }}</label>
+              <span class="ef-input-wrapper ef-input-h36">
+                <input id="basic-address-format" class="ef-input ef-input-size-medium" type="text" name="address_format" value="{{ config.address_format }}">
+              </span>
+              <span class="ef-basic-hint">{{ 'basicConfig.addressFormatHint'|trans }}</span>
+            </div>
+            <div class="ef-basic-field">
+              <label for="basic-address-placeholder">{{ 'basicConfig.addressDetailPlaceholder'|trans }}</label>
+              <span class="ef-input-wrapper ef-input-h36">
+                <input id="basic-address-placeholder" class="ef-input ef-input-size-medium" type="text" name="address_detail_placeholder" value="{{ config.address_detail_placeholder }}">
+              </span>
+            </div>
+            <div class="ef-basic-field">
+              <label>{{ 'basicConfig.defaultPhoneRule'|trans }}</label>
+              {{ ui.select(phoneRuleOptions, 'basicConfig.defaultPhoneRule'|trans, '100%', '', 'default_phone_rule', 'basic-default-phone-rule', config.default_phone_rule) }}
+            </div>
+            <div class="ef-basic-field">
+              <label>{{ 'basicConfig.defaultPostalRequired'|trans }}</label>
+              <div class="ef-basic-inline">
+                <div class="ef-switch ef-switch-type-circle{% if config.default_postal_required %} ef-switch-checked{% endif %}"
+                     id="basic-postal-switch"
+                     role="switch"
+                     aria-checked="{{ config.default_postal_required ? 'true' : 'false' }}">
+                  <div class="ef-switch-handle"></div>
+                  <input type="hidden" name="default_postal_required" value="{{ config.default_postal_required ? '1' : '0' }}">
+                </div>
+                <span class="ef-basic-hint">{{ 'basicConfig.defaultPostalHint'|trans }}</span>
+              </div>
             </div>
           </div>
         </section>

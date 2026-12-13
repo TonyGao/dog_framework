@@ -55,7 +55,7 @@ final class CountryProfileDefaults
             'phone_code' => '',
             'state_required' => true,
             'city_required' => true,
-            'postal_required' => true,
+            'postal_required' => (bool) ($fallback['default_postal_required'] ?? true),
             'postal_pattern' => '',
         ];
 

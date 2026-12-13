@@ -234,3 +234,7 @@
 .ef-basic-table.is-supported .ef-basic-table-row {
   grid-template-columns: minmax(0, 1.2fr) minmax(130px, 1fr) 220px;
 }
+
+.ef-basic-field.is-wide {
+  grid-column: 1 / -1;
+}

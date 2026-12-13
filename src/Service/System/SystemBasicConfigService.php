@@ -30,6 +30,10 @@ class SystemBasicConfigService
         'first_day_of_week' => 1,
         'measurement_system' => 'metric',
         'name_order' => 'given_first',
+        'address_format' => '{country} {region} {city} {detail}',
+        'address_detail_placeholder' => '请输入详细地址',
+        'default_phone_rule' => 'both',
+        'default_postal_required' => true,
         'supported_countries' => [],
     ];
 

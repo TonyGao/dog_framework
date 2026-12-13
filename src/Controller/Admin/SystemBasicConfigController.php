@@ -227,6 +227,18 @@ class SystemBasicConfigController extends AbstractController
         if (!\in_array($nameOrder, ['given_first', 'family_first'], true)) {
             $nameOrder = (string) ($current['name_order'] ?? 'given_first');
         }
+        $addressFormat = trim((string) $request->request->get('address_format', ''));
+        if ('' === $addressFormat) {
+            $addressFormat = (string) ($current['address_format'] ?? '{country} {region} {city} {detail}');
+        }
+        $addressDetailPlaceholder = trim((string) $request->request->get('address_detail_placeholder', ''));
+        if ('' === $addressDetailPlaceholder) {
+            $addressDetailPlaceholder = (string) ($current['address_detail_placeholder'] ?? '请输入详细地址');
+        }
+        $defaultPhoneRule = (string) $request->request->get('default_phone_rule', 'both');
+        if (!\in_array($defaultPhoneRule, ['mobile', 'landline', 'both', 'international'], true)) {
+            $defaultPhoneRule = (string) ($current['default_phone_rule'] ?? 'both');
+        }
 
         $configService->save([
             'system_name' => $systemName,
@@ -247,6 +259,10 @@ class SystemBasicConfigController extends AbstractController
             'first_day_of_week' => $firstDay,
             'measurement_system' => $measurement,
             'name_order' => $nameOrder,
+            'address_format' => $addressFormat,
+            'address_detail_placeholder' => $addressDetailPlaceholder,
+            'default_phone_rule' => $defaultPhoneRule,
+            'default_postal_required' => '1' === (string) $request->request->get('default_postal_required', '0'),
         ], $user);
 
         $this->addFlash('success', 'basicConfig.saved');
