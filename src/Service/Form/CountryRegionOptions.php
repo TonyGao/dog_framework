@@ -65,7 +65,7 @@ final class CountryRegionOptions
     private static array $cityFiles = [];
 
     /** @return array<int, array{value:string,label:string}> */
-    public static function countries(?string $locale = null): array
+    public static function countries(?string $locale = null, ?array $onlyCodes = null): array
     {
         try {
             $names = Countries::getNames($locale);
@@ -73,13 +73,53 @@ final class CountryRegionOptions
             $names = Countries::getNames('en');
         }
 
+        $only = [];
+        if ($onlyCodes !== null && $onlyCodes !== []) {
+            foreach ($onlyCodes as $code) {
+                $only[strtoupper((string) $code)] = true;
+            }
+        }
+
         $out = [];
         foreach ($names as $code => $label) {
-            $out[] = ['value' => strtoupper((string) $code), 'label' => (string) $label];
+            $code = strtoupper((string) $code);
+            if ($only !== [] && !isset($only[$code])) {
+                continue;
+            }
+            $out[] = ['value' => $code, 'label' => (string) $label];
         }
         usort($out, static fn (array $a, array $b): int => strcmp($a['label'], $b['label']));
 
         return $out;
+    }
+
+    /** 是否已有城市数据 / whether city data is available. */
+    public static function hasCityData(string $country): bool
+    {
+        $country = strtoupper($country);
+        if ('CN' === $country) {
+            return true;
+        }
+
+        return is_file(self::BUNDLED_CITIES_DIR . '/' . $country . '.json')
+            || is_file(self::IMPORTED_CITIES_DIR . '/' . $country . '.json');
+    }
+
+    /** 城市数据来源 / city data source. */
+    public static function citySource(string $country): ?string
+    {
+        $country = strtoupper($country);
+        if ('CN' === $country) {
+            return 'china';
+        }
+        if (is_file(self::BUNDLED_CITIES_DIR . '/' . $country . '.json')) {
+            return 'bundled';
+        }
+        if (is_file(self::IMPORTED_CITIES_DIR . '/' . $country . '.json')) {
+            return 'imported';
+        }
+
+        return null;
     }
 
     /** @return array<int, array{value:string,label:string}> */

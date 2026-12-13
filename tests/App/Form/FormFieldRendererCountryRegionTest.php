@@ -32,6 +32,8 @@ class FormFieldRendererCountryRegionTest extends TestCase
             ->setConfig([]);
 
         $renderer = (new \ReflectionClass(FormFieldRenderer::class))->newInstanceWithoutConstructor();
+        $basicConfig = new \ReflectionProperty(FormFieldRenderer::class, 'basicConfig');
+        $basicConfig->setValue($renderer, $this->createMock(\App\Service\System\SystemBasicConfigService::class));
         $method = (new \ReflectionClass(FormFieldRenderer::class))->getMethod('addFieldToBuilder');
         $method->invoke($renderer, $builder, $field, []);
 

@@ -2,6 +2,7 @@
 
 namespace App\Controller\Admin;
 
+use App\Service\Form\CityDataImporter;
 use App\Service\Form\CountryRegionOptions;
 use App\Service\System\SystemBasicConfigService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -27,21 +28,96 @@ class SystemBasicConfigController extends AbstractController
         $config = $configService->getConfig();
         $locale = (string) ($config['default_locale'] ?? \Locale::getDefault());
 
+        $supportedCodes = $configService->supportedCountryCodes();
+        $supported = [];
+        $supportedMap = [];
+        foreach ($supportedCodes as $code) {
+            $supportedMap[$code] = true;
+            $supported[] = [
+                'code' => $code,
+                'label' => (string) Countries::getName($code, $locale),
+                'hasCityData' => CountryRegionOptions::hasCityData($code),
+                'source' => CountryRegionOptions::citySource($code),
+            ];
+        }
+        usort($supported, static fn (array $a, array $b): int => strcmp($a['label'], $b['label']));
+
+        $allCountries = $this->options(Countries::getNames($locale));
+        $addableCountries = array_values(array_filter($allCountries, static fn (array $item): bool => !isset($supportedMap[$item['value']])));
+
         return $this->render('admin/system/basic.html.twig', [
             'config' => $config,
-            'countries' => $this->options(Countries::getNames($locale)),
+            'countries' => $allCountries,
             'locales' => $this->options(Locales::getNames($locale)),
             'timezones' => $this->options(Timezones::getNames($locale)),
             'currencies' => $this->options(Currencies::getNames($locale)),
+            'supportedCountries' => $supported,
+            'addableCountries' => $addableCountries,
             'citySummary' => CountryRegionOptions::cityDataSummary($locale),
         ]);
     }
 
     #[Route('/save', name: 'admin_system_basic_save', methods: ['POST'])]
-    public function save(Request $request, SystemBasicConfigService $configService): Response
+    public function save(Request $request, SystemBasicConfigService $configService, CityDataImporter $importer): Response
     {
         if (!$this->isCsrfTokenValid('system_basic_config', (string) $request->request->get('_token'))) {
             $this->addFlash('error', 'basicConfig.invalidToken');
+
+            return $this->redirectToRoute('admin_system_basic');
+        }
+
+        $user = $this->getUser()?->getUserIdentifier();
+        $supported = $configService->supportedCountryCodes();
+
+        // 支持国家操作 / supported-country actions
+        $syncCountry = strtoupper(trim((string) $request->request->get('sync_country', '')));
+        if ('' !== $syncCountry) {
+            if (!preg_match('/^[A-Z]{2}$/', $syncCountry)) {
+                $this->addFlash('error', 'basicConfig.invalidCountry');
+
+                return $this->redirectToRoute('admin_system_basic');
+            }
+            try {
+                $result = $importer->import($syncCountry);
+                $this->addFlash('success', 'basicConfig.citySynced');
+            } catch (\Throwable $e) {
+                $this->addFlash('warning', 'basicConfig.citySyncFailed');
+            }
+
+            return $this->redirectToRoute('admin_system_basic');
+        }
+
+        $removeCountry = strtoupper(trim((string) $request->request->get('remove_country', '')));
+        if ('' !== $removeCountry) {
+            $supported = array_values(array_filter($supported, static fn (string $code): bool => $code !== $removeCountry));
+            $configService->saveSupportedCountries($supported, $user);
+            $this->addFlash('success', 'basicConfig.countryRemoved');
+
+            return $this->redirectToRoute('admin_system_basic');
+        }
+
+        $addCountry = $request->request->has('add_country');
+        if ($addCountry) {
+            $newCountry = strtoupper(trim((string) $request->request->get('new_country', '')));
+            if (!preg_match('/^[A-Z]{2}$/', $newCountry)) {
+                $this->addFlash('error', 'basicConfig.invalidCountry');
+
+                return $this->redirectToRoute('admin_system_basic');
+            }
+            if (!\in_array($newCountry, $supported, true)) {
+                $supported[] = $newCountry;
+                $configService->saveSupportedCountries($supported, $user);
+            }
+            if (!CountryRegionOptions::hasCityData($newCountry)) {
+                try {
+                    $importer->import($newCountry);
+                    $this->addFlash('success', 'basicConfig.countryAddedWithCities');
+                } catch (\Throwable $e) {
+                    $this->addFlash('warning', 'basicConfig.countryAddedImportFailed');
+                }
+            } else {
+                $this->addFlash('success', 'basicConfig.countryAdded');
+            }
 
             return $this->redirectToRoute('admin_system_basic');
         }
@@ -102,7 +178,7 @@ class SystemBasicConfigController extends AbstractController
             'default_locale' => $defaultLocale,
             'default_timezone' => $timezone,
             'default_currency' => $currency,
-        ], $this->getUser()?->getUserIdentifier());
+        ], $user);
 
         $this->addFlash('success', 'basicConfig.saved');
 

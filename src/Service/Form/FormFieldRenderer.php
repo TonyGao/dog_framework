@@ -15,6 +15,7 @@ use App\Form\Common\TransferType;
 use App\Form\Common\TreeChoiceType;
 use App\Form\Common\TreeSelectType;
 use App\Service\Form\StandaloneFieldStore;
+use App\Service\System\SystemBasicConfigService;
 use App\Service\Organization\Option\OptionResolver;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
@@ -51,6 +52,7 @@ class FormFieldRenderer
     private OptionResolver $optionResolver;
     private StandaloneFieldStore $standaloneStore;
     private ViewFieldSnapshotService $snapshotStore;
+    private SystemBasicConfigService $basicConfig;
 
     public function __construct(
         EntityManagerInterface $em,
@@ -58,7 +60,8 @@ class FormFieldRenderer
         TwigEnvironment $twig,
         OptionResolver $optionResolver,
         StandaloneFieldStore $standaloneStore,
-        ViewFieldSnapshotService $snapshotStore
+        ViewFieldSnapshotService $snapshotStore,
+        SystemBasicConfigService $basicConfig
     ) {
         $this->em = $em;
         $this->formFactory = $formFactory;
@@ -66,6 +69,7 @@ class FormFieldRenderer
         $this->optionResolver = $optionResolver;
         $this->standaloneStore = $standaloneStore;
         $this->snapshotStore = $snapshotStore;
+        $this->basicConfig = $basicConfig;
     }
 
     /**
@@ -860,7 +864,8 @@ class FormFieldRenderer
         if ('countryRegion' === $fieldType) {
             $locale = \Locale::getDefault();
             $formType = CountryRegionType::class;
-            $options['countries'] = \App\Service\Form\CountryRegionOptions::countries($locale);
+            $supported = $this->basicConfig->supportedCountryCodes();
+            $options['countries'] = \App\Service\Form\CountryRegionOptions::countries($locale, $supported !== [] ? $supported : null);
             $options['mapped'] = false;
         }
 

@@ -5,7 +5,7 @@
 
 {% block stylesheets %}
   {{ parent() }}
-  <link rel="stylesheet" type="text/css" href="{{ asset('system-basic-config.css', 'ui') }}?v=1">
+  <link rel="stylesheet" type="text/css" href="{{ asset('system-basic-config.css', 'ui') }}?v=2">
 {% endblock %}
 
 {% block app_content_container %}
@@ -168,6 +168,59 @@
 
         <section class="ef-nav-section">
           <div class="ef-nav-section-head">
+            <div class="ef-nav-section-title">{{ 'basicConfig.supportedCountries'|trans }}</div>
+            <span class="ef-basic-hint">
+              {% if supportedCountries is empty %}
+                {{ 'basicConfig.notRestricted'|trans }}
+              {% else %}
+                {{ 'basicConfig.supportedCount'|trans({'%count%': supportedCountries|length}) }}
+              {% endif %}
+            </span>
+          </div>
+          <div class="ef-basic-add-country">
+            <div class="ef-basic-add-country-select">
+              {{ ui.select(addableCountries, 'basicConfig.selectCountryToAdd'|trans, '100%', '', 'new_country', 'basic-new-country', '') }}
+            </div>
+            <button type="submit" class="btn primary small" name="add_country" value="1" formnovalidate>{{ 'basicConfig.addCountry'|trans }}</button>
+          </div>
+          {% if supportedCountries is not empty %}
+            <div class="ef-basic-table is-supported">
+              <div class="ef-basic-table-row is-head">
+                <span>{{ 'basicConfig.country'|trans }}</span>
+                <span>{{ 'basicConfig.cityData'|trans }}</span>
+                <span>{{ 'basicConfig.actions'|trans }}</span>
+              </div>
+              {% for item in supportedCountries %}
+                <div class="ef-basic-table-row">
+                  <span>{{ item.label }}<em class="ef-basic-country-code">{{ item.code }}</em></span>
+                  <span>
+                    {% if item.hasCityData %}
+                      <span class="ef-tag ef-tag-green">{{ 'basicConfig.ready'|trans }}</span>
+                      {% if item.source %}<em class="ef-basic-country-source">{{ ('basicConfig.source.' ~ item.source)|trans }}</em>{% endif %}
+                    {% else %}
+                      <span class="ef-tag ef-tag-orange">{{ 'basicConfig.pending'|trans }}</span>
+                    {% endif %}
+                  </span>
+                  <span class="ef-basic-country-actions">
+                    {% if not item.hasCityData %}
+                      <button type="submit" class="btn secondary small" name="sync_country" value="{{ item.code }}" formnovalidate>{{ 'basicConfig.syncCity'|trans }}</button>
+                    {% endif %}
+                    <button type="submit" class="btn secondary small" name="remove_country" value="{{ item.code }}" formnovalidate>{{ 'basicConfig.remove'|trans }}</button>
+                  </span>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <div class="ef-basic-empty">{{ 'basicConfig.noSupportedCountries'|trans }}</div>
+          {% endif %}
+          <div class="ef-basic-note">
+            <i class="fa-solid fa-circle-info"></i>
+            {{ 'basicConfig.supportedHint'|trans }}
+          </div>
+        </section>
+
+        <section class="ef-nav-section">
+          <div class="ef-nav-section-head">
             <div class="ef-nav-section-title">{{ 'basicConfig.countryData'|trans }}</div>
             <span class="ef-basic-hint">{{ 'basicConfig.countryDataCount'|trans({'%count%': citySummary|length}) }}</span>
           </div>
@@ -205,4 +258,5 @@
     </div>
   </form>
 </div>
+
 {% endblock %}

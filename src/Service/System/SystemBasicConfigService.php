@@ -23,6 +23,7 @@ class SystemBasicConfigService
         'default_locale' => 'zh_CN',
         'default_timezone' => 'Asia/Shanghai',
         'default_currency' => 'CNY',
+        'supported_countries' => [],
     ];
 
     public function __construct(private EntityManagerInterface $em)
@@ -42,6 +43,24 @@ class SystemBasicConfigService
      *
      * @return array<string, mixed>
      */
+    /** @return string[] */
+    public function supportedCountryCodes(): array
+    {
+        $codes = $this->getConfig()['supported_countries'] ?? [];
+        if (!\is_array($codes)) {
+            return [];
+        }
+
+        return array_values(array_filter(array_map(static fn ($code): string => strtoupper((string) $code), $codes)));
+    }
+
+    /** @param string[] $codes */
+    public function saveSupportedCountries(array $codes, ?string $updatedBy = null): void
+    {
+        $codes = array_values(array_unique(array_filter(array_map(static fn ($code): string => strtoupper((string) $code), $codes))));
+        $this->save(['supported_countries' => $codes], $updatedBy);
+    }
+
     public function save(array $values, ?string $updatedBy = null): array
     {
         $repository = $this->em->getRepository(SystemBasicConfig::class);

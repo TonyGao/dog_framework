@@ -28,6 +28,22 @@ class SystemBasicConfigServiceTest extends TestCase
         self::assertSame(20, $config['default_page_size']);
     }
 
+    public function testSupportedCountriesRoundTrip(): void
+    {
+        $row = null;
+        $repo = $this->createMock(EntityRepository::class);
+        $repo->method('findOneBy')->willReturnCallback(function () use (&$row) { return $row; });
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->method('getRepository')->willReturn($repo);
+        $em->method('persist')->willReturnCallback(function ($entity) use (&$row) { $row = $entity; });
+        $em->method('flush');
+
+        $service = new SystemBasicConfigService($em);
+        self::assertSame([], $service->supportedCountryCodes());
+        $service->saveSupportedCountries(['cn', 'US', 'CN'], 'tester');
+        self::assertSame(['CN', 'US'], $service->supportedCountryCodes());
+    }
+
     public function testSaveCreatesRowAndMerges(): void
     {
         $repo = $this->createMock(EntityRepository::class);

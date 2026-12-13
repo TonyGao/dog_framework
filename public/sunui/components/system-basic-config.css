@@ -163,3 +163,50 @@
   .ef-basic-grid { grid-template-columns: 1fr; }
   .ef-basic-table-row { grid-template-columns: minmax(0, 1fr) 80px 80px; }
 }
+
+.ef-basic-add-country {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.ef-basic-add-country-select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ef-basic-add-country .btn {
+  flex: 0 0 auto;
+}
+
+.ef-basic-table.is-supported .ef-basic-table-row {
+  grid-template-columns: minmax(0, 1.2fr) minmax(130px, 1fr) 150px;
+}
+
+.ef-basic-country-code,
+.ef-basic-country-source {
+  margin-left: 6px;
+  color: #86909c;
+  font-size: 11px;
+  font-style: normal;
+}
+
+.ef-basic-country-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  white-space: normal;
+}
+
+.ef-basic-country-actions .btn {
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .ef-basic-add-country { flex-direction: column; align-items: stretch; }
+  .ef-basic-table.is-supported .ef-basic-table-row { grid-template-columns: 1fr; gap: 4px; }
+  .ef-basic-country-actions { justify-content: flex-start; }
+}
