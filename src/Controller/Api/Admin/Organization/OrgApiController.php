@@ -7,6 +7,7 @@ use App\Entity\Organization\Department;
 use App\Entity\Organization\Position;
 use App\Entity\Organization\PositionLevel;
 use App\Entity\Platform\Entity;
+use App\Service\System\SystemBasicConfigService;
 use App\Service\Organization\OrgEntityFieldProvider;
 use App\Service\Platform\DataGridService;
 use App\Service\Platform\CacheConfig;
@@ -316,10 +317,10 @@ class OrgApiController extends AbstractController
   }
 
   #[Route('/api/admin/org/position/list', name: 'api_org_position_list', methods: ['GET'])]
-  public function positionList(Request $request, DataGridService $dataGridService): JsonResponse
+  public function positionList(Request $request, DataGridService $dataGridService, SystemBasicConfigService $basicConfig): JsonResponse
   {
     $page = $request->query->getInt('page', 1);
-    $pageSize = $request->query->getInt('pageSize', 20);
+    $pageSize = (int) ($request->query->getInt('pageSize') ?: ($basicConfig->getConfig()['default_page_size'] ?? 20));
     $filters = $request->query->all('filters');
 
     // 使用 DataGridService 获取表格数据和配置
@@ -338,10 +339,10 @@ class OrgApiController extends AbstractController
   }
 
   #[Route('/api/admin/org/position-level/list', name: 'api_org_position_level_list', methods: ['GET'])]
-  public function positionLevelList(Request $request, DataGridService $dataGridService, EntityManagerInterface $em, TranslatorInterface $translator): JsonResponse
+  public function positionLevelList(Request $request, DataGridService $dataGridService, EntityManagerInterface $em, TranslatorInterface $translator, SystemBasicConfigService $basicConfig): JsonResponse
   {
     $page = $request->query->getInt('page', 1);
-    $pageSize = $request->query->getInt('pageSize', 20);
+    $pageSize = (int) ($request->query->getInt('pageSize') ?: ($basicConfig->getConfig()['default_page_size'] ?? 20));
     $filters = $request->query->all('filters');
 
     $result = $dataGridService->getTableData(

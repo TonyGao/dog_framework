@@ -2,6 +2,7 @@
 
 namespace App\Controller\Admin;
 
+use App\Service\System\SystemBasicConfigService;
 use App\Entity\Storage\StorageConfig;
 use App\Form\Storage\StorageConfigType;
 use App\Repository\Storage\StorageConfigRepository;
@@ -19,7 +20,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 class StorageConfigController extends AbstractController
 {
     #[Route('/', name: 'admin_storage_index', methods: ['GET'])]
-    public function index(Request $request): Response
+    public function index(Request $request, SystemBasicConfigService $basicConfig): Response
     {
         $columns = [
             ['field' => 'name', 'label' => '配置名称', 'align' => 'center', 'visible' => true],
@@ -33,15 +34,15 @@ class StorageConfigController extends AbstractController
             'tableData' => [], // Grid will load data via AJAX
             'columns' => $columns,
             'currentPage' => $request->query->getInt('page', 1),
-            'pageSize' => $request->query->getInt('pageSize', 20),
+            'pageSize' => (int) ($request->query->getInt('pageSize') ?: ($basicConfig->getConfig()['default_page_size'] ?? 20)),
         ]);
     }
 
     #[Route('/api/list', name: 'api_admin_storage_list', methods: ['GET'])]
-    public function list(Request $request, StorageConfigRepository $repository, CsrfTokenManagerInterface $csrfTokenManager): JsonResponse
+    public function list(Request $request, StorageConfigRepository $repository, CsrfTokenManagerInterface $csrfTokenManager, SystemBasicConfigService $basicConfig): JsonResponse
     {
         $page = $request->query->getInt('page', 1);
-        $pageSize = $request->query->getInt('pageSize', 20);
+        $pageSize = (int) ($request->query->getInt('pageSize') ?: ($basicConfig->getConfig()['default_page_size'] ?? 20));
 
         $queryBuilder = $repository->createQueryBuilder('s');
 

@@ -32,13 +32,18 @@ class FormFieldRendererCountryRegionTest extends TestCase
             ->setConfig([]);
 
         $renderer = (new \ReflectionClass(FormFieldRenderer::class))->newInstanceWithoutConstructor();
+        $configMock = $this->createMock(\App\Service\System\SystemBasicConfigService::class);
+        $configMock->method('getConfig')->willReturn(['default_country' => 'CN', 'supported_countries' => []]);
+        $configMock->method('supportedCountryCodes')->willReturn([]);
+        $configMock->method('countryProfiles')->willReturn([]);
         $basicConfig = new \ReflectionProperty(FormFieldRenderer::class, 'basicConfig');
-        $basicConfig->setValue($renderer, $this->createMock(\App\Service\System\SystemBasicConfigService::class));
+        $basicConfig->setValue($renderer, $configMock);
         $method = (new \ReflectionClass(FormFieldRenderer::class))->getMethod('addFieldToBuilder');
         $method->invoke($renderer, $builder, $field, []);
 
         self::assertSame(CountryRegionType::class, $captured['type']);
         self::assertFalse($captured['options']['mapped']);
         self::assertNotEmpty($captured['options']['countries']);
+        self::assertSame('CN', $captured['options']['attr']['data-default-country']);
     }
 }

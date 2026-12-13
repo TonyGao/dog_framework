@@ -6,6 +6,7 @@ use App\Controller\Api\ApiResponse;
 use App\Entity\System\Task;
 use App\Entity\System\TaskLog;
 use App\Message\RunTaskMessage;
+use App\Service\System\SystemBasicConfigService;
 use App\Repository\System\TaskRepository;
 use App\Repository\System\TaskLogRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -24,6 +25,7 @@ class TaskController extends AbstractController
         private readonly TaskRepository $taskRepository,
         private readonly TaskLogRepository $taskLogRepository,
         private readonly EntityManagerInterface $em,
+        private readonly SystemBasicConfigService $basicConfig,
     ) {}
 
     /** 主页（列表+日历双视图） */
@@ -38,7 +40,7 @@ class TaskController extends AbstractController
     public function apiList(Request $request): ApiResponse
     {
         $page     = max(1, $request->query->getInt('page', 1));
-        $pageSize = min(100, max(10, $request->query->getInt('pageSize', 20)));
+        $pageSize = min(100, max(10, (int) ($request->query->getInt('pageSize') ?: ($this->basicConfig->getConfig()['default_page_size'] ?? 20))));
 
         $filters = array_filter([
             'enabled'  => $request->query->has('enabled') ? (bool)$request->query->get('enabled') : null,
@@ -385,7 +387,7 @@ private function buildTaskScheduleEvents(array $tasks, \DateTimeImmutable $from,
     public function apiLogs(Request $request, Task $id): ApiResponse
     {
         $page     = max(1, $request->query->getInt('page', 1));
-        $pageSize = min(100, max(10, $request->query->getInt('pageSize', 20)));
+        $pageSize = min(100, max(10, (int) ($request->query->getInt('pageSize') ?: ($this->basicConfig->getConfig()['default_page_size'] ?? 20))));
         $displayTz = new \DateTimeZone('Asia/Shanghai');
 
         $result = $this->taskLogRepository->findByTaskPaginated($id, $page, $pageSize);

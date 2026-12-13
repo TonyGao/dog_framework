@@ -11,6 +11,7 @@ use App\Service\App\RecordScopeResolver;
 use App\Service\Form\FormFieldRenderer;
 use App\Service\Form\FormLayoutService;
 use App\Service\Form\FormSubmissionService;
+use App\Service\System\SystemBasicConfigService;
 use App\Service\System\SystemFormatService;
 use App\Service\Platform\View\ViewPathResolver;
 use Doctrine\ORM\EntityManagerInterface;
@@ -157,7 +158,7 @@ class ViewPageController extends AbstractController
     }
 
     #[Route('/views/{id}/records', name: 'platform_view_records', methods: ['GET'])]
-    public function records(string $id, Request $request, TranslatorInterface $translator, FormSubmissionService $submissionService, SystemFormatService $formats): Response
+    public function records(string $id, Request $request, TranslatorInterface $translator, FormSubmissionService $submissionService, SystemFormatService $formats, SystemBasicConfigService $basicConfig): Response
     {
         [$view, $error] = $this->requireGeneratedView($id, $translator, $submissionService);
         if (null === $view) {
@@ -171,7 +172,7 @@ class ViewPageController extends AbstractController
         $meta = $this->em->getClassMetadata($fqn);
 
         $page = max(1, $request->query->getInt('page', 1));
-        $perPage = 20;
+        $perPage = (int) ($basicConfig->getConfig()['default_page_size'] ?? 20);
         $order = $meta->hasField('createdAt') ? ['createdAt' => 'DESC'] : ['id' => 'DESC'];
 
         $user = $this->getUser();

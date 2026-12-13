@@ -251,6 +251,7 @@
     var isDisabled = $country.prop('disabled');
     var profiles = {};
     try { profiles = JSON.parse($wrap.attr('data-profiles') || '{}') || {}; } catch (e) { profiles = {}; }
+    var defaultCountry = String($wrap.attr('data-default-country') || '');
 
     enhanceSelect($country, $wrap.attr('data-placeholder-country') || '');
     enhanceSelect($region, $wrap.attr('data-placeholder-region') || '');
@@ -443,6 +444,10 @@
     if (value.country) { $country.val(value.country); }
     if (value.country) {
       loadRegions(value.country, value.region, value.city);
+    } else if (defaultCountry && !isDisabled && $country.find('option[value="' + defaultCountry + '"]').length) {
+      // 系统默认国家 / system default country
+      $country.val(defaultCountry);
+      loadRegions(defaultCountry, '', '');
     } else {
       resetRegions(placeholderRegion, true);
       hideCities();

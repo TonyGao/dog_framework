@@ -24,6 +24,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use App\Controller\Api\ApiResponse;
 use App\Service\Platform\DataGridService;
 use App\Service\Organization\OrgConfigService;
+use App\Service\System\SystemBasicConfigService;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 /**
  * 组织架构管理
@@ -957,7 +958,7 @@ class OrgController extends BaseController
    * 岗位管理列表页
    */
   #[Route('/admin/org/position', name: 'org_position')]
-  public function positionList(Request $request, EntityManagerInterface $em, OrgConfigService $orgConfig): Response
+  public function positionList(Request $request, EntityManagerInterface $em, OrgConfigService $orgConfig, SystemBasicConfigService $basicConfig): Response
   {
     // 初始页面加载，只返回空数据和配置
     $positionLevels = $em->getRepository(PositionLevel::class)->findAll();
@@ -974,7 +975,7 @@ class OrgController extends BaseController
     ];
 
     $page = $request->query->getInt('page', 1);
-    $pageSize = $request->query->getInt('pageSize', 20);
+    $pageSize = (int) ($request->query->getInt('pageSize') ?: ($basicConfig->getConfig()['default_page_size'] ?? 20));
 
     return $this->render('admin/org/position/index.html.twig', [
       'tableData' => [], // 初始为空，通过AJAX加载
@@ -1360,7 +1361,7 @@ class OrgController extends BaseController
    * 岗位级别管理
    */
   #[Route('/admin/org/position/level', name: 'org_position_level')]
-  public function positionLevelList(Request $request): Response
+  public function positionLevelList(Request $request, SystemBasicConfigService $basicConfig): Response
   {
     // 定义表格列配置
     $columns = [
@@ -1373,7 +1374,7 @@ class OrgController extends BaseController
     ];
 
     $page = $request->query->getInt('page', 1);
-    $pageSize = $request->query->getInt('pageSize', 20);
+    $pageSize = (int) ($request->query->getInt('pageSize') ?: ($basicConfig->getConfig()['default_page_size'] ?? 20));
 
     return $this->render('admin/org/position/level_index.html.twig', [
       'tableData' => [],

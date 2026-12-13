@@ -5,6 +5,7 @@ namespace App\Controller\Admin\App;
 use App\Controller\BaseController;
 use App\Entity\Platform\DataGrid;
 use App\Service\Platform\DataGridService;
+use App\Service\System\SystemBasicConfigService;
 use App\Service\System\SystemFormatService;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -23,7 +24,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 class AppListController extends BaseController
 {
     #[Route('/admin/app/list/{gridId}', name: 'admin_app_list')]
-    public function page(string $gridId, Request $request, EntityManagerInterface $em): Response
+    public function page(string $gridId, Request $request, EntityManagerInterface $em, SystemBasicConfigService $basicConfig): Response
     {
         $grid = $this->requireGrid($em, $gridId);
 
@@ -32,19 +33,19 @@ class AppListController extends BaseController
             'gridId' => $gridId,
             'columns' => $this->columns($grid),
             'page' => $request->query->getInt('page', 1),
-            'pageSize' => $request->query->getInt('pageSize', 20),
+            'pageSize' => (int) ($request->query->getInt('pageSize') ?: ($basicConfig->getConfig()['default_page_size'] ?? 20)),
         ]);
     }
 
     #[Route('/api/admin/app/list/{gridId}/data', name: 'api_app_list_data', methods: ['GET'])]
-    public function data(string $gridId, Request $request, EntityManagerInterface $em, DataGridService $dataGridService): JsonResponse
+    public function data(string $gridId, Request $request, EntityManagerInterface $em, DataGridService $dataGridService, SystemBasicConfigService $basicConfig): JsonResponse
     {
         $class = $this->entityClass($em, $gridId);
         $filters = $request->query->all('filters');
 
         $result = $dataGridService->getTableData($class, [
             'page' => $request->query->getInt('page', 1),
-            'pageSize' => $request->query->getInt('pageSize', 20),
+            'pageSize' => (int) ($request->query->getInt('pageSize') ?: ($basicConfig->getConfig()['default_page_size'] ?? 20)),
             'filters' => $filters,
             'showCheckbox' => true,
             'showRowNumber' => true,

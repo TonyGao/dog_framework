@@ -875,6 +875,10 @@ class FormFieldRenderer
                 $profiles = array_intersect_key($profiles, array_flip($supported));
             }
             $options['profiles'] = $profiles;
+            $defaultCountry = strtoupper(trim((string) ($this->basicConfig->getConfig()['default_country'] ?? '')));
+            if ('' !== $defaultCountry) {
+                $options['attr']['data-default-country'] = $defaultCountry;
+            }
             $options['mapped'] = false;
         }
 
