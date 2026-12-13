@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="{{ app.request.locale|default('zh_CN') }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{{ 'maintenance.title'|trans }}</title>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: #f2f3f5;
+      color: #1d2129;
+      font-family: -apple-system, "system-ui", "Helvetica Neue", Arial, "PingFang SC", "Microsoft Yahei", sans-serif;
+    }
+    .maintenance-card {
+      width: 100%;
+      max-width: 520px;
+      padding: 36px 32px;
+      border-radius: 10px;
+      background: #fff;
+      box-shadow: 0 8px 30px rgb(29 33 41 / 8%);
+      text-align: center;
+    }
+    .maintenance-icon {
+      width: 56px;
+      height: 56px;
+      margin: 0 auto 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: #fff7e8;
+      color: #ff7d00;
+      font-size: 26px;
+    }
+    h1 { margin: 0 0 10px; font-size: 20px; font-weight: 600; }
+    p { margin: 0 0 8px; color: #4e5969; font-size: 14px; line-height: 1.7; }
+    .maintenance-name { margin-bottom: 16px; color: #86909c; font-size: 13px; }
+    .maintenance-contact { margin-top: 20px; padding-top: 16px; border-top: 1px solid #f2f3f5; color: #86909c; font-size: 13px; }
+    .maintenance-contact a { color: #165dff; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <main class="maintenance-card">
+    <div class="maintenance-icon">&#9888;</div>
+    <h1>{{ 'maintenance.title'|trans }}</h1>
+    {% if systemName %}<div class="maintenance-name">{{ systemName }}</div>{% endif %}
+    <p>{{ 'maintenance.message'|trans }}</p>
+    {% if supportEmail or supportPhone %}
+      <div class="maintenance-contact">
+        {{ 'maintenance.contact'|trans }}
+        {% if supportEmail %}<a href="mailto:{{ supportEmail }}">{{ supportEmail }}</a>{% endif %}
+        {% if supportEmail and supportPhone %} · {% endif %}
+        {% if supportPhone %}{{ supportPhone }}{% endif %}
+      </div>
+    {% endif %}
+  </main>
+</body>
+</html>
