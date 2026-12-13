@@ -8,6 +8,13 @@ AI Mate: project diagnostic tools, exposed through the `vendor/bin/mate` CLI.
 - Installed extensions: symfony/ai-mate, symfony/ai-symfony-mate-extension.
 <!-- END AI_MATE_INSTRUCTIONS -->
 
+## UI conventions / 界面约定
+
+- 系统固定配置界面（系统设置等）统一使用**圆角控件**：文本输入 `ef-input-wrapper ef-input-rounded`，下拉 `ui.select(..., 'ef-input-rounded')`。
+- 只有表单设计器里的表单控件才允许用户选择圆角 / 直角；固定页面不提供该开关，也不使用直角输入框。
+
+Fixed system configuration screens always use rounded controls (`ef-input-rounded`); only form-designer controls expose the rounded/square choice.
+
 ## Internationalization (i18n) / 国际化
 
 The system is internationalized (zh_CN / en, extensible). When adding or modifying UI strings, templates or emails, follow the conventions in `documents/i18n-guide.md` / `documents/i18n-guide.zh-CN.md`:

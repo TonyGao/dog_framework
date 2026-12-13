@@ -321,3 +321,20 @@
 body {
   overflow: hidden;
 }
+
+/* 系统配置页面统一圆角控件 / system configuration controls stay rounded */
+.ef-basic-file::file-selector-button {
+  margin-right: 8px;
+  padding: 4px 10px;
+  border: 1px solid #e5e6eb;
+  border-radius: 6px;
+  background: #f7f8fa;
+  color: #1d2129;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ef-basic-file::file-selector-button:hover {
+  border-color: #165dff;
+  color: #165dff;
+}

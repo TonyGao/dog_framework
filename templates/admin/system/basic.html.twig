@@ -5,7 +5,7 @@
 
 {% block stylesheets %}
   {{ parent() }}
-  <link rel="stylesheet" type="text/css" href="{{ asset('system-basic-config.css', 'ui') }}?v=8">
+  <link rel="stylesheet" type="text/css" href="{{ asset('system-basic-config.css', 'ui') }}?v=9">
 {% endblock %}
 
 {% block app_content_container %}
@@ -83,7 +83,7 @@
             <div class="ef-basic-row">
               <label for="basic-system-name">{{ 'basicConfig.systemName'|trans }}</label>
               <div class="ef-basic-control">
-                <span class="ef-input-wrapper ef-input-h36">
+                <span class="ef-input-wrapper ef-input-rounded ef-input-h36">
                   <input id="basic-system-name" class="ef-input ef-input-size-medium" type="text" name="system_name" value="{{ config.system_name }}" required>
                 </span>
               </div>
@@ -91,7 +91,7 @@
             <div class="ef-basic-row">
               <label for="basic-system-short-name">{{ 'basicConfig.shortName'|trans }}</label>
               <div class="ef-basic-control">
-                <span class="ef-input-wrapper ef-input-h36">
+                <span class="ef-input-wrapper ef-input-rounded ef-input-h36">
                   <input id="basic-system-short-name" class="ef-input ef-input-size-medium" type="text" name="system_short_name" value="{{ config.system_short_name }}">
                 </span>
               </div>
@@ -99,7 +99,7 @@
             <div class="ef-basic-row">
               <label for="basic-support-email">{{ 'basicConfig.supportEmail'|trans }}</label>
               <div class="ef-basic-control">
-                <span class="ef-input-wrapper ef-input-h36">
+                <span class="ef-input-wrapper ef-input-rounded ef-input-h36">
                   <input id="basic-support-email" class="ef-input ef-input-size-medium" type="email" name="support_email" value="{{ config.support_email }}">
                 </span>
               </div>
@@ -107,7 +107,7 @@
             <div class="ef-basic-row">
               <label for="basic-support-phone">{{ 'basicConfig.supportPhone'|trans }}</label>
               <div class="ef-basic-control">
-                <span class="ef-input-wrapper ef-input-h36">
+                <span class="ef-input-wrapper ef-input-rounded ef-input-h36">
                   <input id="basic-support-phone" class="ef-input ef-input-size-medium" type="text" name="support_phone" value="{{ config.support_phone }}">
                 </span>
               </div>
@@ -115,7 +115,7 @@
             <div class="ef-basic-row">
               <label for="basic-copyright">{{ 'basicConfig.copyright'|trans }}</label>
               <div class="ef-basic-control">
-                <span class="ef-input-wrapper ef-input-h36">
+                <span class="ef-input-wrapper ef-input-rounded ef-input-h36">
                   <input id="basic-copyright" class="ef-input ef-input-size-medium" type="text" name="copyright" value="{{ config.copyright }}">
                 </span>
               </div>
@@ -161,19 +161,19 @@
           <div class="ef-basic-grid">
             <div class="ef-basic-field">
               <label>{{ 'basicConfig.defaultCountry'|trans }}</label>
-              {{ ui.select(countries, 'basicConfig.selectCountry'|trans, '100%', '', 'default_country', 'basic-default-country', config.default_country) }}
+              {{ ui.select(countries, 'basicConfig.selectCountry'|trans, '100%', 'ef-input-rounded', 'default_country', 'basic-default-country', config.default_country) }}
             </div>
             <div class="ef-basic-field">
               <label>{{ 'basicConfig.defaultLocale'|trans }}</label>
-              {{ ui.select(locales, 'basicConfig.selectLocale'|trans, '100%', '', 'default_locale', 'basic-default-locale', config.default_locale) }}
+              {{ ui.select(locales, 'basicConfig.selectLocale'|trans, '100%', 'ef-input-rounded', 'default_locale', 'basic-default-locale', config.default_locale) }}
             </div>
             <div class="ef-basic-field">
               <label>{{ 'basicConfig.defaultTimezone'|trans }}</label>
-              {{ ui.select(timezones, 'basicConfig.selectTimezone'|trans, '100%', '', 'default_timezone', 'basic-default-timezone', config.default_timezone) }}
+              {{ ui.select(timezones, 'basicConfig.selectTimezone'|trans, '100%', 'ef-input-rounded', 'default_timezone', 'basic-default-timezone', config.default_timezone) }}
             </div>
             <div class="ef-basic-field">
               <label>{{ 'basicConfig.defaultCurrency'|trans }}</label>
-              {{ ui.select(currencies, 'basicConfig.selectCurrency'|trans, '100%', '', 'default_currency', 'basic-default-currency', config.default_currency) }}
+              {{ ui.select(currencies, 'basicConfig.selectCurrency'|trans, '100%', 'ef-input-rounded', 'default_currency', 'basic-default-currency', config.default_currency) }}
             </div>
           </div>
         </section>
@@ -186,31 +186,31 @@
           <div class="ef-basic-grid">
             <div class="ef-basic-field">
               <label>{{ 'basicConfig.dateFormat'|trans }}</label>
-              {{ ui.select(dateFormatOptions, 'basicConfig.dateFormat'|trans, '100%', '', 'date_format', 'basic-date-format', config.date_format) }}
+              {{ ui.select(dateFormatOptions, 'basicConfig.dateFormat'|trans, '100%', 'ef-input-rounded', 'date_format', 'basic-date-format', config.date_format) }}
             </div>
             <div class="ef-basic-field">
               <label>{{ 'basicConfig.timeFormat'|trans }}</label>
-              {{ ui.select(timeFormatOptions, 'basicConfig.timeFormat'|trans, '100%', '', 'time_format', 'basic-time-format', config.time_format) }}
+              {{ ui.select(timeFormatOptions, 'basicConfig.timeFormat'|trans, '100%', 'ef-input-rounded', 'time_format', 'basic-time-format', config.time_format) }}
             </div>
             <div class="ef-basic-field">
               <label>{{ 'basicConfig.decimalSeparator'|trans }}</label>
-              {{ ui.select(decimalOptions, 'basicConfig.decimalSeparator'|trans, '100%', '', 'number_decimal_separator', 'basic-decimal-separator', config.number_decimal_separator) }}
+              {{ ui.select(decimalOptions, 'basicConfig.decimalSeparator'|trans, '100%', 'ef-input-rounded', 'number_decimal_separator', 'basic-decimal-separator', config.number_decimal_separator) }}
             </div>
             <div class="ef-basic-field">
               <label>{{ 'basicConfig.thousandsSeparator'|trans }}</label>
-              {{ ui.select(thousandsOptions, 'basicConfig.thousandsSeparator'|trans, '100%', '', 'number_thousands_separator', 'basic-thousands-separator', config.number_thousands_separator) }}
+              {{ ui.select(thousandsOptions, 'basicConfig.thousandsSeparator'|trans, '100%', 'ef-input-rounded', 'number_thousands_separator', 'basic-thousands-separator', config.number_thousands_separator) }}
             </div>
             <div class="ef-basic-field">
               <label>{{ 'basicConfig.firstDayOfWeek'|trans }}</label>
-              {{ ui.select(weekStartOptions, 'basicConfig.firstDayOfWeek'|trans, '100%', '', 'first_day_of_week', 'basic-first-day', config.first_day_of_week) }}
+              {{ ui.select(weekStartOptions, 'basicConfig.firstDayOfWeek'|trans, '100%', 'ef-input-rounded', 'first_day_of_week', 'basic-first-day', config.first_day_of_week) }}
             </div>
             <div class="ef-basic-field">
               <label>{{ 'basicConfig.measurementSystem'|trans }}</label>
-              {{ ui.select(measurementOptions, 'basicConfig.measurementSystem'|trans, '100%', '', 'measurement_system', 'basic-measurement', config.measurement_system) }}
+              {{ ui.select(measurementOptions, 'basicConfig.measurementSystem'|trans, '100%', 'ef-input-rounded', 'measurement_system', 'basic-measurement', config.measurement_system) }}
             </div>
             <div class="ef-basic-field">
               <label>{{ 'basicConfig.nameOrder'|trans }}</label>
-              {{ ui.select(nameOrderOptions, 'basicConfig.nameOrder'|trans, '100%', '', 'name_order', 'basic-name-order', config.name_order) }}
+              {{ ui.select(nameOrderOptions, 'basicConfig.nameOrder'|trans, '100%', 'ef-input-rounded', 'name_order', 'basic-name-order', config.name_order) }}
             </div>
           </div>
           <div class="ef-basic-format-preview">
@@ -229,20 +229,20 @@
           <div class="ef-basic-grid">
             <div class="ef-basic-field is-wide">
               <label for="basic-address-format">{{ 'basicConfig.addressFormat'|trans }}</label>
-              <span class="ef-input-wrapper ef-input-h36">
+              <span class="ef-input-wrapper ef-input-rounded ef-input-h36">
                 <input id="basic-address-format" class="ef-input ef-input-size-medium" type="text" name="address_format" value="{{ config.address_format }}">
               </span>
               <span class="ef-basic-hint">{{ 'basicConfig.addressFormatHint'|trans }}</span>
             </div>
             <div class="ef-basic-field">
               <label for="basic-address-placeholder">{{ 'basicConfig.addressDetailPlaceholder'|trans }}</label>
-              <span class="ef-input-wrapper ef-input-h36">
+              <span class="ef-input-wrapper ef-input-rounded ef-input-h36">
                 <input id="basic-address-placeholder" class="ef-input ef-input-size-medium" type="text" name="address_detail_placeholder" value="{{ config.address_detail_placeholder }}">
               </span>
             </div>
             <div class="ef-basic-field">
               <label>{{ 'basicConfig.defaultPhoneRule'|trans }}</label>
-              {{ ui.select(phoneRuleOptions, 'basicConfig.defaultPhoneRule'|trans, '100%', '', 'default_phone_rule', 'basic-default-phone-rule', config.default_phone_rule) }}
+              {{ ui.select(phoneRuleOptions, 'basicConfig.defaultPhoneRule'|trans, '100%', 'ef-input-rounded', 'default_phone_rule', 'basic-default-phone-rule', config.default_phone_rule) }}
             </div>
             <div class="ef-basic-field">
               <label>{{ 'basicConfig.defaultPostalRequired'|trans }}</label>
@@ -293,7 +293,7 @@
             <div class="ef-basic-row">
               <label for="basic-page-size">{{ 'basicConfig.pageSize'|trans }}</label>
               <div class="ef-basic-control">
-                <span class="ef-input-wrapper ef-input-h36">
+                <span class="ef-input-wrapper ef-input-rounded ef-input-h36">
                   <input id="basic-page-size" class="ef-input ef-input-size-medium" type="number" min="5" max="200" step="1" name="default_page_size" value="{{ config.default_page_size }}">
                 </span>
               </div>
@@ -314,7 +314,7 @@
           </div>
           <div class="ef-basic-add-country">
             <div class="ef-basic-add-country-select">
-              {{ ui.select(addableCountries, 'basicConfig.selectCountryToAdd'|trans, '100%', '', 'new_country', 'basic-new-country', '') }}
+              {{ ui.select(addableCountries, 'basicConfig.selectCountryToAdd'|trans, '100%', 'ef-input-rounded', 'new_country', 'basic-new-country', '') }}
             </div>
             <button type="submit" class="btn primary small" name="add_country" value="1" formnovalidate>{{ 'basicConfig.addCountry'|trans }}</button>
           </div>
@@ -368,25 +368,25 @@
             <div class="ef-basic-grid">
               <div class="ef-basic-field">
                 <label>{{ 'basicConfig.defaultLocale'|trans }}</label>
-                {{ ui.select(locales, 'basicConfig.selectLocale'|trans, '100%', '', 'profile_locale', 'basic-profile-locale', editingProfile.locale) }}
+                {{ ui.select(locales, 'basicConfig.selectLocale'|trans, '100%', 'ef-input-rounded', 'profile_locale', 'basic-profile-locale', editingProfile.locale) }}
               </div>
               <div class="ef-basic-field">
                 <label>{{ 'basicConfig.defaultCurrency'|trans }}</label>
-                {{ ui.select(currencies, 'basicConfig.selectCurrency'|trans, '100%', '', 'profile_currency', 'basic-profile-currency', editingProfile.currency) }}
+                {{ ui.select(currencies, 'basicConfig.selectCurrency'|trans, '100%', 'ef-input-rounded', 'profile_currency', 'basic-profile-currency', editingProfile.currency) }}
               </div>
               <div class="ef-basic-field">
                 <label>{{ 'basicConfig.defaultTimezone'|trans }}</label>
-                {{ ui.select(timezones, 'basicConfig.selectTimezone'|trans, '100%', '', 'profile_timezone', 'basic-profile-timezone', editingProfile.timezone) }}
+                {{ ui.select(timezones, 'basicConfig.selectTimezone'|trans, '100%', 'ef-input-rounded', 'profile_timezone', 'basic-profile-timezone', editingProfile.timezone) }}
               </div>
               <div class="ef-basic-field">
                 <label for="basic-profile-phone">{{ 'basicConfig.phoneCode'|trans }}</label>
-                <span class="ef-input-wrapper ef-input-h36">
+                <span class="ef-input-wrapper ef-input-rounded ef-input-h36">
                   <input id="basic-profile-phone" class="ef-input ef-input-size-medium" type="text" name="profile_phone_code" value="{{ editingProfile.phone_code }}">
                 </span>
               </div>
               <div class="ef-basic-field">
                 <label for="basic-profile-postal">{{ 'basicConfig.postalPattern'|trans }}</label>
-                <span class="ef-input-wrapper ef-input-h36">
+                <span class="ef-input-wrapper ef-input-rounded ef-input-h36">
                   <input id="basic-profile-postal" class="ef-input ef-input-size-medium" type="text" name="profile_postal_pattern" value="{{ editingProfile.postal_pattern }}">
                 </span>
               </div>
