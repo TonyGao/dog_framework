@@ -335,3 +335,42 @@ body {
   border-color: #165dff;
   color: #165dff;
 }
+
+/* 国家与地区数据：头部工具与添加国家弹窗 / country data tools & add-country modal */
+.ef-basic-section-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.ef-basic-country-modal .ef-modal-body {
+  overflow: visible;
+}
+
+.ef-basic-modal-divider {
+  margin: 18px 0 14px;
+  border-top: 1px solid #e5e6eb;
+}
+
+.ef-basic-modal-subtitle {
+  margin-bottom: 10px;
+  color: #1d2129;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ef-basic-modal-scroll {
+  max-height: 260px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.ef-basic-modal-scroll .ef-basic-table {
+  margin-bottom: 0;
+}
+
+.ef-basic-country-modal .ef-basic-note {
+  margin-top: 14px;
+}

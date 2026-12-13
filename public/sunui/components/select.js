@@ -260,41 +260,24 @@ $(document).ready(function () {
     let id = $view.attr('id');
     let contentId = $view.attr('contentid');
     let height = $view.outerHeight();
-    let top = $view.position().top + height + 6;
-    let left = $view.position().left;
 
-    let elementOffset = $view.offset(); // 获取元素相对于文档的偏移位置
-    let elementWidth = $view.outerWidth(); // 获取元素的宽度
-
-    let documentWidth = $('#app').width(); // 获取文档的宽度
-    let rightDistance = documentWidth - (elementOffset.left + elementWidth);
     const panel = $('#' + contentId);
-    const desiredWidth = elementWidth;
+    const desiredWidth = $view.outerWidth();
+    const viewRect = $view[0].getBoundingClientRect();
 
+    // 先归零测量，再按视口差值定位：兼容内容区内部滚动与任意 offsetParent。
+    // Measure at 0/0, then correct by the viewport delta so inner scroll containers work.
+    panel.css({ left: 0, top: 0, width: desiredWidth, display: 'block', right: 'auto' });
     syncSelectPopupSize($view, contentId);
 
-    if (rightDistance < desiredWidth - elementWidth) {
-      // If it overflows the right edge of the document
-      const safeLeft = Math.max(20, documentWidth - desiredWidth - 20);
-      // Convert absolute document left to relative left
-      let relativeLeft = left + (safeLeft - elementOffset.left);
+    const panelRect = panel[0].getBoundingClientRect();
+    const currentLeft = parseFloat(panel[0].style.left) || 0;
+    const currentTop = parseFloat(panel[0].style.top) || 0;
 
-      panel.css({
-        left: relativeLeft,
-        top: top,
-        width: desiredWidth,
-        display: 'block',
-        right: 'auto',
-      });
-    } else {
-      panel.css({
-        left: left,
-        top: top,
-        width: desiredWidth,
-        display: 'block',
-        right: 'auto',
-      });
-    }
+    panel.css({
+      left: currentLeft + (viewRect.left - panelRect.left),
+      top: currentTop + (viewRect.bottom + 6 - panelRect.top),
+    });
 
     autoFitDropdownWidth(panel);
 
