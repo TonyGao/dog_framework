@@ -149,6 +149,67 @@ final class CountryRegionOptions
         return self::IMPORTED_CITIES_DIR;
     }
 
+    /**
+     * 已具备城市数据的国家概览 / Overview of countries that already have city data.
+     *
+     * @return array<int, array{code:string,label:string,source:string,cities:int}>
+     */
+    public static function cityDataSummary(?string $locale = null): array
+    {
+        $out = [];
+        $add = static function (string $code, string $source, int $cities) use (&$out, $locale): void {
+            $code = strtoupper($code);
+            if (!preg_match('/^[A-Z]{2}$/', $code) || isset($out[$code])) {
+                return;
+            }
+            try {
+                $label = (string) Countries::getName($code, $locale);
+            } catch (\Throwable $e) {
+                $label = $code;
+            }
+            $out[$code] = ['code' => $code, 'label' => $label, 'source' => $source, 'cities' => $cities];
+        };
+
+        $countCities = static function (string $file): int {
+            $raw = @file_get_contents($file);
+            $data = $raw !== false ? json_decode($raw, true) : null;
+            if (!\is_array($data)) {
+                return 0;
+            }
+            $count = 0;
+            foreach ($data as $items) {
+                if (\is_array($items)) {
+                    $count += \count($items);
+                }
+            }
+
+            return $count;
+        };
+
+        foreach (glob(self::BUNDLED_CITIES_DIR . '/*.json') ?: [] as $file) {
+            $code = strtoupper(pathinfo($file, PATHINFO_FILENAME));
+            $add($code, 'bundled', $countCities($file));
+        }
+        foreach (glob(self::IMPORTED_CITIES_DIR . '/*.json') ?: [] as $file) {
+            $code = strtoupper(pathinfo($file, PATHINFO_FILENAME));
+            $add($code, 'imported', $countCities($file));
+        }
+
+        // 中国使用独立的省/市数据 / China uses the pca dataset
+        if (!isset($out['CN'])) {
+            $count = 0;
+            foreach (self::cityData() as $items) {
+                $count += \count($items);
+            }
+            $add('CN', 'china', $count);
+        }
+
+        $items = array_values($out);
+        usort($items, static fn (array $a, array $b): int => strcmp($a['label'], $b['label']));
+
+        return $items;
+    }
+
     /** @return array<string, array<int, array{value:string,label:string,zh?:string}>> */
     private static function cityFile(string $country): array
     {

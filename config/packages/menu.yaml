@@ -57,6 +57,7 @@ parameters:
         'root',
       ]
     - ['系统设置', 'fa-solid fa-gears', '#', 'root']
+    - ['系统基础配置', 'fa-solid fa-sliders', '/admin/system/basic', '系统设置']
     - ['选项与枚举', 'fa-solid fa-list-ul', '/admin/system/option', '系统设置']
     - ['存储配置', 'fa-solid fa-server', '/admin/storage', '系统设置']
     - ['安全配置', 'fa-solid fa-shield', '/admin/security', '系统设置']

@@ -1,0 +1,208 @@
+{% extends 'admin/layout.html.twig' %}
+{% import 'ui/template/ui.html.twig' as ui %}
+
+{% block title %}{{ 'basicConfig.title'|trans }}{% endblock %}
+
+{% block stylesheets %}
+  {{ parent() }}
+  <link rel="stylesheet" type="text/css" href="{{ asset('system-basic-config.css', 'ui') }}?v=1">
+{% endblock %}
+
+{% block app_content_container %}
+<div class="ef-nav-page ef-basic-page">
+  {% for type, messages in app.flashes %}
+    {% for message in messages %}
+      <div class="ef-alert ef-alert-{{ type == 'error' ? 'error' : (type == 'warning' ? 'warning' : (type == 'success' ? 'success' : 'info')) }}" role="alert">
+        <span class="ef-alert-icon"><i class="fa-solid fa-circle-info"></i></span>
+        <span class="ef-alert-body"><span class="ef-alert-content">{{ message|trans }}</span></span>
+      </div>
+    {% endfor %}
+  {% endfor %}
+
+  <div class="ef-basic-hero">
+    <div>
+      <h1>{{ 'basicConfig.title'|trans }}</h1>
+      <p>{{ 'basicConfig.subtitle'|trans }}</p>
+    </div>
+    <button type="submit" form="basic-config-form" class="btn primary ef-basic-save">
+      <i class="fa-regular fa-floppy-disk"></i> {{ 'basicConfig.save'|trans }}
+    </button>
+  </div>
+
+  <form id="basic-config-form" method="post" action="{{ path('admin_system_basic_save') }}">
+    <input type="hidden" name="_token" value="{{ csrf_token('system_basic_config') }}">
+
+    <div class="ef-nav-layout">
+      <div class="ef-nav-col">
+        <section class="ef-nav-section">
+          <div class="ef-nav-section-head">
+            <div class="ef-nav-section-title">{{ 'basicConfig.basicInfo'|trans }}</div>
+          </div>
+          <div class="ef-basic-form">
+            <div class="ef-basic-row">
+              <label for="basic-system-name">{{ 'basicConfig.systemName'|trans }}</label>
+              <div class="ef-basic-control">
+                <span class="ef-input-wrapper ef-input-h36">
+                  <input id="basic-system-name" class="ef-input ef-input-size-medium" type="text" name="system_name" value="{{ config.system_name }}" required>
+                </span>
+              </div>
+            </div>
+            <div class="ef-basic-row">
+              <label for="basic-system-short-name">{{ 'basicConfig.shortName'|trans }}</label>
+              <div class="ef-basic-control">
+                <span class="ef-input-wrapper ef-input-h36">
+                  <input id="basic-system-short-name" class="ef-input ef-input-size-medium" type="text" name="system_short_name" value="{{ config.system_short_name }}">
+                </span>
+              </div>
+            </div>
+            <div class="ef-basic-row">
+              <label for="basic-support-email">{{ 'basicConfig.supportEmail'|trans }}</label>
+              <div class="ef-basic-control">
+                <span class="ef-input-wrapper ef-input-h36">
+                  <input id="basic-support-email" class="ef-input ef-input-size-medium" type="email" name="support_email" value="{{ config.support_email }}">
+                </span>
+              </div>
+            </div>
+            <div class="ef-basic-row">
+              <label for="basic-support-phone">{{ 'basicConfig.supportPhone'|trans }}</label>
+              <div class="ef-basic-control">
+                <span class="ef-input-wrapper ef-input-h36">
+                  <input id="basic-support-phone" class="ef-input ef-input-size-medium" type="text" name="support_phone" value="{{ config.support_phone }}">
+                </span>
+              </div>
+            </div>
+            <div class="ef-basic-row">
+              <label for="basic-copyright">{{ 'basicConfig.copyright'|trans }}</label>
+              <div class="ef-basic-control">
+                <span class="ef-input-wrapper ef-input-h36">
+                  <input id="basic-copyright" class="ef-input ef-input-size-medium" type="text" name="copyright" value="{{ config.copyright }}">
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="ef-nav-section">
+          <div class="ef-nav-section-head">
+            <div class="ef-nav-section-title">{{ 'basicConfig.shortcuts'|trans }}</div>
+          </div>
+          <div class="ef-nav-link-list">
+            <a href="{{ path('admin_storage_index') }}" class="ef-nav-link">
+              <span class="ef-nav-link-icon"><i class="fa-solid fa-hard-drive"></i></span>
+              <span>{{ 'basicConfig.shortcutStorage'|trans }}</span>
+              <i class="fa-solid fa-angle-right ef-nav-recent-arrow"></i>
+            </a>
+            <a href="{{ path('admin_security_index') }}" class="ef-nav-link">
+              <span class="ef-nav-link-icon"><i class="fa-solid fa-shield-halved"></i></span>
+              <span>{{ 'basicConfig.shortcutSecurity'|trans }}</span>
+              <i class="fa-solid fa-angle-right ef-nav-recent-arrow"></i>
+            </a>
+            <a href="{{ path('admin_email_index') }}" class="ef-nav-link">
+              <span class="ef-nav-link-icon"><i class="fa-regular fa-envelope"></i></span>
+              <span>{{ 'basicConfig.shortcutEmail'|trans }}</span>
+              <i class="fa-solid fa-angle-right ef-nav-recent-arrow"></i>
+            </a>
+            <a href="{{ path('admin_option_index') }}" class="ef-nav-link">
+              <span class="ef-nav-link-icon"><i class="fa-solid fa-list-check"></i></span>
+              <span>{{ 'basicConfig.shortcutOptions'|trans }}</span>
+              <i class="fa-solid fa-angle-right ef-nav-recent-arrow"></i>
+            </a>
+          </div>
+        </section>
+      </div>
+
+      <div class="ef-nav-col">
+        <section class="ef-nav-section">
+          <div class="ef-nav-section-head">
+            <div class="ef-nav-section-title">{{ 'basicConfig.defaults'|trans }}</div>
+            <span class="ef-basic-hint">{{ 'basicConfig.defaultsHint'|trans }}</span>
+          </div>
+          <div class="ef-basic-grid">
+            <div class="ef-basic-field">
+              <label>{{ 'basicConfig.defaultCountry'|trans }}</label>
+              {{ ui.select(countries, 'basicConfig.selectCountry'|trans, '100%', '', 'default_country', 'basic-default-country', config.default_country) }}
+            </div>
+            <div class="ef-basic-field">
+              <label>{{ 'basicConfig.defaultLocale'|trans }}</label>
+              {{ ui.select(locales, 'basicConfig.selectLocale'|trans, '100%', '', 'default_locale', 'basic-default-locale', config.default_locale) }}
+            </div>
+            <div class="ef-basic-field">
+              <label>{{ 'basicConfig.defaultTimezone'|trans }}</label>
+              {{ ui.select(timezones, 'basicConfig.selectTimezone'|trans, '100%', '', 'default_timezone', 'basic-default-timezone', config.default_timezone) }}
+            </div>
+            <div class="ef-basic-field">
+              <label>{{ 'basicConfig.defaultCurrency'|trans }}</label>
+              {{ ui.select(currencies, 'basicConfig.selectCurrency'|trans, '100%', '', 'default_currency', 'basic-default-currency', config.default_currency) }}
+            </div>
+          </div>
+        </section>
+
+        <section class="ef-nav-section">
+          <div class="ef-nav-section-head">
+            <div class="ef-nav-section-title">{{ 'basicConfig.runtime'|trans }}</div>
+          </div>
+          <div class="ef-basic-form">
+            <div class="ef-basic-row">
+              <label>{{ 'basicConfig.maintenance'|trans }}</label>
+              <div class="ef-basic-control ef-basic-inline">
+                <div class="ef-switch ef-switch-type-circle{% if config.maintenance_mode %} ef-switch-checked{% endif %}"
+                     id="basic-maintenance-switch"
+                     role="switch"
+                     aria-checked="{{ config.maintenance_mode ? 'true' : 'false' }}">
+                  <div class="ef-switch-handle"></div>
+                  <input type="hidden" name="maintenance_mode" value="{{ config.maintenance_mode ? '1' : '0' }}">
+                </div>
+                <span class="ef-basic-hint">{{ 'basicConfig.maintenanceHint'|trans }}</span>
+              </div>
+            </div>
+            <div class="ef-basic-row">
+              <label for="basic-page-size">{{ 'basicConfig.pageSize'|trans }}</label>
+              <div class="ef-basic-control">
+                <span class="ef-input-wrapper ef-input-h36">
+                  <input id="basic-page-size" class="ef-input ef-input-size-medium" type="number" min="5" max="200" step="1" name="default_page_size" value="{{ config.default_page_size }}">
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="ef-nav-section">
+          <div class="ef-nav-section-head">
+            <div class="ef-nav-section-title">{{ 'basicConfig.countryData'|trans }}</div>
+            <span class="ef-basic-hint">{{ 'basicConfig.countryDataCount'|trans({'%count%': citySummary|length}) }}</span>
+          </div>
+          {% if citySummary is not empty %}
+            <div class="ef-basic-table">
+              <div class="ef-basic-table-row is-head">
+                <span>{{ 'basicConfig.country'|trans }}</span>
+                <span>{{ 'basicConfig.cityCount'|trans }}</span>
+                <span>{{ 'basicConfig.source'|trans }}</span>
+              </div>
+              {% for item in citySummary|slice(0, 8) %}
+                <div class="ef-basic-table-row">
+                  <span>{{ item.label }}</span>
+                  <span>{{ item.cities }}</span>
+                  <span>
+                    <span class="ef-tag {{ item.source == 'imported' ? 'ef-tag-orange' : 'ef-tag-blue' }}">
+                      {{ ('basicConfig.source.' ~ item.source)|trans }}
+                    </span>
+                  </span>
+                </div>
+              {% endfor %}
+            </div>
+            {% if citySummary|length > 8 %}
+              <div class="ef-basic-hint ef-basic-table-more">{{ 'basicConfig.moreCountries'|trans({'%count%': citySummary|length - 8}) }}</div>
+            {% endif %}
+          {% else %}
+            <div class="ef-basic-empty">{{ 'basicConfig.noCityData'|trans }}</div>
+          {% endif %}
+          <div class="ef-basic-note">
+            <i class="fa-solid fa-circle-info"></i>
+            {{ 'basicConfig.countryDataHint'|trans }}
+          </div>
+        </section>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

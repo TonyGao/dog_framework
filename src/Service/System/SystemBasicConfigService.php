@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Service\System;
+
+use App\Entity\System\SystemBasicConfig;
+use Doctrine\ORM\EntityManagerInterface;
+
+/**
+ * 系统基础配置读写 / Read/write the system basic configuration.
+ */
+class SystemBasicConfigService
+{
+    /** @var array<string, mixed> */
+    private const DEFAULTS = [
+        'system_name' => '企业管理系统',
+        'system_short_name' => 'EF',
+        'copyright' => '',
+        'support_email' => '',
+        'support_phone' => '',
+        'maintenance_mode' => false,
+        'default_page_size' => 20,
+        'default_country' => 'CN',
+        'default_locale' => 'zh_CN',
+        'default_timezone' => 'Asia/Shanghai',
+        'default_currency' => 'CNY',
+    ];
+
+    public function __construct(private EntityManagerInterface $em)
+    {
+    }
+
+    /** @return array<string, mixed> */
+    public function getConfig(): array
+    {
+        $row = $this->em->getRepository(SystemBasicConfig::class)->findOneBy([], ['updatedAt' => 'DESC']);
+
+        return array_merge(self::DEFAULTS, $row?->getConfig() ?? []);
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     *
+     * @return array<string, mixed>
+     */
+    public function save(array $values, ?string $updatedBy = null): array
+    {
+        $repository = $this->em->getRepository(SystemBasicConfig::class);
+        $row = $repository->findOneBy([], ['updatedAt' => 'DESC']);
+        if (!$row) {
+            $row = new SystemBasicConfig();
+            $this->em->persist($row);
+        }
+
+        $config = array_merge($row->getConfig(), $values);
+        $row->setConfig($config);
+        $row->setUpdatedAt(new \DateTimeImmutable());
+        $row->setUpdatedBy($updatedBy);
+        $this->em->flush();
+
+        return array_merge(self::DEFAULTS, $config);
+    }
+}
