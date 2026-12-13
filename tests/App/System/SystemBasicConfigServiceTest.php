@@ -44,6 +44,27 @@ class SystemBasicConfigServiceTest extends TestCase
         self::assertSame(['CN', 'US'], $service->supportedCountryCodes());
     }
 
+    public function testCountryProfilesAreDefaultedAndRemovable(): void
+    {
+        $row = (new SystemBasicConfig())->setConfig([
+            'supported_countries' => ['CN', 'US'],
+        ]);
+        $repo = $this->createMock(EntityRepository::class);
+        $repo->method('findOneBy')->willReturn($row);
+        $em = $this->createMock(EntityManagerInterface::class);
+        $em->method('getRepository')->willReturn($repo);
+        $em->method('flush');
+
+        $service = new SystemBasicConfigService($em);
+        $profiles = $service->countryProfiles();
+        self::assertSame('zh_CN', $profiles['CN']['locale']);
+        self::assertSame('en_US', $profiles['US']['locale']);
+
+        $service->removeSupportedCountry('US', 'tester');
+        self::assertSame(['CN'], $service->supportedCountryCodes());
+        self::assertArrayNotHasKey('US', $service->countryProfiles());
+    }
+
     public function testSaveCreatesRowAndMerges(): void
     {
         $repo = $this->createMock(EntityRepository::class);

@@ -5,7 +5,7 @@
 
 {% block stylesheets %}
   {{ parent() }}
-  <link rel="stylesheet" type="text/css" href="{{ asset('system-basic-config.css', 'ui') }}?v=2">
+  <link rel="stylesheet" type="text/css" href="{{ asset('system-basic-config.css', 'ui') }}?v=3">
 {% endblock %}
 
 {% block app_content_container %}
@@ -192,7 +192,10 @@
               </div>
               {% for item in supportedCountries %}
                 <div class="ef-basic-table-row">
-                  <span>{{ item.label }}<em class="ef-basic-country-code">{{ item.code }}</em></span>
+                  <span>
+                    {{ item.label }}<em class="ef-basic-country-code">{{ item.code }}</em>
+                    <em class="ef-basic-country-profile">{{ item.profile.locale }} · {{ item.profile.currency }} · {{ item.profile.timezone }}</em>
+                  </span>
                   <span>
                     {% if item.hasCityData %}
                       <span class="ef-tag ef-tag-green">{{ 'basicConfig.ready'|trans }}</span>
@@ -202,6 +205,7 @@
                     {% endif %}
                   </span>
                   <span class="ef-basic-country-actions">
+                    <a href="{{ path('admin_system_basic', {'country': item.code}) }}" class="btn secondary small">{{ 'basicConfig.edit'|trans }}</a>
                     {% if not item.hasCityData %}
                       <button type="submit" class="btn secondary small" name="sync_country" value="{{ item.code }}" formnovalidate>{{ 'basicConfig.syncCity'|trans }}</button>
                     {% endif %}
@@ -218,6 +222,63 @@
             {{ 'basicConfig.supportedHint'|trans }}
           </div>
         </section>
+
+        {% if editingCountry %}
+          <section class="ef-nav-section">
+            <div class="ef-nav-section-head">
+              <div class="ef-nav-section-title">{{ 'basicConfig.countryProfile'|trans }} · {{ editingCountryLabel }}</div>
+              <a href="{{ path('admin_system_basic') }}" class="ef-nav-section-action">{{ 'basicConfig.close'|trans }}<i class="fa-solid fa-angle-right"></i></a>
+            </div>
+            <input type="hidden" name="profile_country" value="{{ editingCountry }}">
+            <div class="ef-basic-grid">
+              <div class="ef-basic-field">
+                <label>{{ 'basicConfig.defaultLocale'|trans }}</label>
+                {{ ui.select(locales, 'basicConfig.selectLocale'|trans, '100%', '', 'profile_locale', 'basic-profile-locale', editingProfile.locale) }}
+              </div>
+              <div class="ef-basic-field">
+                <label>{{ 'basicConfig.defaultCurrency'|trans }}</label>
+                {{ ui.select(currencies, 'basicConfig.selectCurrency'|trans, '100%', '', 'profile_currency', 'basic-profile-currency', editingProfile.currency) }}
+              </div>
+              <div class="ef-basic-field">
+                <label>{{ 'basicConfig.defaultTimezone'|trans }}</label>
+                {{ ui.select(timezones, 'basicConfig.selectTimezone'|trans, '100%', '', 'profile_timezone', 'basic-profile-timezone', editingProfile.timezone) }}
+              </div>
+              <div class="ef-basic-field">
+                <label for="basic-profile-phone">{{ 'basicConfig.phoneCode'|trans }}</label>
+                <span class="ef-input-wrapper ef-input-h36">
+                  <input id="basic-profile-phone" class="ef-input ef-input-size-medium" type="text" name="profile_phone_code" value="{{ editingProfile.phone_code }}">
+                </span>
+              </div>
+              <div class="ef-basic-field">
+                <label for="basic-profile-postal">{{ 'basicConfig.postalPattern'|trans }}</label>
+                <span class="ef-input-wrapper ef-input-h36">
+                  <input id="basic-profile-postal" class="ef-input ef-input-size-medium" type="text" name="profile_postal_pattern" value="{{ editingProfile.postal_pattern }}">
+                </span>
+              </div>
+            </div>
+            <div class="ef-basic-profile-flags">
+              <label class="ef-checkbox">
+                <input type="checkbox" class="ef-checkbox-target" name="profile_state_required" value="1"{% if editingProfile.state_required %} checked{% endif %}>
+                <span class="ef-icon-hover ef-checkbox-icon-hover"><span class="ef-checkbox-icon"></span></span>
+                <span class="ef-checkbox-label">{{ 'basicConfig.stateRequired'|trans }}</span>
+              </label>
+              <label class="ef-checkbox">
+                <input type="checkbox" class="ef-checkbox-target" name="profile_city_required" value="1"{% if editingProfile.city_required %} checked{% endif %}>
+                <span class="ef-icon-hover ef-checkbox-icon-hover"><span class="ef-checkbox-icon"></span></span>
+                <span class="ef-checkbox-label">{{ 'basicConfig.cityRequired'|trans }}</span>
+              </label>
+              <label class="ef-checkbox">
+                <input type="checkbox" class="ef-checkbox-target" name="profile_postal_required" value="1"{% if editingProfile.postal_required %} checked{% endif %}>
+                <span class="ef-icon-hover ef-checkbox-icon-hover"><span class="ef-checkbox-icon"></span></span>
+                <span class="ef-checkbox-label">{{ 'basicConfig.postalRequired'|trans }}</span>
+              </label>
+            </div>
+            <div class="ef-basic-note">
+              <i class="fa-solid fa-circle-info"></i>
+              {{ 'basicConfig.profileHint'|trans }}
+            </div>
+          </section>
+        {% endif %}
 
         <section class="ef-nav-section">
           <div class="ef-nav-section-head">

@@ -61,6 +61,57 @@ class SystemBasicConfigService
         $this->save(['supported_countries' => $codes], $updatedBy);
     }
 
+    /**
+     * 已配置的国家档案，未配置的按默认值补齐 / profiles with defaults filled in.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    public function countryProfiles(): array
+    {
+        $config = $this->getConfig();
+        $profiles = $config['country_profiles'] ?? [];
+        if (!\is_array($profiles)) {
+            $profiles = [];
+        }
+
+        foreach ($this->supportedCountryCodes() as $code) {
+            $profiles[$code] = array_merge(CountryProfileDefaults::for($code, $config), $profiles[$code] ?? []);
+        }
+
+        return $profiles;
+    }
+
+    /** @param array<string, mixed> $profile */
+    public function saveCountryProfile(string $code, array $profile, ?string $updatedBy = null): void
+    {
+        $code = strtoupper($code);
+        $profiles = $this->countryProfiles();
+        $profiles[$code] = array_merge($profiles[$code] ?? CountryProfileDefaults::for($code, $this->getConfig()), $profile);
+        $this->save(['country_profiles' => $profiles], $updatedBy);
+    }
+
+    /** @param array<string, mixed> $profile */
+    public function addSupportedCountry(string $code, array $profile, ?string $updatedBy = null): void
+    {
+        $code = strtoupper($code);
+        $codes = $this->supportedCountryCodes();
+        if (!\in_array($code, $codes, true)) {
+            $codes[] = $code;
+        }
+        $profiles = $this->countryProfiles();
+        $profiles[$code] = array_merge(CountryProfileDefaults::for($code, $this->getConfig()), $profile);
+        $this->save(['supported_countries' => $codes, 'country_profiles' => $profiles], $updatedBy);
+    }
+
+    public function removeSupportedCountry(string $code, ?string $updatedBy = null): void
+    {
+        $code = strtoupper($code);
+        $codes = array_values(array_filter($this->supportedCountryCodes(), static fn (string $item): bool => $item !== $code));
+        $profiles = $this->countryProfiles();
+        unset($profiles[$code]);
+        $this->save(['supported_countries' => $codes, 'country_profiles' => $profiles], $updatedBy);
+    }
+
     public function save(array $values, ?string $updatedBy = null): array
     {
         $repository = $this->em->getRepository(SystemBasicConfig::class);

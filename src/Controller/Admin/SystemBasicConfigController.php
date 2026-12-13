@@ -4,6 +4,7 @@ namespace App\Controller\Admin;
 
 use App\Service\Form\CityDataImporter;
 use App\Service\Form\CountryRegionOptions;
+use App\Service\System\CountryProfileDefaults;
 use App\Service\System\SystemBasicConfigService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -23,24 +24,35 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 class SystemBasicConfigController extends AbstractController
 {
     #[Route('', name: 'admin_system_basic', methods: ['GET'])]
-    public function index(SystemBasicConfigService $configService): Response
+    public function index(Request $request, SystemBasicConfigService $configService): Response
     {
         $config = $configService->getConfig();
         $locale = (string) ($config['default_locale'] ?? \Locale::getDefault());
 
         $supportedCodes = $configService->supportedCountryCodes();
+        $profiles = $configService->countryProfiles();
         $supported = [];
         $supportedMap = [];
         foreach ($supportedCodes as $code) {
             $supportedMap[$code] = true;
+            $profile = $profiles[$code] ?? CountryProfileDefaults::for($code, $config);
             $supported[] = [
                 'code' => $code,
                 'label' => (string) Countries::getName($code, $locale),
                 'hasCityData' => CountryRegionOptions::hasCityData($code),
                 'source' => CountryRegionOptions::citySource($code),
+                'profile' => $profile,
             ];
         }
         usort($supported, static fn (array $a, array $b): int => strcmp($a['label'], $b['label']));
+
+        $editingCountry = strtoupper(trim((string) $request->query->get('country', '')));
+        $editingProfile = null;
+        $editingCountryLabel = null;
+        if ('' !== $editingCountry && isset($supportedMap[$editingCountry])) {
+            $editingProfile = $profiles[$editingCountry] ?? CountryProfileDefaults::for($editingCountry, $config);
+            $editingCountryLabel = (string) Countries::getName($editingCountry, $locale);
+        }
 
         $allCountries = $this->options(Countries::getNames($locale));
         $addableCountries = array_values(array_filter($allCountries, static fn (array $item): bool => !isset($supportedMap[$item['value']])));
@@ -53,6 +65,9 @@ class SystemBasicConfigController extends AbstractController
             'currencies' => $this->options(Currencies::getNames($locale)),
             'supportedCountries' => $supported,
             'addableCountries' => $addableCountries,
+            'editingCountry' => $editingProfile ? $editingCountry : null,
+            'editingCountryLabel' => $editingCountryLabel,
+            'editingProfile' => $editingProfile,
             'citySummary' => CountryRegionOptions::cityDataSummary($locale),
         ]);
     }
@@ -67,6 +82,7 @@ class SystemBasicConfigController extends AbstractController
         }
 
         $user = $this->getUser()?->getUserIdentifier();
+        $current = $configService->getConfig();
         $supported = $configService->supportedCountryCodes();
 
         // 支持国家操作 / supported-country actions
@@ -89,8 +105,7 @@ class SystemBasicConfigController extends AbstractController
 
         $removeCountry = strtoupper(trim((string) $request->request->get('remove_country', '')));
         if ('' !== $removeCountry) {
-            $supported = array_values(array_filter($supported, static fn (string $code): bool => $code !== $removeCountry));
-            $configService->saveSupportedCountries($supported, $user);
+            $configService->removeSupportedCountry($removeCountry, $user);
             $this->addFlash('success', 'basicConfig.countryRemoved');
 
             return $this->redirectToRoute('admin_system_basic');
@@ -104,10 +119,8 @@ class SystemBasicConfigController extends AbstractController
 
                 return $this->redirectToRoute('admin_system_basic');
             }
-            if (!\in_array($newCountry, $supported, true)) {
-                $supported[] = $newCountry;
-                $configService->saveSupportedCountries($supported, $user);
-            }
+            $configService->addSupportedCountry($newCountry, CountryProfileDefaults::for($newCountry, $current), $user);
+            $supported = $configService->supportedCountryCodes();
             if (!CountryRegionOptions::hasCityData($newCountry)) {
                 try {
                     $importer->import($newCountry);
@@ -122,8 +135,28 @@ class SystemBasicConfigController extends AbstractController
             return $this->redirectToRoute('admin_system_basic');
         }
 
-        $current = $configService->getConfig();
         $locale = (string) ($current['default_locale'] ?? \Locale::getDefault());
+
+        $profileCountry = strtoupper(trim((string) $request->request->get('profile_country', '')));
+        if ('' !== $profileCountry && \in_array($profileCountry, $supported, true)) {
+            $validLocalesForProfile = array_column($this->options(Locales::getNames($locale)), 'value');
+            $validCurrenciesForProfile = array_column($this->options(Currencies::getNames($locale)), 'value');
+            $validTimezonesForProfile = array_column($this->options(Timezones::getNames($locale)), 'value');
+            $profileLocale = (string) $request->request->get('profile_locale', '');
+            $profileCurrency = strtoupper((string) $request->request->get('profile_currency', ''));
+            $profileTimezone = (string) $request->request->get('profile_timezone', '');
+            $configService->saveCountryProfile($profileCountry, [
+                'locale' => \in_array($profileLocale, $validLocalesForProfile, true) ? $profileLocale : (string) ($current['default_locale'] ?? 'zh_CN'),
+                'currency' => \in_array($profileCurrency, $validCurrenciesForProfile, true) ? $profileCurrency : (string) ($current['default_currency'] ?? 'CNY'),
+                'timezone' => \in_array($profileTimezone, $validTimezonesForProfile, true) ? $profileTimezone : (string) ($current['default_timezone'] ?? 'Asia/Shanghai'),
+                'phone_code' => trim((string) $request->request->get('profile_phone_code', '')),
+                'state_required' => $request->request->has('profile_state_required'),
+                'city_required' => $request->request->has('profile_city_required'),
+                'postal_required' => $request->request->has('profile_postal_required'),
+                'postal_pattern' => trim((string) $request->request->get('profile_postal_pattern', '')),
+            ], $user);
+            $this->addFlash('success', 'basicConfig.profileSaved');
+        }
 
         $systemName = trim((string) $request->request->get('system_name', ''));
         if ('' === $systemName) {
