@@ -31,6 +31,7 @@
 
     var $hidden = $('#' + ($wrap.attr('data-target') || ''));
     var placeholder = $wrap.attr('data-placeholder') || '';
+    var detailPlaceholder = $wrap.attr('data-detail-placeholder') || '';
     var tree;
     try { tree = JSON.parse($wrap.attr('data-options') || '[]'); } catch (e) { tree = []; }
     var current = {};
@@ -40,6 +41,7 @@
     var $city = $('<select class="ef-select ef-region-city"></select>').html(optionsHtml([], placeholder));
     var $district = $('<select class="ef-select ef-region-district"></select>').html(optionsHtml([], placeholder));
     var $detail = $('<input type="text" class="ef-input ef-input-size-small ef-region-detail">');
+    if (detailPlaceholder) { $detail.attr('placeholder', detailPlaceholder); }
     var postal = $wrap.attr('data-postal') === '1';
     var $postal = postal ? $('<input type="text" class="ef-input ef-input-size-small ef-region-postal">') : null;
 

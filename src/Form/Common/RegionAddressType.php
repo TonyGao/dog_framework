@@ -19,6 +19,7 @@ class RegionAddressType extends AbstractType
     {
         $view->vars['tree'] = $options['tree'];
         $view->vars['postal'] = $options['postal'];
+        $view->vars['detail_placeholder'] = $options['detail_placeholder'];
     }
 
     public function configureOptions(OptionsResolver $resolver): void
@@ -26,10 +27,12 @@ class RegionAddressType extends AbstractType
         $resolver->setDefaults([
             'tree' => [],
             'postal' => false,
+            'detail_placeholder' => '',
             'compound' => false,
         ]);
         $resolver->setAllowedTypes('tree', 'array');
         $resolver->setAllowedTypes('postal', 'bool');
+        $resolver->setAllowedTypes('detail_placeholder', 'string');
     }
 
     public function getBlockPrefix(): string

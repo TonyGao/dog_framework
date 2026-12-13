@@ -916,6 +916,11 @@ class FormFieldRenderer
             $formType = RegionAddressType::class;
             $options['tree'] = $this->optionResolver->resolve($code, ['version' => 'latest']);
             $options['postal'] = ('address' === $fieldType);
+            $detailPlaceholder = trim((string) ($config['placeholder'] ?? ''));
+            if ('' === $detailPlaceholder) {
+                $detailPlaceholder = (string) ($this->basicConfig->getConfig()['address_detail_placeholder'] ?? '');
+            }
+            $options['detail_placeholder'] = $detailPlaceholder;
             $options['mapped'] = false;
         }
 
