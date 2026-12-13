@@ -199,6 +199,35 @@ class SystemBasicConfigController extends AbstractController
         $pageSize = (int) $request->request->get('default_page_size', 20);
         $pageSize = max(5, min(200, $pageSize));
 
+        $dateFormat = (string) $request->request->get('date_format', 'Y-m-d');
+        if (!\in_array($dateFormat, ['Y-m-d', 'd/m/Y', 'm/d/Y', 'd.m.Y', 'Y年n月j日'], true)) {
+            $dateFormat = (string) ($current['date_format'] ?? 'Y-m-d');
+        }
+        $timeFormat = (string) $request->request->get('time_format', 'H:i');
+        if (!\in_array($timeFormat, ['H:i', 'H:i:s', 'h:i A'], true)) {
+            $timeFormat = (string) ($current['time_format'] ?? 'H:i');
+        }
+        $decimalSeparator = (string) $request->request->get('number_decimal_separator', '.');
+        if (!\in_array($decimalSeparator, ['.', ','], true)) {
+            $decimalSeparator = (string) ($current['number_decimal_separator'] ?? '.');
+        }
+        $thousandsSeparator = (string) $request->request->get('number_thousands_separator', ',');
+        if (!\in_array($thousandsSeparator, [',', '.', ' ', ''], true)) {
+            $thousandsSeparator = (string) ($current['number_thousands_separator'] ?? ',');
+        }
+        $firstDay = (int) $request->request->get('first_day_of_week', 1);
+        if (!\in_array($firstDay, [0, 1, 6], true)) {
+            $firstDay = (int) ($current['first_day_of_week'] ?? 1);
+        }
+        $measurement = (string) $request->request->get('measurement_system', 'metric');
+        if (!\in_array($measurement, ['metric', 'imperial'], true)) {
+            $measurement = (string) ($current['measurement_system'] ?? 'metric');
+        }
+        $nameOrder = (string) $request->request->get('name_order', 'given_first');
+        if (!\in_array($nameOrder, ['given_first', 'family_first'], true)) {
+            $nameOrder = (string) ($current['name_order'] ?? 'given_first');
+        }
+
         $configService->save([
             'system_name' => $systemName,
             'system_short_name' => trim((string) $request->request->get('system_short_name', '')),
@@ -211,6 +240,13 @@ class SystemBasicConfigController extends AbstractController
             'default_locale' => $defaultLocale,
             'default_timezone' => $timezone,
             'default_currency' => $currency,
+            'date_format' => $dateFormat,
+            'time_format' => $timeFormat,
+            'number_decimal_separator' => $decimalSeparator,
+            'number_thousands_separator' => $thousandsSeparator,
+            'first_day_of_week' => $firstDay,
+            'measurement_system' => $measurement,
+            'name_order' => $nameOrder,
         ], $user);
 
         $this->addFlash('success', 'basicConfig.saved');

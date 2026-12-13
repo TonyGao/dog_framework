@@ -9,6 +9,41 @@
 {% endblock %}
 
 {% block app_content_container %}
+{% set dateFormatOptions = [
+  {value: 'Y-m-d', label: 'basicConfig.dateFormat.ymd'|trans},
+  {value: 'd/m/Y', label: 'basicConfig.dateFormat.dmy'|trans},
+  {value: 'm/d/Y', label: 'basicConfig.dateFormat.mdy'|trans},
+  {value: 'd.m.Y', label: 'basicConfig.dateFormat.dmyDot'|trans},
+  {value: 'Y年n月j日', label: 'basicConfig.dateFormat.ymdCn'|trans}
+] %}
+{% set timeFormatOptions = [
+  {value: 'H:i', label: 'basicConfig.timeFormat.hm'|trans},
+  {value: 'H:i:s', label: 'basicConfig.timeFormat.hms'|trans},
+  {value: 'h:i A', label: 'basicConfig.timeFormat.hma'|trans}
+] %}
+{% set decimalOptions = [
+  {value: '.', label: 'basicConfig.decimal.dot'|trans},
+  {value: ',', label: 'basicConfig.decimal.comma'|trans}
+] %}
+{% set thousandsOptions = [
+  {value: ',', label: 'basicConfig.thousands.comma'|trans},
+  {value: '.', label: 'basicConfig.thousands.dot'|trans},
+  {value: ' ', label: 'basicConfig.thousands.space'|trans},
+  {value: '', label: 'basicConfig.thousands.none'|trans}
+] %}
+{% set weekStartOptions = [
+  {value: '1', label: 'basicConfig.weekStart.monday'|trans},
+  {value: '0', label: 'basicConfig.weekStart.sunday'|trans},
+  {value: '6', label: 'basicConfig.weekStart.saturday'|trans}
+] %}
+{% set measurementOptions = [
+  {value: 'metric', label: 'basicConfig.measurement.metric'|trans},
+  {value: 'imperial', label: 'basicConfig.measurement.imperial'|trans}
+] %}
+{% set nameOrderOptions = [
+  {value: 'given_first', label: 'basicConfig.nameOrder.givenFirst'|trans},
+  {value: 'family_first', label: 'basicConfig.nameOrder.familyFirst'|trans}
+] %}
 <div class="ef-nav-page ef-basic-page">
   {% for type, messages in app.flashes %}
     {% for message in messages %}
@@ -133,6 +168,43 @@
             <div class="ef-basic-field">
               <label>{{ 'basicConfig.defaultCurrency'|trans }}</label>
               {{ ui.select(currencies, 'basicConfig.selectCurrency'|trans, '100%', '', 'default_currency', 'basic-default-currency', config.default_currency) }}
+            </div>
+          </div>
+        </section>
+
+        <section class="ef-nav-section">
+          <div class="ef-nav-section-head">
+            <div class="ef-nav-section-title">{{ 'basicConfig.languageFormat'|trans }}</div>
+            <span class="ef-basic-hint">{{ 'basicConfig.formatHint'|trans }}</span>
+          </div>
+          <div class="ef-basic-grid">
+            <div class="ef-basic-field">
+              <label>{{ 'basicConfig.dateFormat'|trans }}</label>
+              {{ ui.select(dateFormatOptions, 'basicConfig.dateFormat'|trans, '100%', '', 'date_format', 'basic-date-format', config.date_format) }}
+            </div>
+            <div class="ef-basic-field">
+              <label>{{ 'basicConfig.timeFormat'|trans }}</label>
+              {{ ui.select(timeFormatOptions, 'basicConfig.timeFormat'|trans, '100%', '', 'time_format', 'basic-time-format', config.time_format) }}
+            </div>
+            <div class="ef-basic-field">
+              <label>{{ 'basicConfig.decimalSeparator'|trans }}</label>
+              {{ ui.select(decimalOptions, 'basicConfig.decimalSeparator'|trans, '100%', '', 'number_decimal_separator', 'basic-decimal-separator', config.number_decimal_separator) }}
+            </div>
+            <div class="ef-basic-field">
+              <label>{{ 'basicConfig.thousandsSeparator'|trans }}</label>
+              {{ ui.select(thousandsOptions, 'basicConfig.thousandsSeparator'|trans, '100%', '', 'number_thousands_separator', 'basic-thousands-separator', config.number_thousands_separator) }}
+            </div>
+            <div class="ef-basic-field">
+              <label>{{ 'basicConfig.firstDayOfWeek'|trans }}</label>
+              {{ ui.select(weekStartOptions, 'basicConfig.firstDayOfWeek'|trans, '100%', '', 'first_day_of_week', 'basic-first-day', config.first_day_of_week) }}
+            </div>
+            <div class="ef-basic-field">
+              <label>{{ 'basicConfig.measurementSystem'|trans }}</label>
+              {{ ui.select(measurementOptions, 'basicConfig.measurementSystem'|trans, '100%', '', 'measurement_system', 'basic-measurement', config.measurement_system) }}
+            </div>
+            <div class="ef-basic-field">
+              <label>{{ 'basicConfig.nameOrder'|trans }}</label>
+              {{ ui.select(nameOrderOptions, 'basicConfig.nameOrder'|trans, '100%', '', 'name_order', 'basic-name-order', config.name_order) }}
             </div>
           </div>
         </section>

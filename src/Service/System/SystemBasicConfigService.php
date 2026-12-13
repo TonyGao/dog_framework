@@ -23,6 +23,13 @@ class SystemBasicConfigService
         'default_locale' => 'zh_CN',
         'default_timezone' => 'Asia/Shanghai',
         'default_currency' => 'CNY',
+        'date_format' => 'Y-m-d',
+        'time_format' => 'H:i',
+        'number_decimal_separator' => '.',
+        'number_thousands_separator' => ',',
+        'first_day_of_week' => 1,
+        'measurement_system' => 'metric',
+        'name_order' => 'given_first',
         'supported_countries' => [],
     ];
 
