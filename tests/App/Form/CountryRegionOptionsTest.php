@@ -30,6 +30,18 @@ class CountryRegionOptionsTest extends TestCase
         }
         self::assertSame('浙江省', $map['CN-ZJ']);
         self::assertSame('北京市', $map['CN-BJ']);
+        self::assertSame('内蒙古自治区', $map['CN-NM']);
+    }
+
+    public function testChinaCitiesAreAvailable(): void
+    {
+        $cities = CountryRegionOptions::cities('CN', 'CN-ZJ');
+        $map = [];
+        foreach ($cities as $item) {
+            $map[$item['value']] = $item['label'];
+        }
+        self::assertSame('杭州市', $map['3301']);
+        self::assertSame([], CountryRegionOptions::cities('US', 'US-CA'));
     }
 
     public function testUsRegionsUseEnglishLabels(): void

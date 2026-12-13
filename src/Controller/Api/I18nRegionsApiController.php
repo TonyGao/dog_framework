@@ -26,4 +26,17 @@ class I18nRegionsApiController
 
         return ApiResponse::success(json_encode(CountryRegionOptions::regions($country, $request->getLocale())));
     }
+
+    /** 中国城市/区县 / Chinese cities for one province. */
+    #[Route('/api/i18n/cities', name: 'api_i18n_cities', methods: ['GET'])]
+    public function cities(Request $request): ApiResponse
+    {
+        $country = strtoupper((string) $request->query->get('country', ''));
+        $region = strtoupper((string) $request->query->get('region', ''));
+        if (!preg_match('/^[A-Z]{2}$/', $country) || !preg_match('/^[A-Z]{2}-[A-Z0-9]{1,3}$/', $region)) {
+            return ApiResponse::success('[]');
+        }
+
+        return ApiResponse::success(json_encode(CountryRegionOptions::cities($country, $region)));
+    }
 }

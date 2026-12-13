@@ -13,6 +13,7 @@ use Symfony\Component\Intl\Countries;
 final class CountryRegionOptions
 {
     private const DATA_FILE = __DIR__ . '/Data/country_regions.json';
+    private const CITIES_FILE = __DIR__ . '/Data/cn_cities.json';
 
     /** 中国省级名称（CLDR 只有英文，这里补中文）/ Chinese names for China's province-level divisions. */
     private const CN_LABELS = [
@@ -35,6 +36,7 @@ final class CountryRegionOptions
         'HN' => '湖南省',
         'JL' => '吉林省',
         'JS' => '江苏省',
+        'NM' => '内蒙古自治区',
         'JX' => '江西省',
         'LN' => '辽宁省',
         'NX' => '宁夏回族自治区',
@@ -53,6 +55,9 @@ final class CountryRegionOptions
 
     /** @var array<string, array<string, string>>|null */
     private static ?array $data = null;
+
+    /** @var array<string, array<int, array{value:string,label:string}>>|null */
+    private static ?array $cities = null;
 
     /** @return array<int, array{value:string,label:string}> */
     public static function countries(?string $locale = null): array
@@ -97,6 +102,38 @@ final class CountryRegionOptions
         usort($out, static fn (array $a, array $b): int => strcmp($a['label'], $b['label']));
 
         return $out;
+    }
+
+    /**
+     * 中国城市/区县 / Chinese city (or district for municipalities).
+     *
+     * @return array<int, array{value:string,label:string}>
+     */
+    public static function cities(string $country, string $region): array
+    {
+        if ('CN' !== strtoupper($country)) {
+            return [];
+        }
+        $suffix = strtoupper((string) preg_replace('/^CN-/', '', strtoupper($region)));
+        if (!preg_match('/^[A-Z0-9]{2}$/', $suffix)) {
+            return [];
+        }
+
+        return self::cityData()[$suffix] ?? [];
+    }
+
+    /** @return array<string, array<int, array{value:string,label:string}>> */
+    private static function cityData(): array
+    {
+        if (self::$cities !== null) {
+            return self::$cities;
+        }
+
+        $raw = @file_get_contents(self::CITIES_FILE);
+        $decoded = $raw !== false ? json_decode($raw, true) : null;
+        self::$cities = \is_array($decoded) ? $decoded : [];
+
+        return self::$cities;
     }
 
     /** @return array<string, array<string, string>> */

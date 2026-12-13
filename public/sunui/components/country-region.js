@@ -10,12 +10,12 @@
     var value = null;
     try { value = JSON.parse(raw || '{}'); } catch (e) { value = null; }
     if ($.isArray(value)) {
-      return { country: String(value[0] || ''), region: String(value[1] || '') };
+      return { country: String(value[0] || ''), region: String(value[1] || ''), city: String(value[2] || '') };
     }
     if (value && typeof value === 'object') {
-      return { country: String(value.country || ''), region: String(value.region || '') };
+      return { country: String(value.country || ''), region: String(value.region || ''), city: String(value.city || '') };
     }
-    return { country: '', region: '' };
+    return { country: '', region: '', city: '' };
   }
 
   function initOne(el) {
@@ -27,17 +27,23 @@
     if (!$hidden.length) { return; }
     var $country = $wrap.find('.ef-country-region-country');
     var $region = $wrap.find('.ef-country-region-region');
+    var $city = $wrap.find('.ef-country-region-city');
+    var $cityField = $wrap.find('.ef-country-region-city-field');
     var regionsUrl = $wrap.attr('data-regions-url') || '/api/i18n/regions';
+    var citiesUrl = $wrap.attr('data-cities-url') || '/api/i18n/cities';
     var placeholderRegion = $wrap.attr('data-placeholder-region') || '';
+    var placeholderCity = $wrap.attr('data-placeholder-city') || '';
     var emptyRegion = $wrap.attr('data-empty-region') || '';
     var loadingRegion = $wrap.attr('data-loading-region') || '';
     var requestId = 0;
+    var cityRequestId = 0;
     var isDisabled = $country.prop('disabled');
 
     function write() {
       $hidden.val(JSON.stringify({
         country: String($country.val() || ''),
-        region: String($region.val() || '')
+        region: String($region.val() || ''),
+        city: String($city.val() || '')
       })).trigger('change');
     }
 
@@ -46,10 +52,63 @@
       $region.prop('disabled', isDisabled || disabled !== false);
     }
 
-    function loadRegions(country, selected) {
+    function hideCities() {
+      ++cityRequestId;
+      $cityField.hide();
+      $city.empty().append($('<option value=""></option>').text(placeholderCity));
+      $city.prop('disabled', true);
+    }
+
+    function setCityOptions(items, selected) {
+      if (!$.isArray(items) || !items.length) {
+        hideCities();
+        write();
+        return;
+      }
+      $cityField.show();
+      $city.empty().append($('<option value=""></option>').text(placeholderCity));
+      items.forEach(function (item) {
+        $city.append($('<option></option>')
+          .attr('value', String(item.value == null ? '' : item.value))
+          .text(String(item.label == null ? item.value : item.label)));
+      });
+      $city.prop('disabled', isDisabled);
+      if (selected) { $city.val(String(selected)); }
+      write();
+    }
+
+    function loadCities(country, region, selected) {
+      var token = ++cityRequestId;
+      if (!country || !region || 'CN' !== country) {
+        hideCities();
+        write();
+        return;
+      }
+      $cityField.show();
+      $city.empty().append($('<option value=""></option>').text(loadingRegion));
+      $city.prop('disabled', true);
+      write();
+      $.getJSON(citiesUrl, { country: country, region: region })
+        .done(function (res) {
+          if (token !== cityRequestId) { return; }
+          var items = (res && res.data) ? res.data : [];
+          if (typeof items === 'string') {
+            try { items = JSON.parse(items); } catch (e) { items = []; }
+          }
+          setCityOptions(items, selected);
+        })
+        .fail(function () {
+          if (token !== cityRequestId) { return; }
+          hideCities();
+          write();
+        });
+    }
+
+    function loadRegions(country, selected, selectedCity) {
       var token = ++requestId;
       if (!country) {
         resetRegions(placeholderRegion, true);
+        hideCities();
         write();
         return;
       }
@@ -63,6 +122,7 @@
           }
           if (!$.isArray(items) || !items.length) {
             resetRegions(emptyRegion, true);
+            hideCities();
             write();
             return;
           }
@@ -74,11 +134,12 @@
           });
           $region.prop('disabled', isDisabled);
           if (selected) { $region.val(String(selected)); }
-          write();
+          loadCities(country, String($region.val() || ''), selectedCity);
         })
         .fail(function () {
           if (token !== requestId) { return; }
           resetRegions(emptyRegion, true);
+          hideCities();
           write();
         });
     }
@@ -86,29 +147,22 @@
     $country.on('change', function () {
       if (isDisabled) { return; }
       $region.val('');
-      loadRegions(String($country.val() || ''), '');
+      hideCities();
+      loadRegions(String($country.val() || ''), '', '');
     });
-    $region.on('change', function () { if (!isDisabled) { write(); } });
-    $hidden.on('change.efCountryRegion', function () {
-      // 外部（默认值等）写入后同步，避免和本控件自身的写回互相触发
-      if ($wrap.data('efCountryRegionWriting')) { return; }
-      $wrap.data('efCountryRegionWriting', true);
-      var value = parseValue($hidden.val());
-      if (String($country.val() || '') !== value.country) {
-        $country.val(value.country);
-        loadRegions(value.country, value.region);
-      } else if (value.region && String($region.val() || '') !== value.region) {
-        $region.val(value.region);
-      }
-      $wrap.data('efCountryRegionWriting', false);
+    $region.on('change', function () {
+      if (isDisabled) { return; }
+      hideCities();
+      loadCities(String($country.val() || ''), String($region.val() || ''), '');
     });
-
+    $city.on('change', function () { if (!isDisabled) { write(); } });
     var value = parseValue($hidden.val());
     if (value.country) { $country.val(value.country); }
     if (value.country) {
-      loadRegions(value.country, value.region);
+      loadRegions(value.country, value.region, value.city);
     } else {
       resetRegions(placeholderRegion, true);
+      hideCities();
     }
   }
 
