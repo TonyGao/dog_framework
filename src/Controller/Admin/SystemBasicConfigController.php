@@ -5,6 +5,7 @@ namespace App\Controller\Admin;
 use App\Service\Form\CityDataImporter;
 use App\Service\Form\CountryRegionOptions;
 use App\Repository\System\AuditLogRepository;
+use App\Service\System\AddressPreviewSamples;
 use App\Service\System\AuditService;
 use App\Service\System\CountryProfileDefaults;
 use App\Service\System\SystemBasicConfigService;
@@ -76,10 +77,33 @@ class SystemBasicConfigController extends AbstractController
         $allCountries = $this->options(Countries::getNames($locale));
         $addableCountries = array_values(array_filter($allCountries, static fn (array $item): bool => !isset($supportedMap[$item['value']])));
 
+        // 地址预览示例（按默认国家与默认语言匹配）/ address preview samples by default country & language
+        $addressPreviewSamples = [];
+        foreach (AddressPreviewSamples::countries() as $code) {
+            $addressPreviewSamples[$code] = [
+                'zh_CN' => AddressPreviewSamples::sample($code, 'zh_CN'),
+                'en' => AddressPreviewSamples::sample($code, 'en'),
+            ];
+        }
+        $addressPreviewData = [
+            'samples' => $addressPreviewSamples,
+            'generic' => [
+                'zh_CN' => AddressPreviewSamples::generic('zh_CN'),
+                'en' => AddressPreviewSamples::generic('en'),
+            ],
+        ];
+        $addressPreview = AddressPreviewSamples::render(
+            (string) ($config['address_format'] ?? ''),
+            (string) ($config['default_country'] ?? ''),
+            (string) ($config['default_locale'] ?? '')
+        );
+
         return $this->render('admin/system/basic.html.twig', [
             'config' => $config,
             'countries' => $allCountries,
             'countryProfileDefaults' => $profileDefaults,
+            'addressPreview' => $addressPreview,
+            'addressPreviewData' => $addressPreviewData,
             'locales' => $this->options(Locales::getNames($locale)),
             'timezones' => $this->options(Timezones::getNames($locale)),
             'currencies' => $this->options(Currencies::getNames($locale)),

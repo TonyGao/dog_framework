@@ -10,7 +10,7 @@
 
 {% block javascripts %}
   {{ parent() }}
-  <script src="{{ asset('system-basic-config.js', 'ui') }}?v=1"></script>
+  <script src="{{ asset('system-basic-config.js', 'ui') }}?v=2"></script>
 {% endblock %}
 
 {% block app_content_container %}
@@ -55,7 +55,9 @@
   {value: 'both', label: 'basicConfig.phoneRule.both'|trans},
   {value: 'international', label: 'basicConfig.phoneRule.international'|trans}
 ] %}
-<div class="ef-nav-page ef-basic-page" data-country-profiles="{{ countryProfileDefaults|default({})|json_encode|e('html_attr') }}">
+<div class="ef-nav-page ef-basic-page"
+     data-country-profiles="{{ countryProfileDefaults|default({})|json_encode|e('html_attr') }}"
+     data-address-preview="{{ addressPreviewData|default({})|json_encode|e('html_attr') }}">
   {% for type, messages in app.flashes %}
     {% for message in messages %}
       <div class="ef-alert ef-alert-{{ type == 'error' ? 'error' : (type == 'warning' ? 'warning' : (type == 'success' ? 'success' : 'info')) }}" role="alert">
@@ -265,15 +267,7 @@
           </div>
           <div class="ef-basic-format-preview">
             <span class="ef-basic-format-label">{{ 'basicConfig.addressPreview'|trans }}</span>
-            <span class="ef-basic-format-value">
-              {{ config.address_format|replace({
-                '{country}': ef_country_name(config.default_country),
-                '{region}': '浙江省',
-                '{city}': '杭州市',
-                '{district}': '西湖区',
-                '{detail}': config.address_detail_placeholder
-              }) }}
-            </span>
+            <span class="ef-basic-format-value" id="basic-address-preview">{{ addressPreview|default('') }}</span>
           </div>
         </section>
 
