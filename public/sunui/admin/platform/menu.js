@@ -4,6 +4,75 @@ $(document).ready(async function () {
    * 对象内存储id, name
    */
   let choseMenus = [];
+
+  // 菜单拖拽排序自动保存 / persist menu tree after drag & drop
+  const reorderUrl = $('#leftTree').attr('data-menu-reorder-url') || '/api/admin/platform/menu/reorder';
+  const reorderToken = $('#leftTree').attr('data-menu-reorder-token') || '';
+
+  /** 读取当前 DOM 菜单树（根菜单的子节点）/ read the current menu tree below the root */
+  function collectMenuTree() {
+    var seen = {};
+    function walk($ol) {
+      var nodes = [];
+      $ol.children('li').each(function () {
+        var $li = $(this);
+        var $content = $li.children('.item-content').first();
+        var id = String($content.find('.tree-text-content').first().attr('id') || '');
+        if (!id || seen[id]) { return; }
+        seen[id] = true;
+        var $sub = $li.children('ol.sub-tree-content').first();
+        nodes.push({ id: id, children: $sub.length ? walk($sub) : [] });
+      });
+      return nodes;
+    }
+    var $root = $('.ol-left-tree').children('li').first();
+    var $sub = $root.children('ol.sub-tree-content').first();
+    return $sub.length ? walk($sub) : [];
+  }
+
+  let lastTreeJson = JSON.stringify(collectMenuTree());
+  let saving = false;
+  let pendingSave = false;
+  let saveTimer = null;
+
+  function saveMenuOrder() {
+    var tree = collectMenuTree();
+    var json = JSON.stringify(tree);
+    if (json === lastTreeJson) { return; }
+    if (saving) { pendingSave = true; return; }
+    saving = true;
+    $.ajax({
+      url: reorderUrl,
+      method: 'POST',
+      contentType: 'application/json',
+      dataType: 'json',
+      headers: { 'X-CSRF-Token': reorderToken },
+      data: JSON.stringify({ tree: tree })
+    }).done(function (res) {
+      if (res && res.ok) {
+        lastTreeJson = json;
+        $.alert.success(t('menuJs.js5'));
+      } else {
+        $.alert.error(t('menuJs.js6'));
+        window.setTimeout(function () { window.location.reload(); }, 1500);
+      }
+    }).fail(function () {
+      $.alert.error(t('menuJs.js6'));
+      window.setTimeout(function () { window.location.reload(); }, 1500);
+    }).always(function () {
+      saving = false;
+      if (pendingSave) {
+        pendingSave = false;
+        saveMenuOrder();
+      }
+    });
+  }
+
+  function scheduleMenuSave() {
+    window.clearTimeout(saveTimer);
+    saveTimer = window.setTimeout(saveMenuOrder, 120);
+  }
+
   $('.menu-title-button').on("click", function (e) {
     e.stopPropagation();
     let titleMenuId = $(this).attr('titleMenuId');
@@ -34,15 +103,13 @@ $(document).ready(async function () {
     },
     stop: function (event, ui) {
       ui.item.removeClass("dragging");
+      scheduleMenuSave();
     },
     update: function (event, ui) {
-      // 在此可以处理后台更新逻辑
-      console.log(t('menuJs.js1'));
-      // 可以在这里发送新的排序数据到后端，更新数据库
+      scheduleMenuSave();
     },
     receive: function (event, ui) {
-      // var parentWidth = $(this).closest(".item-content.scroll-item").width();
-      // $(this).css("min-width", '210px');
+      scheduleMenuSave();
     }
   }).disableSelection(); // 禁用文本选择，增强用户体验
 

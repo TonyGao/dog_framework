@@ -5,8 +5,10 @@ namespace App\Controller\Admin\Platform;
 use App\Entity\Platform\Menu;
 use App\Form\Platform\MenuType;
 use App\Controller\BaseController;
+use App\Service\Platform\MenuOrderService;
 use App\Service\Platform\MenuStaticGenerator;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -101,6 +103,46 @@ class MenuController extends BaseController
     return $this->render('admin/platform/menu/index.html.twig', [
       'menu' => $menu
     ]);
+  }
+
+  /**
+   * 拖拽调整菜单树后保存 / Persist the menu tree after drag & drop.
+   */
+  #[Route('/api/admin/platform/menu/reorder', name: 'platform_menu_reorder', methods: ['POST'])]
+  public function reorder(Request $request, MenuOrderService $menuOrderService, EntityManagerInterface $em): JsonResponse
+  {
+    if (!$this->isCsrfTokenValid('platform_menu_reorder', (string) $request->headers->get('X-CSRF-Token'))) {
+      return $this->json(['ok' => false, 'message' => 'invalid_token'], 403);
+    }
+
+    try {
+      $payload = $request->toArray();
+    } catch (\Throwable) {
+      return $this->json(['ok' => false, 'message' => 'invalid_json'], 400);
+    }
+
+    $tree = $payload['tree'] ?? null;
+    if (!\is_array($tree)) {
+      return $this->json(['ok' => false, 'message' => 'invalid_tree'], 422);
+    }
+
+    try {
+      $menuOrderService->reorder($tree);
+    } catch (\InvalidArgumentException $e) {
+      return $this->json(['ok' => false, 'message' => $e->getMessage()], 422);
+    }
+
+    // 清掉可能缓存的菜单实体，确保静态菜单按新顺序生成
+    // Clear menu entities so the static menu is generated from the new order.
+    $em->clear();
+
+    try {
+      $this->menuStaticGenerator->generateStaticMenu();
+    } catch (\Throwable) {
+      return $this->json(['ok' => true, 'static_menu' => false]);
+    }
+
+    return $this->json(['ok' => true, 'static_menu' => true]);
   }
 
   #[Route('/admin/platform/menu/new', name: 'platform_menu_new_cache')]
