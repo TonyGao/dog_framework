@@ -102,7 +102,7 @@ HTTP/1.1 下浏览器对同一个源大约只有 **6 条连接**，而 SSE 是�
 
 - 只有**顶层文档**建立 SSE，iframe 复用宿主标签页的连接，不单独登记在线状态；
 - 只有页面存在 `[data-ef-presence-user]`（在线状态）或 `[data-ef-sync]`（实体同步）时，才订阅对应主题；普通列表/管理页不建立 SSE；例外：菜单管理页 `/admin/platform/menu/index` 显式订阅 `/menu`；
-- 菜单变更实时更新：拖拽排序、新建、修改菜单后，`MenuController` 向私有主题 `/menu` 推送 `{type: "menu-updated", action}`；`menu.js` 收到事件后请求 `GET /api/admin/platform/menu/tree` 并用返回的 HTML 局部替换 `.department-tree-wrapper`，不整页刷新。`MercureCookieSubscriber` 的订阅 JWT 白名单包含 `/menu`；
+- 菜单变更实时更新：拖拽排序、新建、修改菜单后，`MenuController` 向私有主题 `/menu` 推送 `{type: "menu-updated", action}`；`menu.js` 收到事件后请求 `GET /api/admin/platform/menu/tree` 局部替换 `.department-tree-wrapper`，并请求 `GET /api/admin/platform/menu/sidebar?uri=…` 只替换 `.side-menu-content` 更新系统左侧导航（保留折叠状态与当前高亮，父菜单点击已改为事件委托），不整页刷新。`MercureCookieSubscriber` 的订阅 JWT 白名单包含 `/menu`；
 - 后台标签页隐藏 10 秒后断开 SSE，切回时自动重连。
 
 ### 本地开发：HTTPS + HTTP/2

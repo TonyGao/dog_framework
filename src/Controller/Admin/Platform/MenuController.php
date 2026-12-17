@@ -11,9 +11,11 @@ use App\Service\Platform\MenuStaticGenerator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Twig\Environment;
 
 #[IsGranted('ROLE_ADMIN')]
 class MenuController extends BaseController
@@ -143,6 +145,36 @@ class MenuController extends BaseController
   public function tree(EntityManagerInterface $em): Response
   {
     return new Response($this->buildMenuTree($em), 200, [
+      'Content-Type' => 'text/html; charset=UTF-8',
+      'Cache-Control' => 'no-store',
+    ]);
+  }
+
+  /**
+   * 侧边导航菜单片段：SSE 收到菜单变更后局部刷新系统左侧导航
+   * Sidebar navigation fragment for SSE partial refresh of the system left menu.
+   */
+  #[Route('/api/admin/platform/menu/sidebar', name: 'platform_menu_sidebar', methods: ['GET'])]
+  public function sidebar(Request $request, RequestStack $requestStack, Environment $twig): Response
+  {
+    $uri = trim((string) $request->query->get('uri', '/admin/index'));
+    if ('' === $uri || '/' !== $uri[0] || str_starts_with($uri, '//')) {
+      $uri = '/admin/index';
+    }
+    $uri = explode('#', explode('?', $uri)[0])[0] ?: '/admin/index';
+
+    // 临时切换当前请求 URI，让静态菜单模板按正在浏览的页面渲染 current/展开状态
+    // Temporarily switch the request URI so the static menu marks the page being viewed.
+    $fake = Request::create($uri, 'GET');
+    $fake->setLocale($request->getLocale());
+    $requestStack->push($fake);
+    try {
+      $html = $twig->render('admin/static/menu.html.twig');
+    } finally {
+      $requestStack->pop();
+    }
+
+    return new Response($html, 200, [
       'Content-Type' => 'text/html; charset=UTF-8',
       'Cache-Control' => 'no-store',
     ]);

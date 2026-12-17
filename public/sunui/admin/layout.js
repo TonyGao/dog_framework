@@ -3,7 +3,9 @@ $(document).ready(async function () {
     $(".dropdown-menu.hidden").toggle("slow", "swing");
   });
 
-  $(".parent-menu .scroll-item").on("click", function (event) {
+  // 事件委托：菜单 SSE 局部刷新后新渲染的侧边菜单仍可展开/折叠
+  // Delegated so sidebar items still toggle after an SSE partial refresh.
+  $(document).on("click", ".app-side-menu .parent-menu .scroll-item", function (event) {
     $(this).next().toggle("fast");
     var icon = $(this).find('.link-text i');
     icon.toggleClass(function() {

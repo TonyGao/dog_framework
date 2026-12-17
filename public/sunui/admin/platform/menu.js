@@ -7,6 +7,7 @@ $(document).ready(async function () {
 
   const emptyRightHtml = $('.right-content').html();
   const treeUrl = $('#leftTree').attr('data-menu-tree-url') || '/api/admin/platform/menu/tree';
+  const sidebarUrl = $('#leftTree').attr('data-menu-sidebar-url') || '/api/admin/platform/menu/sidebar';
 
   // 菜单拖拽排序自动保存 / persist menu tree after drag & drop
   const reorderUrl = $('#leftTree').attr('data-menu-reorder-url') || '/api/admin/platform/menu/reorder';
@@ -55,6 +56,7 @@ $(document).ready(async function () {
       if (res && res.ok) {
         lastTreeJson = json;
         $.alert.success(t('menuJs.js5'));
+        scheduleMenuUiRefresh();
       } else {
         $.alert.error(t('menuJs.js6'));
         window.setTimeout(function () { window.location.reload(); }, 1500);
@@ -136,6 +138,66 @@ $(document).ready(async function () {
       });
   }
 
+  let refreshingSidebar = false;
+  let pendingSidebarRefresh = false;
+
+  /**
+   * 局部刷新系统左侧导航（静态菜单），保留用户折叠状态与当前菜单高亮
+   * Refresh the system left sidebar partially, keeping collapse state and active highlight.
+   */
+  function refreshSidebar() {
+    var $content = $('.app-side-menu.system-menu .side-menu-content').first();
+    if (!$content.length) { return; }
+    if (refreshingSidebar) { pendingSidebarRefresh = true; return; }
+    refreshingSidebar = true;
+
+    var collapsed = [];
+    $content.children('.parent-menu').each(function (index) {
+      var $sub = $(this).children('.sub-menu-content').first();
+      if ($sub.length && $sub.css('display') === 'none') { collapsed.push(index); }
+    });
+
+    $.ajax({
+      url: sidebarUrl,
+      data: { uri: window.location.pathname },
+      method: 'GET',
+      dataType: 'html',
+      cache: false
+    }).done(function (html) {
+      var $new = $('<div>').html(html);
+      var inner = $new.find('.side-menu-content').first().html();
+      if (!inner) { return; }
+      $content.html(inner);
+      $content.children('.parent-menu').each(function (index) {
+        if (collapsed.indexOf(index) === -1) { return; }
+        $(this).children('.sub-menu-content').hide();
+        $(this).find('.link-text i')
+          .removeClass('fa-chevron-down').addClass('fa-chevron-up');
+      });
+      var currentPath = window.location.pathname.replace(/\/+$/, '');
+      $content.find('.item-menu-content.link').each(function () {
+        var href = ($(this).attr('href') || '').replace(/\/+$/, '');
+        if (href && href !== '#' && href === currentPath) { $(this).addClass('current'); }
+      });
+    }).always(function () {
+      refreshingSidebar = false;
+      if (pendingSidebarRefresh) {
+        pendingSidebarRefresh = false;
+        refreshSidebar();
+      }
+    });
+  }
+
+  let refreshUiTimer = null;
+  /** 同时刷新左侧菜单树与系统侧边导航（合并短时间内的多次触发） */
+  function scheduleMenuUiRefresh() {
+    window.clearTimeout(refreshUiTimer);
+    refreshUiTimer = window.setTimeout(function () {
+      refreshMenuTree();
+      refreshSidebar();
+    }, 80);
+  }
+
   /** 初始化菜单树拖拽 / initialize sortable on the current tree (re-run after refresh) */
   function initMenuSortable() {
     $(".sub-tree-content").sortable({
@@ -178,7 +240,7 @@ $(document).ready(async function () {
   if (window.EF && window.EF.Mercure && window.top === window.self) {
     window.EF.Mercure.subscribe('/menu');
     window.EF.Mercure.on('menu-updated', function () {
-      refreshMenuTree();
+      scheduleMenuUiRefresh();
     });
   }
 
@@ -197,7 +259,7 @@ $(document).ready(async function () {
       if (res && res.ok) {
         $.alert.success(t('menuJs.js7'));
         $('.right-content').html(emptyRightHtml);
-        refreshMenuTree();
+        scheduleMenuUiRefresh();
       } else if (res && res.html) {
         $('.right-content').html(res.html);
       }

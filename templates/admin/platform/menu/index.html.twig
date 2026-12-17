@@ -15,7 +15,7 @@
 {% block javascripts %}
 	{{ parent() }}
 	<script src="{{ asset('platform/treeCollapse.js', 'admin') }}"></script>
-	<script src="{{ asset('platform/menu.js', 'admin') }}?v=3"></script>
+	<script src="{{ asset('platform/menu.js', 'admin') }}?v=4"></script>
 
 {% endblock %}
 
@@ -37,6 +37,7 @@
 			<div class="inside-wrapper">
 				<div class="left-tree visible" id="leftTree"
 				     data-menu-tree-url="{{ path('platform_menu_tree') }}"
+				     data-menu-sidebar-url="{{ path('platform_menu_sidebar') }}"
 				     data-menu-reorder-url="{{ path('platform_menu_reorder') }}"
 				     data-menu-reorder-token="{{ csrf_token('platform_menu_reorder') }}">
 					<div class="left-tree-wrapper">
