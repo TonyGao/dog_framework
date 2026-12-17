@@ -7,7 +7,7 @@
 									<i class="{{ mn.icon }}"></i>
 								</div>
 								<div class="link-text">
-									<div class="link-text-content" style="max-width: 83%;">{{ mn.label }}</div>
+									<div class="link-text-content" style="max-width: 83%;">{{"{{'"}}{{ mn.label }}{{"'|ef_menu_label }}"}}</div>
 								</div>
 							</a>
 						{% else %}
@@ -19,7 +19,7 @@
 										{% endif %}
 									</div>
 									<div class="link-text">
-										<div class="link-text-content" style="max-width: 83%;">{{ mn.label }}</div>
+										<div class="link-text-content" style="max-width: 83%;">{{"{{'"}}{{ mn.label }}{{"'|ef_menu_label }}"}}</div>
 										<i class="fa-solid fa-chevron-down" style="transform: rotate(0deg);"></i>
 									</div>
 								</div>

@@ -115,6 +115,7 @@ class SystemBasicConfigController extends AbstractController
 
         $user = $this->getUser()?->getUserIdentifier();
         $current = $configService->getConfig();
+        $previousDefaultLocale = (string) ($current['default_locale'] ?? 'zh_CN');
         $supported = $configService->supportedCountryCodes();
 
         // 导入配置 / configuration import
@@ -339,6 +340,17 @@ class SystemBasicConfigController extends AbstractController
             'default_postal_required' => '1' === (string) $request->request->get('default_postal_required', '0'),
         ], $user);
         $audit->log('update', 'SystemBasicConfig', ['section' => 'basic']);
+
+        // 默认语言变化时同步当前会话，保存后立即按新语言展示
+        // Apply a changed default locale to the current session so the UI switches immediately.
+        if ($defaultLocale !== $previousDefaultLocale) {
+            try {
+                if ($request->hasSession()) {
+                    $request->getSession()->set('_locale', $defaultLocale);
+                }
+            } catch (\Throwable) {
+            }
+        }
 
         $this->addFlash('success', 'basicConfig.saved');
 
