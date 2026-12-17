@@ -560,6 +560,50 @@ $(document).ready(function () {
     }
   });
 
+  /**
+   * 程序化设置单选框值（隐藏域 id / 控件 id / jQuery 元素均可）
+   * Programmatically set a single select value (hidden input id, view id or jQuery element).
+   *
+   * @param {string|HTMLElement|object} target
+   * @param {string} value
+   * @returns {boolean} 是否成功匹配到选项 / whether an option matched
+   */
+  function setSelectValue(target, value) {
+    var $el;
+    if (target && target.jquery) {
+      $el = target;
+    } else if (target && target.nodeType === 1) {
+      $el = $(target);
+    } else {
+      var sel = String(target || '');
+      $el = $(sel.charAt(0) === '#' ? sel : '#' + sel);
+    }
+    if (!$el.length) { return false; }
+
+    var $view = $el.hasClass('ef-select-view') ? $el : $el.closest('.ef-select-view');
+    if (!$view.length) { $view = $el.next('.ef-select-view').first(); }
+    if (!$view.length || isDisabled($view) || isMulti($view)) { return false; }
+
+    var contentId = $view.attr('contentid');
+    var $option = $('#' + contentId).find('.ef-select-option').filter(function () {
+      return String($(this).attr('value')) === String(value);
+    }).first();
+    if (!$option.length) { return false; }
+
+    var labelHtml = $option.children('.ef-select-option-content').first().html();
+    if (labelHtml === undefined) { labelHtml = $option.text(); }
+
+    $view.children('.ef-select-view-input').val('').addClass('ef-select-view-input-hidden');
+    $view.children('.ef-select-view-value').html(labelHtml).removeClass('ef-select-view-value-hidden');
+    $view.attr('chosen', 'true');
+    setSuffix($view, true);
+    hiddenInputs($view).val(String(value)).attr('value', String(value)).trigger('change');
+
+    return true;
+  }
+
+  window.EFSelect = Object.assign(window.EFSelect || {}, { setValue: setSelectValue });
+
   // 初始化：多选回显 chips、单选图标状态 / init: chips for multi, icon state for single
   $('.ef-select').each(function () {
     var $view = $(this);

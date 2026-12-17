@@ -8,6 +8,11 @@
   <link rel="stylesheet" type="text/css" href="{{ asset('system-basic-config.css', 'ui') }}?v=11">
 {% endblock %}
 
+{% block javascripts %}
+  {{ parent() }}
+  <script src="{{ asset('system-basic-config.js', 'ui') }}?v=1"></script>
+{% endblock %}
+
 {% block app_content_container %}
 {% set dateFormatOptions = [
   {value: 'Y-m-d', label: 'basicConfig.dateFormat.ymd'|trans},
@@ -50,7 +55,7 @@
   {value: 'both', label: 'basicConfig.phoneRule.both'|trans},
   {value: 'international', label: 'basicConfig.phoneRule.international'|trans}
 ] %}
-<div class="ef-nav-page ef-basic-page">
+<div class="ef-nav-page ef-basic-page" data-country-profiles="{{ countryProfileDefaults|default({})|json_encode|e('html_attr') }}">
   {% for type, messages in app.flashes %}
     {% for message in messages %}
       <div class="ef-alert ef-alert-{{ type == 'error' ? 'error' : (type == 'warning' ? 'warning' : (type == 'success' ? 'success' : 'info')) }}" role="alert">

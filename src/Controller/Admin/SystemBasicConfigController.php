@@ -34,6 +34,22 @@ class SystemBasicConfigController extends AbstractController
 
         $supportedCodes = $configService->supportedCountryCodes();
         $profiles = $configService->countryProfiles();
+
+        // 默认国家联动用的档案（语言/时区/货币）/ profile defaults used when changing the default country
+        $profileDefaults = [];
+        foreach (CountryProfileDefaults::countries() as $code) {
+            $profileDefaults[$code] = array_intersect_key(
+                CountryProfileDefaults::for($code, $config),
+                array_flip(['locale', 'timezone', 'currency'])
+            );
+        }
+        foreach ($profiles as $code => $profile) {
+            $profileDefaults[strtoupper((string) $code)] = array_intersect_key(
+                $profile,
+                array_flip(['locale', 'timezone', 'currency'])
+            );
+        }
+
         $supported = [];
         $supportedMap = [];
         foreach ($supportedCodes as $code) {
@@ -63,6 +79,7 @@ class SystemBasicConfigController extends AbstractController
         return $this->render('admin/system/basic.html.twig', [
             'config' => $config,
             'countries' => $allCountries,
+            'countryProfileDefaults' => $profileDefaults,
             'locales' => $this->options(Locales::getNames($locale)),
             'timezones' => $this->options(Timezones::getNames($locale)),
             'currencies' => $this->options(Currencies::getNames($locale)),
