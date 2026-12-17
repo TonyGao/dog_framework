@@ -119,9 +119,6 @@ $(document).ready(function () {
   }
 
   function setSuffix($view, hasValue) {
-    if (!$view.attr('data-name')) {
-      return;
-    }
     var $icon = $view.children('.ef-select-view-suffix').find('.ef-select-view-icon');
     if (!$icon.length) {
       return;
@@ -251,7 +248,16 @@ $(document).ready(function () {
 
     let isSelected = $view.attr('chosen');
     $view.addClass('ef-select-view-opened');
-    if (isSelected !== 'true' && $view.attr('data-searchable') !== 'false') {
+    if (isSelected === 'true' && !isMulti($view) && $view.attr('data-searchable') !== 'false') {
+      // 已选值的单选：切到搜索态，可直接输入关键字或删空清空 / chosen single enters search mode
+      var $searchInput = $view.children('.ef-select-view-input');
+      var currentLabel = $.trim($view.children('.ef-select-view-value').text());
+      $view.children('.ef-select-view-value').addClass('ef-select-view-value-hidden');
+      $searchInput.removeClass('ef-select-view-input-hidden').val(currentLabel);
+      $searchInput.trigger('focus');
+      try { $searchInput[0].setSelectionRange(0, currentLabel.length); } catch (e) {}
+      $view.find('.ef-select-view-icon').html(SEARCH_SVG);
+    } else if (isSelected !== 'true' && $view.attr('data-searchable') !== 'false') {
       $view.find('input:first').focus();
       $view.find('.ef-select-view-icon svg').remove();
       $view.find('.ef-select-view-icon').html(SEARCH_SVG);
@@ -264,6 +270,11 @@ $(document).ready(function () {
     const panel = $('#' + contentId);
     const desiredWidth = $view.outerWidth();
     const viewRect = $view[0].getBoundingClientRect();
+
+    // 每次打开前恢复上一次关键字过滤隐藏的选项 / restore options hidden by a previous filter
+    if ($view.attr('data-tree-mode') !== 'true') {
+      panel.find('.ef-select-option').show();
+    }
 
     // 先归零测量，再按视口差值定位：兼容内容区内部滚动与任意 offsetParent。
     // Measure at 0/0, then correct by the viewport delta so inner scroll containers work.
@@ -293,13 +304,19 @@ $(document).ready(function () {
 
   $('body').on('focusout', '.ef-select-view-input', function (event) {
     var $view = $(this).closest('.ef-select-view');
-    $(this).val('');
-    if ($view.attr('data-name')) {
-      setSuffix($view, selectedValues($view).length > 0);
-    } else {
-      $(this).parent().find('svg').remove();
-      $(this).parent().find('.ef-select-view-icon').html(CHEVRON_SVG);
+    var $input = $(this);
+    $input.val('');
+    if (!isMulti($view) && $view.attr('data-searchable') !== 'false') {
+      if (selectedValues($view).length > 0) {
+        // 恢复已选值的展示 / restore the selected value display
+        $view.children('.ef-select-view-value').removeClass('ef-select-view-value-hidden');
+        $input.addClass('ef-select-view-input-hidden');
+      } else {
+        $view.children('.ef-select-view-value').addClass('ef-select-view-value-hidden');
+        $input.removeClass('ef-select-view-input-hidden');
+      }
     }
+    setSuffix($view, selectedValues($view).length > 0);
   });
 
   $(document).on('click', function (event) {
@@ -343,6 +360,7 @@ $(document).ready(function () {
     hiddenInputs($view).val(value).attr('value', value);
     $view
       .children('.ef-select-view-input')
+      .val('')
       .addClass('ef-select-view-input-hidden');
     $view
       .children('.ef-select-view-value')
@@ -391,6 +409,7 @@ $(document).ready(function () {
       $view.attr('chosen', 'false');
       $view
         .children('.ef-select-view-input')
+        .val('')
         .removeClass('ef-select-view-input-hidden');
       $view
         .children('.ef-select-view-value')
@@ -399,6 +418,7 @@ $(document).ready(function () {
       $view.attr('chosen', 'false');
       setSuffix($view, false);
       hiddenInputs($view).val('').removeAttr('value').trigger('change');
+      closePanels();
     }
   );
 
@@ -426,6 +446,16 @@ $(document).ready(function () {
         return;
       }
       if (!flag) { return; }
+      // 仅处理仍然聚焦的输入，失焦触发的 change 可能带空值，不能误清空 / ignore stale blur change events
+      if (document.activeElement !== this) { return; }
+      var query = String($(this).val() || '');
+      // 单选已选值删空 = 清空选择 / clearing the chosen label clears the selection
+      if (!isMulti($view) && $view.attr('chosen') === 'true' && query === '') {
+        $view.attr('chosen', 'false');
+        $view.children('.ef-select-view-value').addClass('ef-select-view-value-hidden').html('');
+        hiddenInputs($view).val('').removeAttr('value').trigger('change');
+        setSuffix($view, false);
+      }
       if ($view.attr('data-tree-mode') === 'true') {
         filterTree($view, $(this).val());
         return;
