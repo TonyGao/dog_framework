@@ -5,6 +5,7 @@ namespace App\Controller\Admin\Platform;
 use App\Entity\Platform\Menu;
 use App\Form\Platform\MenuType;
 use App\Controller\BaseController;
+use App\Service\Platform\MercureService;
 use App\Service\Platform\MenuOrderService;
 use App\Service\Platform\MenuStaticGenerator;
 use Doctrine\ORM\EntityManagerInterface;
@@ -18,20 +19,40 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 class MenuController extends BaseController
 {
   private $menuStaticGenerator;
+  private MercureService $mercure;
 
-  public function __construct(MenuStaticGenerator $menuStaticGenerator)
+  public function __construct(MenuStaticGenerator $menuStaticGenerator, MercureService $mercure)
   {
       $this->menuStaticGenerator = $menuStaticGenerator;
+      $this->mercure = $mercure;
   }
 
   /**
-   * 菜单管理首页
+   * 通过 Mercure/SSE 通知菜单管理页刷新左侧菜单树
+   * Push a menu update event so open menu pages refresh the left tree via SSE.
    */
-  #[Route('/admin/platform/menu/index', name: 'platform_menu')]
-  public function index(EntityManagerInterface $em): Response
+  private function publishMenuUpdate(string $action, ?string $menuId = null): void
+  {
+    try {
+      $this->mercure->publish('/menu', [
+        'type' => 'menu-updated',
+        'action' => $action,
+        'id' => $menuId,
+        'timestamp' => time(),
+      ]);
+    } catch (\Throwable) {
+      // 推送失败不影响业务保存 / broadcasting failure must not block saving
+    }
+  }
+
+  /**
+   * 渲染菜单树 HTML，供首页与 SSE 局部刷新复用
+   * Render the menu tree HTML; shared by the index page and SSE partial refresh.
+   */
+  private function buildMenuTree(EntityManagerInterface $em): string
   {
     $repo = $em->getRepository(Menu::class);
-    $menu = $repo->childrenHierarchy(null, false, [
+    return $repo->childrenHierarchy(null, false, [
       'decorate' => true,
       'rootOpen' => static function (array $tree): ?string {
         if ([] !== $tree && 0 == $tree[0]['lvl']) {
@@ -49,7 +70,7 @@ class MenuController extends BaseController
       },
       'childOpen' => '<li>',
       'childClose' => '</li>',
-      'nodeDecorator' => static function (array $node) use (&$controller): ?string {
+      'nodeDecorator' => static function (array $node): ?string {
         $arrayIcon = !empty($node['__children']) ? '<i class="fa-solid fa-caret-right"></i>' : '';
 
         if ($node['lvl'] === 0) {
@@ -100,8 +121,30 @@ class MenuController extends BaseController
           ';
       }
     ]);
+  }
+
+  /**
+   * 菜单管理首页
+   */
+  #[Route('/admin/platform/menu/index', name: 'platform_menu')]
+  public function index(EntityManagerInterface $em): Response
+  {
+    $menu = $this->buildMenuTree($em);
     return $this->render('admin/platform/menu/index.html.twig', [
       'menu' => $menu
+    ]);
+  }
+
+  /**
+   * 菜单树片段：SSE 收到菜单变更后局部刷新左侧菜单
+   * Menu tree fragment for SSE partial refresh of the left tree.
+   */
+  #[Route('/api/admin/platform/menu/tree', name: 'platform_menu_tree', methods: ['GET'])]
+  public function tree(EntityManagerInterface $em): Response
+  {
+    return new Response($this->buildMenuTree($em), 200, [
+      'Content-Type' => 'text/html; charset=UTF-8',
+      'Cache-Control' => 'no-store',
     ]);
   }
 
@@ -139,8 +182,11 @@ class MenuController extends BaseController
     try {
       $this->menuStaticGenerator->generateStaticMenu();
     } catch (\Throwable) {
+      $this->publishMenuUpdate('reorder');
       return $this->json(['ok' => true, 'static_menu' => false]);
     }
+
+    $this->publishMenuUpdate('reorder');
 
     return $this->json(['ok' => true, 'static_menu' => true]);
   }
@@ -176,7 +222,18 @@ class MenuController extends BaseController
           $this->addFlash('error', $e->getMessage());
       }
 
+      $this->publishMenuUpdate('create', (string) $menuPost->getId());
+
+      if ($request->isXmlHttpRequest()) {
+        return $this->json(['ok' => true, 'action' => 'create', 'id' => (string) $menuPost->getId()]);
+      }
+
       return $this->redirectToRoute('platform_menu');
+    }
+
+    if ($request->isXmlHttpRequest()) {
+      $html = $this->renderView('/admin/platform/menu/menuNew.html.twig', ['form' => $form->createView()]);
+      return $this->json(['ok' => false, 'html' => $html], 422);
     }
 
     $f =  $form->createView();
@@ -210,7 +267,18 @@ class MenuController extends BaseController
           $this->addFlash('error', $e->getMessage());
       }
 
+      $this->publishMenuUpdate('edit', (string) $menu->getId());
+
+      if ($request->isXmlHttpRequest()) {
+        return $this->json(['ok' => true, 'action' => 'edit', 'id' => (string) $menu->getId()]);
+      }
+
       return $this->redirectToRoute('platform_menu');
+    }
+
+    if ($request->isXmlHttpRequest()) {
+      $html = $this->renderView('/admin/platform/menu/menuNew.html.twig', ['form' => $form->createView()]);
+      return $this->json(['ok' => false, 'html' => $html], 422);
     }
 
     $f = $form->createView();

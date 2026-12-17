@@ -5,6 +5,9 @@ $(document).ready(async function () {
    */
   let choseMenus = [];
 
+  const emptyRightHtml = $('.right-content').html();
+  const treeUrl = $('#leftTree').attr('data-menu-tree-url') || '/api/admin/platform/menu/tree';
+
   // 菜单拖拽排序自动保存 / persist menu tree after drag & drop
   const reorderUrl = $('#leftTree').attr('data-menu-reorder-url') || '/api/admin/platform/menu/reorder';
   const reorderToken = $('#leftTree').attr('data-menu-reorder-token') || '';
@@ -73,45 +76,152 @@ $(document).ready(async function () {
     saveTimer = window.setTimeout(saveMenuOrder, 120);
   }
 
+  /**
+   * 记录当前展开的菜单节点，局部刷新后恢复展开状态
+   * Remember expanded menu nodes so a partial refresh keeps them open.
+   */
+  function collectOpenMenuIds() {
+    var open = {};
+    $('.department-tree-wrapper li').each(function () {
+      var $li = $(this);
+      var $sub = $li.children('ol.sub-tree-content').first();
+      if (!$sub.length || $sub.css('display') === 'none') { return; }
+      var id = String($li.children('.item-content').find('.tree-text-content').first().attr('id') || '');
+      if (id) { open[id] = true; }
+    });
+    return open;
+  }
+
+  function restoreOpenMenuIds(open) {
+    Object.keys(open).forEach(function (id) {
+      var $li = $('.department-tree-wrapper .tree-text-content')
+        .filter(function () { return String($(this).attr('id')) === id; })
+        .closest('li');
+      if (!$li.length) { return; }
+      $li.children('.tree-indent').show();
+      $li.children('ol.sub-tree-content').show();
+      $li.children('.item-content').find('.arrow-icon i')
+        .removeClass('fa-caret-right').addClass('fa-caret-down');
+    });
+  }
+
+  let refreshingTree = false;
+  let pendingTreeRefresh = false;
+
+  /**
+   * 通过局部 AJAX 请求刷新左侧菜单树（SSE 通知或菜单保存后调用）
+   * Refresh the left menu tree partially (triggered by SSE or after saving a menu).
+   */
+  function refreshMenuTree() {
+    if (refreshingTree) { pendingTreeRefresh = true; return; }
+    refreshingTree = true;
+    var openIds = collectOpenMenuIds();
+    $.ajax({ url: treeUrl, method: 'GET', dataType: 'html', cache: false })
+      .done(function (html) {
+        $('.department-tree-wrapper').html(html);
+        choseMenus = [];
+        restoreOpenMenuIds(openIds);
+        initMenuSortable();
+        lastTreeJson = JSON.stringify(collectMenuTree());
+      })
+      .fail(function () {
+        $.alert.error(t('menuJs.js9'));
+      })
+      .always(function () {
+        refreshingTree = false;
+        if (pendingTreeRefresh) {
+          pendingTreeRefresh = false;
+          refreshMenuTree();
+        }
+      });
+  }
+
+  /** 初始化菜单树拖拽 / initialize sortable on the current tree (re-run after refresh) */
+  function initMenuSortable() {
+    $(".sub-tree-content").sortable({
+      connectWith: ".sub-tree-content", // 允许在树之间拖动
+      handle: ".ef-group-filed-handler-wrapper", // 限定只能通过handle拖动
+      placeholder: "sortable-placeholder", // 拖动时显示的占位符
+      tolerance: "pointer", // 以鼠标指针为准
+      items: "> li", // 只允许拖动直接子元素li
+      start: function (event, ui) {
+        // 获取最近的祖先级 .sub-tree-content 的宽度
+        var parentWidth = ui.item.closest('.sub-tree-content').width();
+        ui.placeholder.css({
+          'min-width': parentWidth,
+          'min-height': '20px'
+        });
+        // 同样应用到被拖动的项上
+        ui.item.css('min-width', parentWidth);
+
+        ui.item.addClass("dragging");
+        $(".sortable-placeholder").css({
+          "height": ui.helper.outerHeight() // 占位符的高度与拖动项一致
+        });
+      },
+      stop: function (event, ui) {
+        ui.item.removeClass("dragging");
+        scheduleMenuSave();
+      },
+      update: function (event, ui) {
+        scheduleMenuSave();
+      },
+      receive: function (event, ui) {
+        scheduleMenuSave();
+      }
+    }).disableSelection();
+  }
+
+  initMenuSortable();
+
+  // SSE：监听菜单变更并局部刷新左侧菜单树 / subscribe to menu updates via Mercure (SSE)
+  if (window.EF && window.EF.Mercure && window.top === window.self) {
+    window.EF.Mercure.subscribe('/menu');
+    window.EF.Mercure.on('menu-updated', function () {
+      refreshMenuTree();
+    });
+  }
+
+  // 新建/编辑菜单表单：AJAX 提交，成功后局部刷新左侧菜单（不整页刷新）
+  // Create/edit menu forms: submit via AJAX and refresh the left tree partially.
+  $(document).on('submit', '.right-content form', function (e) {
+    e.preventDefault();
+    var $form = $(this);
+    $.ajax({
+      url: $form.attr('action') || window.location.href,
+      method: 'POST',
+      data: $form.serialize(),
+      dataType: 'json',
+      headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    }).done(function (res) {
+      if (res && res.ok) {
+        $.alert.success(t('menuJs.js7'));
+        $('.right-content').html(emptyRightHtml);
+        refreshMenuTree();
+      } else if (res && res.html) {
+        $('.right-content').html(res.html);
+      }
+    }).fail(function (xhr) {
+      var res = xhr.responseJSON;
+      if (res && res.html) {
+        $('.right-content').html(res.html);
+      } else {
+        $.alert.error(t('menuJs.js8'));
+      }
+    });
+  });
+
+  // 「返回」按钮：清空右侧表单回到空状态 / back button clears the right panel
+  $(document).on('click', '.js-menu-form-cancel', function (e) {
+    e.preventDefault();
+    $('.right-content').html(emptyRightHtml);
+  });
+
   $('.menu-title-button').on("click", function (e) {
     e.stopPropagation();
     let titleMenuId = $(this).attr('titleMenuId');
     $("#" + titleMenuId).show();
   });
-
-  // 初始化sortable
-  $(".sub-tree-content").sortable({
-    connectWith: ".sub-tree-content", // 允许在树之间拖动
-    handle: ".ef-group-filed-handler-wrapper", // 限定只能通过handle拖动
-    placeholder: "sortable-placeholder", // 拖动时显示的占位符
-    tolerance: "pointer", // 以鼠标指针为准
-    items: "> li", // 只允许拖动直接子元素li
-    start: function (event, ui) {
-      // 获取最近的祖先级 .sub-tree-content 的宽度
-      var parentWidth = ui.item.closest('.sub-tree-content').width();
-      ui.placeholder.css({
-        'min-width': parentWidth,
-        'min-height': '20px'
-      });
-      // 同样应用到被拖动的项上
-      ui.item.css('min-width', parentWidth);
-
-      ui.item.addClass("dragging");
-      $(".sortable-placeholder").css({
-        "height": ui.helper.outerHeight() // 占位符的高度与拖动项一致
-      });
-    },
-    stop: function (event, ui) {
-      ui.item.removeClass("dragging");
-      scheduleMenuSave();
-    },
-    update: function (event, ui) {
-      scheduleMenuSave();
-    },
-    receive: function (event, ui) {
-      scheduleMenuSave();
-    }
-  }).disableSelection(); // 禁用文本选择，增强用户体验
 
   $("body").on("click", ".sub-tree-content .node-name", function (e) {
     $(this).siblings(".org-icon").find(".ef-checkbox").trigger("click");
@@ -132,8 +242,6 @@ $(document).ready(async function () {
         // 移除取消选中的菜单信息
         choseMenus = choseMenus.filter(menu => menu.id !== menuId);
     }
-
-    console.log(choseMenus); // 查看选中的菜单信息
   });
 
   const route = new Route();
@@ -171,4 +279,4 @@ $(document).ready(async function () {
       }
     })
   })
-})
+});

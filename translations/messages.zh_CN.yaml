@@ -3806,3 +3806,6 @@ basicConfig.addCountryHint: '仅列出尚未添加的国家；添加后会自动
 basicConfig.allCountriesAdded: '所有国家都已添加。'
 menuJs.js5: '菜单顺序已保存'
 menuJs.js6: '菜单顺序保存失败，页面将刷新恢复'
+menuJs.js7: '菜单已保存'
+menuJs.js8: '菜单保存失败'
+menuJs.js9: '菜单树刷新失败，请刷新页面重试'

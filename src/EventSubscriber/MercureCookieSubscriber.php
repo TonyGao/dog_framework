@@ -46,6 +46,7 @@ class MercureCookieSubscriber implements EventSubscriberInterface
             'https://enterprise.local/user/' . $userId . '/export',
             '/user/' . $userId . '/*',
             '/entity/*', // 允许同步实体变更
+            '/menu', // 菜单树实时更新 / live menu tree updates
         ];
 
         // 签发 JWT
