@@ -65,3 +65,7 @@ Input1 span 的 contentId 为 Select2的id，Select2的parentId是Input1的id
 
 允许清除，默认可清除，当单选时鼠标hover到Input1和Input1为点击激活状态将Input1的图标替换为
 关闭图标。
+
+## 关键字筛选与中文输入法（IME）
+
+输入关键字后的防抖时机、IME 合成保护，以及人员/部门/范围选择器远程搜索实现的对照，见 [`select-keyword-ime.md`](./select-keyword-ime.md)。
