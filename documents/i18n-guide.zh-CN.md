@@ -38,10 +38,11 @@ This guide explains the conventions to follow when contributing UI text, templat
 
 ## 5. 语言 / Locales
 
-- 支持的语言在 `config/services.yaml` → `app.supported_locales` 配置。
+- 支持的语言在 `config/services.yaml` → `app.supported_locales` 配置；`LocaleCatalog` 同时自动发现 `translations/messages.<locale>.yaml`，新语言包无需改配置即可生效。
 - 默认语言/时区：`.env` → `APP_LOCALE`、`APP_TIMEZONE`（Caddyfile 设 `date.timezone` / `intl.default_locale`）。
-- 请求语言解析顺序：`?_locale=` → 会话偏好 → **系统基础配置的默认语言**（系统设置 → 系统基础配置 → 默认语言，存于 `sys_basic_config`）→ 框架默认值（`APP_LOCALE`）。`LocaleSubscriber` 只接受 `app.supported_locales` 中的值。
-- 新增语言：加入 `app.supported_locales`、创建 `messages.<locale>.yaml`、扩展 admin 语言下拉。
+- 请求语言解析顺序：`?_locale=` → 会话偏好 → **系统基础配置的默认语言**（系统设置 → 系统基础配置 → 默认语言，存于 `sys_basic_config`）→ 框架默认值（`APP_LOCALE`）。`LocaleSubscriber` 只接受语言目录中的值（精确匹配或同语种前缀，如 `pt_PT` → `pt_BR`、`en_US` → `en`）。
+- 新增语言：创建 `translations/messages.<locale>.yaml`，或运行 `php bin/console ef:i18n:translate <locale>` 由 AI 以 `messages.en.yaml` 为源补齐缺失键；admin 语言下拉由 `ef_supported_locales()` 动态生成。
+- 国家档案自动补全：添加/自动补全支持国家时，`CountryProfileEnricher` 会调用 `LanguagePackTranslator::ensurePack()` 检查该国 locale；同语种还没有语言包时自动调用 AI 翻译并生成 `messages.<locale>.yaml`（失败不阻塞国家添加，并给出 warning flash），随后由 `LocaleCatalog` 发现。
 
 ## 6. 源码注释与文档 / Source comments & docs
 

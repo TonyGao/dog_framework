@@ -8,6 +8,7 @@ use App\Repository\System\AuditLogRepository;
 use App\Service\System\AddressPreviewSamples;
 use App\Service\System\AuditService;
 use App\Service\System\CountryProfileDefaults;
+use App\Service\System\CountryProfileEnricher;
 use App\Service\System\SystemBasicConfigService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -83,6 +84,7 @@ class SystemBasicConfigController extends AbstractController
             $addressPreviewSamples[$code] = [
                 'zh_CN' => AddressPreviewSamples::sample($code, 'zh_CN'),
                 'en' => AddressPreviewSamples::sample($code, 'en'),
+                'pt_BR' => AddressPreviewSamples::sample($code, 'pt_BR'),
             ];
         }
         $addressPreviewData = [
@@ -90,6 +92,7 @@ class SystemBasicConfigController extends AbstractController
             'generic' => [
                 'zh_CN' => AddressPreviewSamples::generic('zh_CN'),
                 'en' => AddressPreviewSamples::generic('en'),
+                'pt_BR' => AddressPreviewSamples::generic('pt_BR'),
             ],
         ];
         $addressPreview = AddressPreviewSamples::render(
@@ -129,7 +132,7 @@ class SystemBasicConfigController extends AbstractController
     }
 
     #[Route('/save', name: 'admin_system_basic_save', methods: ['POST'])]
-    public function save(Request $request, SystemBasicConfigService $configService, CityDataImporter $importer, AuditService $audit): Response
+    public function save(Request $request, SystemBasicConfigService $configService, CityDataImporter $importer, AuditService $audit, CountryProfileEnricher $enricher): Response
     {
         if (!$this->isCsrfTokenValid('system_basic_config', (string) $request->request->get('_token'))) {
             $this->addFlash('error', 'basicConfig.invalidToken');
@@ -216,7 +219,8 @@ class SystemBasicConfigController extends AbstractController
 
                 return $this->redirectToRoute('admin_system_basic');
             }
-            $configService->addSupportedCountry($newCountry, CountryProfileDefaults::for($newCountry, $current), $user);
+            $enriched = $enricher->enrich($newCountry, $current);
+            $configService->addSupportedCountry($newCountry, $enriched['profile'], $user);
             $supported = $configService->supportedCountryCodes();
             if (!CountryRegionOptions::hasCityData($newCountry)) {
                 try {
@@ -228,9 +232,39 @@ class SystemBasicConfigController extends AbstractController
             } else {
                 $this->addFlash('success', 'basicConfig.countryAdded');
             }
-            $audit->log('create_country', 'SystemBasicConfig', ['country' => $newCountry]);
+            $audit->log('create_country', 'SystemBasicConfig', [
+                'country' => $newCountry,
+                'profile_source' => $enriched['source'],
+                'language_pack' => $enriched['language_pack']['status'] ?? null,
+                'language_locale' => $enriched['language_pack']['locale'] ?? null,
+            ]);
+            $this->flashLanguagePackStatus($enriched['language_pack'] ?? []);
 
             return $this->redirectToRoute('admin_system_basic');
+        }
+
+        $enrichCountry = strtoupper(trim((string) $request->request->get('enrich_country', '')));
+        if ('' !== $enrichCountry) {
+            if (!preg_match('/^[A-Z]{2}$/', $enrichCountry) || !\in_array($enrichCountry, $supported, true)) {
+                $this->addFlash('error', 'basicConfig.invalidCountry');
+
+                return $this->redirectToRoute('admin_system_basic');
+            }
+            $enriched = $enricher->enrich($enrichCountry, $current);
+            $configService->saveCountryProfile($enrichCountry, $enriched['profile'], $user);
+            $audit->log('enrich_country_profile', 'SystemBasicConfig', [
+                'country' => $enrichCountry,
+                'profile_source' => $enriched['source'],
+                'language_pack' => $enriched['language_pack']['status'] ?? null,
+                'language_locale' => $enriched['language_pack']['locale'] ?? null,
+            ]);
+            $this->addFlash(
+                'ai' === $enriched['source'] ? 'success' : 'warning',
+                'ai' === $enriched['source'] ? 'basicConfig.countryProfileEnrichedAi' : 'basicConfig.countryProfileEnrichedDefaults'
+            );
+            $this->flashLanguagePackStatus($enriched['language_pack'] ?? []);
+
+            return $this->redirectToRoute('admin_system_basic', ['country' => $enrichCountry]);
         }
 
         $locale = (string) ($current['default_locale'] ?? \Locale::getDefault());
@@ -379,6 +413,21 @@ class SystemBasicConfigController extends AbstractController
         $this->addFlash('success', 'basicConfig.saved');
 
         return $this->redirectToRoute('admin_system_basic');
+    }
+
+    /**
+     * 语言包 AI 生成结果提示 / flash the AI language pack generation result.
+     *
+     * @param array{locale?: string, status?: string} $languagePack
+     */
+    private function flashLanguagePackStatus(array $languagePack): void
+    {
+        $status = (string) ($languagePack['status'] ?? '');
+        if ('generated' === $status) {
+            $this->addFlash('success', 'basicConfig.languagePackGenerated');
+        } elseif ('failed' === $status) {
+            $this->addFlash('warning', 'basicConfig.languagePackFailed');
+        }
     }
 
     /**

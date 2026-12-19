@@ -38,10 +38,11 @@ This guide explains the conventions to follow when contributing UI text, templat
 
 ## 5. Locales / 语言
 
-- Supported locales are configured in `config/services.yaml` → `app.supported_locales`.
+- Supported locales are configured in `config/services.yaml` → `app.supported_locales`; `LocaleCatalog` also auto-discovers every `translations/messages.<locale>.yaml`, so newly generated packs become available without editing config.
 - Default locale / timezone: `.env` → `APP_LOCALE`, `APP_TIMEZONE` (Caddyfile sets `date.timezone` / `intl.default_locale`).
-- Request locale order: `?_locale=` → session preference → **system basic configuration default locale** (`系统设置 → 系统基础配置 → 默认语言`, stored in `sys_basic_config`) → framework default (`APP_LOCALE`). `LocaleSubscriber` applies it only when the value is in `app.supported_locales`.
-- Add a new language: add the locale to `app.supported_locales`, create `messages.<locale>.yaml`, and extend the admin language dropdown.
+- Request locale order: `?_locale=` → session preference → **system basic configuration default locale** (`系统设置 → 系统基础配置 → 默认语言`, stored in `sys_basic_config`) → framework default (`APP_LOCALE`). `LocaleSubscriber` applies it only when the value is in the locale catalog (exact match or base-language prefix, e.g. `pt_PT` → `pt_BR`, `en_US` → `en`).
+- Add a new language: create `translations/messages.<locale>.yaml` (or run `php bin/console ef:i18n:translate <locale>` to AI-translate missing keys from `messages.en.yaml`). The admin language dropdown is rendered from `ef_supported_locales()`.
+- Country profile enrichment: adding/enriching a supported country calls `LanguagePackTranslator::ensurePack()` for the profile locale; if the base language has no pack yet it translates and writes `messages.<locale>.yaml` (failure never blocks country creation, a warning flash is shown), and `messages.<locale>.yaml` is then picked up by `LocaleCatalog`.
 
 ## 6. Source comments & docs / 源码注释与文档
 

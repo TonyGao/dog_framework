@@ -115,18 +115,32 @@ final class AddressPreviewSamples
             'zh_CN' => ['region' => '中区', 'city' => '新加坡', 'district' => '市中心', 'detail' => '滨海大道 1 号'],
             'en' => ['region' => 'Central Region', 'city' => 'Singapore', 'district' => 'Downtown Core', 'detail' => '1 Marina Boulevard'],
         ],
+        'BR' => [
+            'zh_CN' => ['region' => '圣保罗州', 'city' => '圣保罗', 'district' => '贝拉维斯塔区', 'detail' => '保利斯塔大道 1000 号'],
+            'en' => ['region' => 'São Paulo', 'city' => 'São Paulo', 'district' => 'Bela Vista', 'detail' => '1000 Avenida Paulista'],
+            'pt_BR' => ['region' => 'São Paulo', 'city' => 'São Paulo', 'district' => 'Bela Vista', 'detail' => 'Avenida Paulista, 1000'],
+        ],
     ];
 
     /** @var array<string, array{region: string, city: string, district: string, detail: string}> */
     private const GENERIC = [
         'zh_CN' => ['region' => '示例省', 'city' => '示例市', 'district' => '示例区', 'detail' => '示例路 1 号'],
         'en' => ['region' => 'Example State', 'city' => 'Example City', 'district' => 'Example District', 'detail' => '1 Example Street'],
+        'pt_BR' => ['region' => 'Estado de Exemplo', 'city' => 'Cidade de Exemplo', 'district' => 'Bairro de Exemplo', 'detail' => 'Rua Exemplo, 1'],
     ];
 
     /** 归一化到预览支持的语言键 / normalize to the preview language keys. */
     public static function localeKey(?string $locale): string
     {
-        return str_starts_with(strtolower(trim((string) $locale)), 'zh') ? 'zh_CN' : 'en';
+        $locale = strtolower(trim((string) $locale));
+        if (str_starts_with($locale, 'zh')) {
+            return 'zh_CN';
+        }
+        if (str_starts_with($locale, 'pt')) {
+            return 'pt_BR';
+        }
+
+        return 'en';
     }
 
     /**

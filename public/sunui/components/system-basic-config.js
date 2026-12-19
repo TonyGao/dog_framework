@@ -39,7 +39,10 @@
     }
 
     function previewLanguage(locale) {
-      return String(locale || '').toLowerCase().indexOf('zh') === 0 ? 'zh_CN' : 'en';
+      var value = String(locale || '').toLowerCase();
+      if (value.indexOf('zh') === 0) { return 'zh_CN'; }
+      if (value.indexOf('pt') === 0) { return 'pt_BR'; }
+      return 'en';
     }
 
     function fallbackCountryName(code) {
@@ -54,7 +57,7 @@
       if (!code) { return ''; }
       try {
         if (window.Intl && typeof window.Intl.DisplayNames === 'function') {
-          var displayLocale = lang === 'zh_CN' ? 'zh-CN' : 'en';
+          var displayLocale = lang === 'zh_CN' ? 'zh-CN' : (lang === 'pt_BR' ? 'pt-BR' : 'en');
           var name = new window.Intl.DisplayNames([displayLocale], { type: 'region' }).of(code);
           if (name && name !== code) { return name; }
         }

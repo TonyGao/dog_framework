@@ -4,6 +4,7 @@ parameters:
   app.supported_locales:
     - 'zh_CN'
     - 'en'
+    - 'pt_BR'
   page_limit: 12
   # 缓存监听器配置
   app.cache_watched_entities:

@@ -125,8 +125,9 @@
 										<i class="fa-solid fa-angle-right"></i>
 									</div>
 									<div class="dropdown-menu">
-										<a href="{{ path(app.request.attributes.get('_route'), app.request.attributes.get('_route_params')|merge(app.request.query.all)|merge({'_locale': 'zh_CN'})) }}" class="dropdown-item">{{ "layout.language.zh"|trans }}</a>
-										<a href="{{ path(app.request.attributes.get('_route'), app.request.attributes.get('_route_params')|merge(app.request.query.all)|merge({'_locale': 'en'})) }}" class="dropdown-item">{{ "layout.language.en"|trans }}</a>
+										{% for locale in ef_supported_locales() %}
+										<a href="{{ path(app.request.attributes.get('_route'), app.request.attributes.get('_route_params')|merge(app.request.query.all)|merge({'_locale': locale.value})) }}" class="dropdown-item">{{ locale.label }}</a>
+										{% endfor %}
 									</div>
 								</div>
 								<div class="dropdown-divider" style="margin: 0!important;"></div>

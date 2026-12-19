@@ -3,6 +3,7 @@
 namespace App\Tests\App\EventSubscriber;
 
 use App\EventSubscriber\LocaleSubscriber;
+use App\Service\System\LocaleCatalog;
 use App\Service\System\SystemBasicConfigService;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -19,7 +20,7 @@ class LocaleSubscriberTest extends TestCase
         $config = $this->createMock(SystemBasicConfigService::class);
         $config->method('getConfig')->willReturn(['default_locale' => $defaultLocale]);
 
-        return new LocaleSubscriber(['zh_CN', 'en'], 'UTC', $config);
+        return new LocaleSubscriber(new LocaleCatalog(dirname(__DIR__, 3), ['zh_CN', 'en']), 'UTC', $config);
     }
 
     private function event(Request $request): RequestEvent
@@ -40,6 +41,17 @@ class LocaleSubscriberTest extends TestCase
         $request = Request::create('/');
         $this->subscriber('en')->onKernelRequest($this->event($request));
 
+        self::assertSame('en', $request->getLocale());
+    }
+
+    public function testPortugueseAndRegionalLocalesNormalizeToSupportedLocale(): void
+    {
+        $request = Request::create('/');
+        $this->subscriber('pt_BR')->onKernelRequest($this->event($request));
+        self::assertSame('pt_BR', $request->getLocale());
+
+        $request = Request::create('/');
+        $this->subscriber('en_US')->onKernelRequest($this->event($request));
         self::assertSame('en', $request->getLocale());
     }
 

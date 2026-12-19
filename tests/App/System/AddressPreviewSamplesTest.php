@@ -21,6 +21,10 @@ class AddressPreviewSamplesTest extends TestCase
 
         $usZh = AddressPreviewSamples::sample('US', 'zh_CN');
         self::assertSame('加利福尼亚州', $usZh['region']);
+
+        $brPt = AddressPreviewSamples::sample('BR', 'pt_BR');
+        self::assertSame('Avenida Paulista, 1000', $brPt['detail']);
+        self::assertSame('Brasil São Paulo Avenida Paulista, 1000', AddressPreviewSamples::render('{country} {city} {detail}', 'BR', 'pt_BR'));
     }
 
     public function testUnknownCountryUsesGenericSample(): void
@@ -30,6 +34,13 @@ class AddressPreviewSamplesTest extends TestCase
 
         $zh = AddressPreviewSamples::sample('TH', 'zh_CN');
         self::assertSame('示例省', $zh['region']);
+    }
+
+    public function testBrazilSampleIsAvailable(): void
+    {
+        $en = AddressPreviewSamples::sample('BR', 'en');
+        self::assertSame('São Paulo', $en['city']);
+        self::assertSame('1000 Avenida Paulista', $en['detail']);
     }
 
     public function testRenderReplacesTokensAndCollapsesSpaces(): void

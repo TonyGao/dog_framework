@@ -2,6 +2,7 @@
 
 namespace App\Controller\Admin\Option;
 
+use App\Service\System\LocaleCatalog;
 use App\Controller\BaseController;
 use App\Service\Organization\Option\OptionConfig;
 use App\Service\Organization\Option\OptionSetService;
@@ -17,7 +18,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 class OptionSetController extends BaseController
 {
     #[Route('/admin/system/option', name: 'admin_option_index')]
-    public function index(OptionSetService $service, OptionConfig $config): Response
+    public function index(OptionSetService $service, OptionConfig $config, LocaleCatalog $localeCatalog): Response
     {
         $sets = $service->listSets();
 
@@ -29,7 +30,7 @@ class OptionSetController extends BaseController
 
         $defaultLocale = $config->defaultLocale();
         $locales = array_values(array_filter(
-            (array) $this->getParameter('app.supported_locales'),
+            $localeCatalog->getSupportedLocales(),
             static fn ($l) => $l !== $defaultLocale
         ));
 

@@ -2,12 +2,16 @@
 
 namespace App\Service\System;
 
+use Symfony\Component\Intl\Currencies;
+use Symfony\Component\Intl\Timezones;
+
 /**
  * 国家档案默认值 / Default country profile values.
  *
- * 主要国家给出语言、货币、时区、电话区号与地址必填规则；其它国家回退到系统默认值。
+ * 主要国家给出语言、货币、时区、电话区号与地址必填规则；其它国家优先从
+ * symfony/intl 推导货币/时区，推导不到的再回退到系统默认值。
  * Major countries provide locale, currency, time zone, phone code and address requirements;
- * other countries fall back to the system defaults.
+ * other countries derive currency/time zone from symfony/intl before falling back to system defaults.
  */
 final class CountryProfileDefaults
 {
@@ -38,6 +42,21 @@ final class CountryProfileDefaults
         'JP' => ['locale' => 'ja_JP', 'currency' => 'JPY', 'timezone' => 'Asia/Tokyo', 'phone_code' => '+81', 'postal_pattern' => '^\\d{3}-\\d{4}$'],
         'KR' => ['locale' => 'ko_KR', 'currency' => 'KRW', 'timezone' => 'Asia/Seoul', 'phone_code' => '+82', 'postal_pattern' => '^\\d{5}$'],
         'SG' => ['locale' => 'en_SG', 'currency' => 'SGD', 'timezone' => 'Asia/Singapore', 'phone_code' => '+65', 'state_required' => false, 'postal_pattern' => '^\\d{6}$'],
+        'BR' => ['locale' => 'pt_BR', 'currency' => 'BRL', 'timezone' => 'America/Sao_Paulo', 'phone_code' => '+55', 'postal_pattern' => '^\\d{5}-?\\d{3}$'],
+    ];
+
+    /** @var array<string, string> 多时区国家的常用主时区 / primary timezone for multi-zone countries */
+    private const PRIMARY_TIMEZONES = [
+        'BR' => 'America/Sao_Paulo',
+        'US' => 'America/New_York',
+        'CA' => 'America/Toronto',
+        'AU' => 'Australia/Sydney',
+        'NZ' => 'Pacific/Auckland',
+        'RU' => 'Europe/Moscow',
+        'MX' => 'America/Mexico_City',
+        'ID' => 'Asia/Jakarta',
+        'AR' => 'America/Argentina/Buenos_Aires',
+        'CL' => 'America/Santiago',
     ];
 
     /**
@@ -59,7 +78,37 @@ final class CountryProfileDefaults
             'postal_pattern' => '',
         ];
 
+        self::applyIntlDefaults($country, $base);
+
         return array_merge($base, self::PROFILES[$country] ?? []);
+    }
+
+    /**
+     * 从 symfony/intl 推导货币与主时区 / derive currency and primary timezone from symfony/intl.
+     *
+     * @param array<string, mixed> $base
+     */
+    private static function applyIntlDefaults(string $country, array &$base): void
+    {
+        try {
+            $currencies = Currencies::forCountry($country);
+            if ($currencies !== [] && Currencies::exists($currencies[0])) {
+                $base['currency'] = $currencies[0];
+            }
+        } catch (\Throwable) {
+            // 无 Intl 数据时保留回退值 / keep fallback when Intl has no data
+        }
+
+        try {
+            $zones = Timezones::forCountryCode($country);
+            if (isset(self::PRIMARY_TIMEZONES[$country])) {
+                $base['timezone'] = self::PRIMARY_TIMEZONES[$country];
+            } elseif ($zones !== [] && Timezones::exists($zones[0])) {
+                $base['timezone'] = $zones[0];
+            }
+        } catch (\Throwable) {
+            // 无 Intl 数据时保留回退值 / keep fallback when Intl has no data
+        }
     }
 
     /** @return string[] */

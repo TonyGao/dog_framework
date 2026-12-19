@@ -1,0 +1,3677 @@
+# Auto-translated language pack (pt_BR)
+action.cancel: Cancelar
+action.confirm: Confirmar
+action.save: Salvar
+action.saving: Salvando...
+action.edit_success: 'Atualizado com sucesso'
+action.reselect: 'Selecionar novamente'
+action.add: Adicionar
+action.import: 'Importar Funcionário'
+action.clear: Limpar
+action.search: Pesquisar
+employee.error.duplicate_email: 'Este endereço de e-mail já está em uso. Use um diferente.'
+employee.error.duplicate_username: 'Este nome de usuário já está em uso. Escolha outro.'
+employee.error.duplicate_employee_no: 'Este número de funcionário já existe. Use um diferente.'
+employee.error.duplicate_field: 'As informações enviadas entram em conflito com um registro existente. Verifique e tente novamente.'
+employee.error.create_failed: 'Falha ao criar funcionário. Tente novamente mais tarde.'
+employee.gender_value.male: Masculino
+employee.gender_value.female: Feminino
+employee.avatar.edit.title: 'Editar Avatar'
+employee.avatar.drop_hint: 'Clique ou arraste a imagem aqui'
+employee.edit_drawer.account_details: 'Detalhes da Conta'
+employee.edit_drawer.profile_picture: 'Foto de Perfil'
+employee.edit_drawer.upload_image: 'Enviar Imagem'
+employee.edit_drawer.remove: Remover
+employee.edit_drawer.profile_picture_format: 'Suporta apenas: PNG, JPEG, JPG (menos de 500KB)'
+employee.edit_drawer.send_verification_mail: 'Enviar E-mail de Verificação'
+employee.edit_drawer.user_account_status: 'Status da Conta do Usuário'
+employee.edit_drawer.user_account_status_desc: 'Ativar ou desativar o status da conta do usuário'
+employee.edit_drawer.save_changes: 'Salvar Alterações'
+employee.list.customize_columns: 'Personalizar Colunas'
+employee.list.title: 'Lista de Funcionários'
+employee.list.search_department: 'Pesquisar Departamento'
+employee.list.header: 'Lista de Funcionários'
+employee.list.search_placeholder: Pesquisar...
+employee.list.selected: Selecionados
+employee.list.filter_conditions: 'Condições de Filtro'
+employee.stats.total_employees: 'Total de Funcionários'
+employee.stats.active_employees: 'Funcionários Ativos'
+employee.stats.total_departments: 'Total de Departamentos'
+employee.stats.average_tenure: 'Tempo Médio de Casa'
+employee.stats.year_unit: anos
+employee.stats.increase_last_month: 'Aumento em relação ao mês passado'
+employee.stats.decrease_yesterday: 'Queda em relação a ontem'
+employee.stats.increase_last_year: 'Aumento em relação ao ano passado'
+employee.filter.all: 'Todos os Funcionários'
+employee.filter.active: Ativos
+employee.filter.inactive: Inativo
+employee.filter.pending: 'Não verificado'
+employee.filter.include_sub: 'Incluir subdepartamentos'
+employee.filter.toggle: Filtrar
+employee.action.cancel: Cancelar
+employee.action.confirm: Confirmar
+employee.action.filter: Filtrar
+employee.action.export: Exportar
+employee.action.import: Importar
+employee.action.delete: Excluir
+employee.action.clear: Limpar
+employee.view.list: 'Visualização em lista'
+employee.view.card: 'Visualização em cartões'
+employee.field.name: Nome
+employee.field.email: E-mail
+employee.field.mobile: Celular
+employee.field.employee_no: 'Nº do funcionário'
+employee.field.department: Departamento
+employee.field.company: Empresa
+employee.field.manager: Gestor
+employee.field.position: Cargo
+employee.field.status: Status
+employee.field.employment_status: 'Situação de emprego'
+employee.field.work_status: 'Situação de trabalho'
+employee.field.account_status: 'Situação da conta'
+employee.field.entry_date: 'Data de admissão'
+employee.field.gender: Gênero
+employee.field.gender_value.male: Masculino
+employee.field.gender_value.female: Feminino
+employee.field.birth_date: 'Data de nascimento'
+employee.field.id_card: RG
+employee.field.english_name: 'Nome em inglês'
+employee.field.username: 'Nome de usuário'
+employee.field.education: Escolaridade
+employee.field.no_position: 'Sem cargo'
+employee.employment_status.active: Ativo
+employee.employment_status.inactive: Inativo
+employee.employment_status.probation: 'Período de experiência'
+employee.work_status.working: Trabalhando
+employee.work_status.vacation: Férias
+employee.work_status.business_trip: 'Viagem a trabalho'
+employee.work_status.out_of_office: 'Fora do escritório'
+employee.work_status.in_meeting: 'Em reunião'
+employee.account_status.enabled: Ativada
+employee.account_status.disabled: Desativada
+employee.status.active: Ativo
+employee.status.inactive: Inativo
+employee.status.vacation: Férias
+employee.status.probation: 'Período de experiência'
+employee.status_value.active: Ativo
+employee.status_value.inactive: Inativo
+employee.status_value.vacation: Férias
+employee.status_value.probation: 'Período de experiência'
+employee.gender.male: Masculino
+employee.gender.female: Feminino
+employee.education.unknown: Desconhecido
+employee.education.junior_high: 'Ensino Fundamental'
+employee.education.senior_high: 'Ensino Médio'
+employee.education.secondary: 'Ensino Secundário'
+employee.education.associate: Tecnólogo
+employee.education.bachelor: Bacharelado
+employee.education.master: Mestrado
+employee.education.phd: Doutorado
+employee.education.mba: MBA
+employee.education.emba: EMBA
+employee.detail.title: 'Detalhes do Funcionário'
+employee.detail.breadcrumb.employee: Funcionário
+employee.detail.breadcrumb.detail: 'Detalhes do Funcionário'
+employee.detail.action.edit: Editar
+employee.detail.action.edit_success: 'Funcionário atualizado com sucesso'
+employee.detail.action.deactivate: Desativar
+employee.detail.action.clear_passkey: 'Limpar Chave de Acesso'
+employee.detail.action.clear_passkey_confirm: 'Tem certeza de que deseja limpar todas as chaves de acesso deste usuário? Esta ação não pode ser desfeita.'
+employee.detail.action.calendar: Calendário
+employee.detail.action.whatsapp: WhatsApp
+employee.detail.profile.id: 'ID do Funcionário'
+employee.detail.profile.date_joined: 'Data de Admissão'
+employee.detail.profile.email: 'Endereço de e-mail'
+employee.detail.profile.phone: 'Número de Telefone'
+employee.detail.profile.company: Empresa
+employee.detail.profile.department: Departamento
+employee.detail.profile.manager: 'Gestor Direto'
+employee.detail.profile.contract_doc: 'Documento do Contrato'
+employee.detail.stats.title: 'Estatísticas do Funcionário'
+employee.detail.stats.total_payout: 'Pagamento Total'
+employee.detail.stats.base_pay: 'Salário Base'
+employee.detail.stats.overtime: 'Horas Extras'
+employee.detail.stats.total_time: 'Tempo Total Trabalhado'
+employee.detail.stats.reimbursement: Reembolso
+employee.detail.stats.details: Detalhes
+employee.detail.stats.achievement: Conquista
+employee.detail.stats.veteran: Veterano
+employee.detail.info.title: 'Informações Detalhadas'
+employee.detail.info.personal.title: 'Informações Pessoais'
+employee.detail.info.personal.gender: Gênero
+employee.detail.info.personal.dob: 'Data de Nascimento'
+employee.detail.info.personal.id_card: 'Documento de Identidade'
+employee.detail.info.personal.address: 'Endereço de Contato'
+employee.detail.info.org.title: 'Informações da Organização'
+employee.detail.info.education.title: 'Formação e Trabalho'
+employee.detail.info.education.degree: Escolaridade
+employee.detail.info.education.school: 'Instituição de Ensino'
+employee.detail.info.education.major: Curso
+employee.detail.info.education.graduation: 'Data de Formatura'
+employee.detail.info.emergency.title: 'Contato de Emergência'
+employee.detail.info.emergency.contact_name: 'Nome do Contato'
+employee.detail.info.emergency.phone: Telefone
+employee.detail.info.account.title: 'Informações da Conta'
+employee.detail.info.account.username: 'Nome de Usuário'
+employee.detail.info.account.last_login: 'Último Acesso'
+employee.detail.info.account.direct_reports: 'Subordinados Diretos'
+employee.detail.tasks.title: 'Tarefas Ativas'
+employee.detail.activity.title: Atividade
+employee.detail.activity.security.title: Segurança
+employee.detail.activity.security.reset: 'Redefinir Senha'
+employee.detail.activity.security.passkey: 'Registrar Chave de Acesso'
+employee.detail.tab.stats: Estatísticas
+employee.detail.tab.tasks: Tarefas
+employee.detail.tab.logs: Registros
+employee.detail.log.event: Evento
+employee.detail.log.time: Hora
+employee.detail.log.ip: IP
+employee.detail.log.browser: Navegador
+employee.onboarding.title: 'Integração de Funcionário'
+employee.onboarding.steps.basic_info: 'Informações Básicas'
+employee.onboarding.steps.job_info: 'Informações do Cargo'
+employee.onboarding.steps.account_info: 'Informações da Conta'
+employee.onboarding.steps.complete: Concluir
+employee.onboarding.basic_info.title: 'Informações Básicas'
+employee.onboarding.basic_info.english_name: 'Nome em Inglês'
+employee.onboarding.basic_info.id_type: 'Tipo de Documento'
+employee.onboarding.basic_info.id_number: 'Número do Documento'
+employee.onboarding.job_info.title: 'Informações do Cargo'
+employee.onboarding.job_info.employee_no: 'Número do Funcionário'
+employee.onboarding.job_info.status: Status
+employee.onboarding.job_info.hire_date: 'Data de Admissão'
+employee.onboarding.job_info.company: Empresa
+employee.onboarding.job_info.department: Departamento
+employee.onboarding.job_info.position: Cargo
+employee.onboarding.job_info.manager: 'Gestor Direto'
+employee.onboarding.account_info.title: 'Informações da Conta'
+employee.onboarding.account_info.username: 'Nome de Usuário'
+employee.onboarding.account_info.password: Senha
+employee.onboarding.account_info.roles: Funções
+employee.onboarding.account_info.is_active: 'Está Ativo'
+employee.onboarding.complete_step.success: 'Processo de integração do funcionário concluído com sucesso.'
+employee.onboarding.complete_step.view_profile: 'Ver Perfil do Funcionário'
+employee.onboarding.complete_step.onboard_another: 'Integrar Outro Funcionário'
+employee.onboarding.action.cancel: Cancelar
+employee.onboarding.action.prev: Anterior
+employee.onboarding.action.next: Próximo
+employee.onboarding.action.submit: Enviar
+employee.onboarding.action.back_to_list: 'Voltar à Lista de Funcionários'
+employee.onboarding.action.continue_add: 'Continuar Adicionando'
+employee.onboarding.placeholder.input: 'Por favor, insira %label%'
+employee.onboarding.placeholder.select: 'Por favor, selecione %label%'
+layout.user.settings: Configurações
+layout.user.language: Idioma
+layout.user.logout: Sair
+layout.language.zh: Chinês
+layout.language.en: Inglês
+pagination.info: 'Mostrando {start} a {end} de {total} registros'
+pagination.per_page: 'Por página'
+setup.password.title: 'Definir uma Nova Senha'
+setup.password.subtitle: 'Sua conta precisa de uma atualização de senha.<br>Por favor, crie uma senha forte para continuar.'
+setup.password.new_password: 'Nova Senha'
+setup.password.confirm_password: 'Confirmar Senha'
+setup.password.update_btn: 'Atualizar Senha'
+setup.password.placeholder.min_chars: 'Pelo menos 8 caracteres'
+setup.password.placeholder.re_enter: 'Digite sua senha novamente'
+setup.passkey.title: 'Registrar Chave de Acesso'
+setup.passkey.subtitle: 'Reforce a segurança da sua conta com uma chave de acesso.<br>Use Touch ID, Face ID ou uma chave de segurança.'
+setup.passkey.register_btn: 'Registrar Chave de Acesso'
+setup.passkey.processing: Processando...
+setup.passkey.success: 'Chave de acesso registrada com sucesso! Redirecionando...'
+setup.passkey.error.options: 'Falha ao obter as opções de registro'
+setup.passkey.error.register: 'Falha no registro'
+setup.passkey.error.general: 'Ocorreu um erro durante o registro.'
+setup.flash.password_mismatch: 'As duas senhas não coincidem.'
+setup.flash.password_length: 'A senha deve ter pelo menos 8 caracteres.'
+setup.flash.password_updated: 'Senha atualizada com sucesso. Em seguida, configure uma chave de acesso.'
+security.reset_password.title: 'Redefina sua senha'
+security.reset_password.new_password_label: Senha
+security.reset_password.confirm_password_label: 'Confirmar senha'
+security.reset_password.min_length_hint: 'Deve ter pelo menos 8 caracteres'
+security.reset_password.match_hint: 'As duas senhas devem coincidir'
+security.reset_password.reset_button: Redefinir
+security.reset_password.cancel_button: Cancelar
+security.reset_password.page_title: 'Redefinir Senha'
+security.reset_password.select_method: 'Selecione um método de verificação para redefinir sua senha:'
+security.reset_password.send_email_link: 'Enviar E-mail de Redefinição para o E-mail'
+security.reset_password.send_sms_code: 'Enviar Código de Verificação para o Telefone'
+security.reset_password.answer_question: 'Responder à Pergunta de Segurança'
+security.reset_password.use_passkey: 'Verificar com Chave de Acesso'
+security.reset_password.next_step: Próximo
+security.reset_password.back_to_login: 'Voltar ao Login'
+security.reset_password.email_sent: 'Código de verificação enviado para %email% (Simulação: %code%)'
+security.reset_password.sms_sent: 'Código de verificação por SMS enviado para %mobile% (Simulação: %code%)'
+security.reset_password.email_sent_real: 'Código de verificação enviado. Verifique sua caixa de entrada.'
+security.reset_password.sms_sent_real: 'Código de verificação por SMS enviado. Verifique suas mensagens.'
+security.reset_password.link_sent: 'Link de redefinição enviado para %email%'
+security.reset_password.link_sent_mock: 'Link de redefinição gerado (Simulação enviada para %email%, token: %token%)'
+security.reset_password.check_email: 'Verifique seu E-mail'
+security.reset_password.link_sent_message: 'Enviamos um link de redefinição de senha para seu endereço de e-mail.'
+security.reset_password.check_inbox: 'Clique no link do e-mail para redefinir sua senha'
+security.reset_password.link_expire_note: 'O link expirará em 1 hora'
+security.reset_password.resend_link: 'Reenviar Link'
+admin_security.page_title: 'Configuração de Segurança'
+admin_security.title: Segurança
+admin_security.tabs.email_password: 'E-mail e Senha'
+admin_security.tabs.2fa_settings: 'Regras de Redefinição de Senha'
+admin_security.tabs.password_policy: 'Política de Senhas'
+admin_security.alert.title: 'Adicione um método de backup forte para aumentar a proteção'
+admin_security.alert.content: 'Ter um método forte é bom, mas ter dois é ainda melhor para proteger sua conta. Se você perder o acesso ao seu método principal, poderá usar o outro como backup.'
+admin_security.list.title: 'Seu método de redefinição de senha (2FA)'
+admin_security.list.subtitle: 'Adicione uma camada de proteção à sua conta'
+admin_security.btn.initialize: 'Inicializar Padrões'
+admin_security.btn.add_method: 'Adicionar novo método'
+admin_security.btn.cancel: Cancelar
+admin_security.btn.save: 'Salvar Alterações'
+admin_security.status.more_secure: 'MAIS SEGURO'
+admin_security.status.less_secure: 'MENOS SEGURO'
+admin_security.modal.title: 'Configurar %name%'
+admin_security.modal.priority_label: 'Ordem de Prioridade'
+admin_security.modal.priority_help: 'Números menores são verificados primeiro (ex.: 10 é executado antes de 20).'
+admin_security.modal.enable_method: 'Ativar este método'
+admin_security.side_card.checkup.title: 'Verificação de Segurança'
+admin_security.side_card.checkup.text: 'Adicione mais proteção à sua conta seguindo estas etapas.'
+admin_security.side_card.checkup.link: Começar
+admin_security.side_card.help.title: 'Precisa de ajuda?'
+admin_security.side_card.help.text: 'Avise-nos se algo não estiver funcionando como esperado.'
+admin_security.side_card.help.link: 'Obter suporte'
+admin_email.title: 'Configuração de E-mail'
+admin_email.tabs.config: 'Servidor de E-mail'
+admin_email.tabs.templates: 'Modelos de E-mail'
+admin_email.tabs.bindings: 'Vínculos de Função'
+admin_email.flash.config_saved: 'Configuração de e-mail salva com sucesso.'
+admin_email.flash.config_deleted: 'Configuração de e-mail excluída com sucesso.'
+admin_email.flash.template_saved: 'Modelo de e-mail salvo com sucesso.'
+admin_email.flash.template_deleted: 'Modelo de e-mail excluído com sucesso.'
+admin_email.flash.binding_saved: 'Vínculo de e-mail salvo com sucesso.'
+admin_email.flash.binding_server: 'Servidor de E-mail'
+admin_email.flash.binding_template: 'Modelo de E-mail'
+admin_email.flash.binding_save: 'Salvar Vínculo'
+admin_email.flash.binding_code: 'Código da Função'
+admin_email.flash.binding_system_default: 'Padrão do Sistema'
+admin_email.flash.binding_select_template: 'Selecione um modelo'
+admin_email.flash.test_success: 'Conexão bem-sucedida, e-mail de teste enviado.'
+admin_email.flash.test_failed: 'Falha na conexão.'
+admin_email.flash.send_success: 'E-mail de teste enviado com sucesso.'
+admin_email.flash.send_failed: 'Falha ao enviar o e-mail de teste.'
+admin_email.flash.ajax_error: 'Ocorreu um erro ao fazer a solicitação.'
+admin_email.flash.test_email_required: 'O e-mail do destinatário de teste não pode estar vazio.'
+admin_email.flash.invalid_email: 'Insira um endereço de e-mail válido.'
+admin_email.flash.testing: Testando...
+admin_email.flash.sending: Enviando...
+admin_email.flash.error: Erro
+admin_email.flash.success: Sucesso
+admin_email.templates.title: 'Modelos de E-mail'
+admin_email.templates.desc: 'Gerencie o conteúdo de e-mail para diversos cenários de negócio'
+admin_email.templates.empty: 'Nenhum modelo de e-mail encontrado.'
+admin_email.templates.delete_confirm: 'Tem certeza de que deseja excluir este modelo?'
+admin_email.templates.preset.select_label: 'Escolher Modelo'
+admin_email.templates.preset.select_placeholder: 'Escolha uma predefinição'
+admin_email.templates.preset.apply: Aplicar
+admin_email.templates.preset.option.welcome: 'Boas-vindas ao Novo Funcionário'
+admin_email.templates.preset.option.verification_code: 'Código de Verificação'
+admin_email.templates.preset.option.password_reset: 'Redefinição de Senha'
+admin_email.templates.preset.option.announcement: Anúncio
+admin_email.templates.preset.option.meeting_invite: 'Convite para Reunião'
+admin_email.templates.preset.option.newsletter: Newsletter
+admin_email.templates.preset.option.invoice: Fatura/Cobrança
+admin_email.templates.preset.option.system_alert: 'Alerta do Sistema'
+admin_email.templates.preset.option.survey: Pesquisa
+admin_email.templates.preset.option.account_locked: 'Conta Bloqueada'
+admin_email.templates.preset.option.promotion: Promoção
+admin_email.templates.preset.option.weekly_report: 'Relatório Semanal'
+admin_email.templates.preset.option.order_shipped: 'Pedido Enviado'
+admin_email.templates.preset.option.event_reminder: 'Lembrete de Evento'
+admin_email.editor.title: 'Editor de Modelos de E-mail'
+admin_email.editor.language: 'Idioma do modelo'
+admin_email.editor.open_full: 'Abrir Editor Completo'
+admin_email.editor.preset.title: 'Modelos Predefinidos'
+admin_email.editor.preset.desc: 'Selecione um modelo predefinido para começar rapidamente ou comece do zero.'
+admin_email.editor.preset.apply: 'Aplicar Modelo'
+admin_email.editor.preset.thumb: Pré-visualização
+admin_email.editor.preset.welcome.desc: 'Dê boas-vindas a novos usuários ou funcionários, inclui um link de primeiros passos.'
+admin_email.editor.preset.verification.desc: 'Envie um e-mail com um código numérico para verificação ou 2FA.'
+admin_email.editor.preset.reset.desc: 'Envie um link de redefinição de senha quando um usuário esquecer a senha.'
+admin_email.editor.preset.announcement.desc: 'Publique notificações para toda a empresa, atualizações de produtos ou alertas.'
+admin_email.editor.preset.meeting_invite.desc: 'Envie um convite de reunião com horário, local e link de participação.'
+admin_email.editor.preset.newsletter.desc: 'Newsletters de produtos, notícias do setor ou conteúdo selecionado enviados regularmente.'
+admin_email.editor.preset.invoice.desc: 'Envie detalhes de cobrança, confirmações de pagamento ou links para download de faturas.'
+admin_email.editor.preset.system_alert.desc: 'Avisos importantes sobre anomalias do sistema, falta de cota, etc.'
+admin_email.editor.preset.survey.desc: 'Convide usuários a participar de uma pesquisa de satisfação ou feedback do produto.'
+admin_email.editor.preset.account_locked.desc: 'Notificação de bloqueio de conta por atividade incomum e instruções de desbloqueio.'
+admin_email.editor.preset.promotion.desc: 'E-mails promocionais de marketing para vendas de feriados, lançamentos de novos recursos, etc.'
+admin_email.editor.preset.weekly_report.desc: 'Relatórios semanais de resumo de dados enviados automaticamente para usuários ou equipes.'
+admin_email.editor.preset.order_shipped.desc: 'Notificações de envio de pedidos de e-commerce e rastreamento logístico.'
+admin_email.editor.preset.event_reminder.desc: 'Lembretes de eventos online ou presenciais futuros.'
+admin_email.editor.form.name: 'Nome/Código do Modelo *'
+admin_email.editor.form.subject: 'Assunto do E-mail *'
+admin_email.editor.form.server: 'Servidor de E-mail'
+admin_email.editor.form.default_server: 'Usar Servidor Padrão'
+admin_email.btn.save_config: 'Salvar Configuração'
+admin_email.btn.send_test: 'Enviar E-mail de Teste'
+admin_email.btn.add_template: 'Salvar Modelo'
+admin_email.config.title: 'Servidor de E-mail'
+admin_email.config.desc: 'Configure as informações do servidor usado para enviar e-mails.'
+admin_email.config.unnamed: 'Servidor Sem Nome'
+admin_email.config.default: Padrão
+admin_email.config.empty: 'Nenhuma configuração de servidor de e-mail encontrada.'
+admin_email.config.add_server: 'Adicionar Servidor'
+admin_email.config.delete_confirm: 'Tem certeza de que deseja excluir esta configuração de servidor?'
+admin_email.form.name: 'Nome do Modelo'
+admin_email.form.name_placeholder: 'Por favor, insira o nome do modelo'
+admin_email.form.subject: 'Assunto do e-mail'
+admin_email.form.subject_placeholder: 'Por favor, insira o assunto do e-mail'
+admin_email.form.server: 'Servidor de e-mail'
+admin_email.form.server_select: 'Por favor, selecione um servidor de e-mail'
+admin_email.form.default_server: 'Usar padrão do sistema'
+admin_email.drawer.add_title: 'Adicionar configuração de servidor'
+admin_email.drawer.edit_title: 'Editar configuração de servidor'
+admin_email.drawer.add_template: 'Adicionar modelo de e-mail'
+admin_email.drawer.edit_template: 'Editar modelo de e-mail'
+admin_email.drawer.basic_info: 'Informações básicas'
+admin_email.drawer.name: 'Nome da configuração'
+admin_email.drawer.name_placeholder: 'ex.: SMTP de marketing'
+admin_email.drawer.is_default: 'Definir como padrão'
+admin_email.drawer.conn_settings: 'Configurações de conexão'
+admin_email.drawer.host: 'Endereço do host'
+admin_email.drawer.host_placeholder: 'ex.: smtp.example.com'
+admin_email.drawer.port: Porta
+admin_email.drawer.protocol: Protocolo
+admin_email.drawer.encryption: Criptografia
+admin_email.drawer.auth: Autenticação
+admin_email.drawer.username: 'Nome de usuário'
+admin_email.drawer.username_placeholder: 'Insira seu nome de usuário de e-mail'
+admin_email.drawer.password: Senha
+admin_email.drawer.password_hint: 'Deixe em branco para manter inalterada'
+admin_email.drawer.sender_info: 'Informações do remetente'
+admin_email.drawer.sender_name: 'Nome do remetente'
+admin_email.drawer.sender_name_placeholder: 'ex.: Notificação do sistema'
+admin_email.drawer.sender_address: 'Endereço do remetente'
+admin_email.drawer.sender_address_placeholder: noreply@example.com
+admin_email.drawer.test_conn: 'Testar conexão'
+admin_email.drawer.protocol_select: 'Por favor, selecione o protocolo'
+admin_email.drawer.encryption_select: 'Por favor, selecione a criptografia'
+admin_email.drawer.test_email_label: 'E-mail do destinatário de teste'
+admin_email.drawer.test_email_placeholder: 'Insira o e-mail de destino para teste'
+admin_email.drawer.test_modal_title: 'Testar conexão do servidor'
+admin_email.bindings.title: 'Vínculos de funções'
+admin_email.bindings.desc: 'Vincule funções comerciais principais do sistema a servidores e modelos de e-mail específicos.'
+admin_email.bindings.empty: 'Nenhum dado de vínculo de função encontrado.'
+admin_email.side_card.config.title: 'Guia de configuração'
+admin_email.side_card.config.text: 'Preencha as informações do seu servidor SMTP para habilitar o envio de e-mails. Suporta variáveis, ex.: <code>{{ code }}</code> para redefinição de senha.'
+admin_email.preview.enterprise: Empresa
+admin_email.preview.admin: ADMIN
+admin_email.preview.menu.dashboard: Painel
+admin_email.preview.menu.control_panel: 'Painel de controle'
+admin_email.preview.menu.management: Gestão
+admin_email.preview.menu.employees: Funcionários
+admin_email.preview.menu.clients: Clientes
+admin_email.preview.menu.reports: Relatórios
+admin_email.preview.menu.trials: Testes
+admin_email.preview.menu.tools: Ferramentas
+admin_email.preview.menu.integrations: Integrações
+admin_email.preview.menu.resources: Recursos
+admin_email.preview.page_title.reports: Relatórios
+admin_email.preview.page_desc.reports: 'Esta seção exibe relatórios recentes enviados por cidadãos sobre...'
+admin_email.preview.action.display: Exibir
+admin_email.preview.action.filter: Filtrar
+admin_email.preview.action.accept: Aceitar
+admin_email.preview.action.decline: Recusar
+admin_email.preview.action.send_message: 'Enviar mensagem'
+admin_email.preview.search.placeholder: 'Pesquisar por assunto, título o...'
+admin_email.preview.tab.pending: Pendentes
+admin_email.preview.tab.reviewed: Revisados
+admin_email.preview.status.in_review: 'Em análise'
+admin_email.preview.time.days_3: 'Há 3 dias'
+admin_email.preview.time.days_2: 'Há 2 dias'
+admin_email.preview.time.days_5: 'Há 5 dias'
+admin_email.preview.time.week_1: 'Há 1 semana'
+admin_email.preview.mock.desc1: 'Estou entrando em contato sobre um incidente ocorrido perto da minha residência envolvendo um possível...'
+admin_email.preview.mock.desc2: 'Gostaria de denunciar perturbações sonoras contínuas no meu bairro que vêm aumentando na p...'
+admin_email.preview.mock.desc3: 'Este relatório diz respeito a uma obra recente nas proximidades, que parece estar operando fora...'
+admin_email.preview.mock.desc4: 'Estou enviando uma reclamação sobre um problema de segurança pública no cruzamento perto do meu escritório, q...'
+admin_email.preview.email.from: 'De:'
+admin_email.preview.email.report_id: 'ID do relatório:'
+admin_email.preview.email.date: 'Data:'
+admin_email.preview.email.status: Status
+admin_email.preview.input.write_message: 'Escreva uma mensagem...'
+login.title: Login
+login.branding.title: 'Sistema de Gestão Empresarial'
+login.branding.subtitle: 'Solução de gestão empresarial eficiente, segura e conveniente.'
+login.form.title: 'Bem-vindo de volta'
+login.form.label.username: 'E-mail / Usuário / Matrícula'
+login.form.label.password: Senha
+login.form.label.remember_me: 'Lembrar de mim'
+login.form.link.forgot_password: 'Esqueceu a senha?'
+login.form.link.signup: 'Cadastre-se agora'
+login.form.placeholder.password: 'Digite sua senha'
+login.form.text.signup_prompt: 'Não tem uma conta?'
+login.form.button.login: Entrar
+login.form.button.passkey: 'Entrar com Passkey'
+login.form.button.processing: Processando...
+login.form.divider.or: OU
+login.form.error.passkey_not_allowed: 'Nenhuma chave de acesso foi detectada ou a solicitação foi cancelada. Use uma chave de acesso registrada e tente novamente, ou faça login com sua senha.'
+login.form.error.passkey_invalid: 'Chave de acesso inválida'
+login.form.error.passkey_generic_error: 'Falha na verificação da chave de acesso'
+login.form.error.passkey_login_failed: 'Falha no login: '
+test.date.title: 'Seletor de Data e Hora'
+test.date.desc: 'Componentes de UI para restrições de Date, DateTime, Time, Timezone e Week do Symfony. Baseado em <span class="code-tag">daterangepicker.js</span>.'
+test.date.section.date.title: 'Seleção de Data'
+test.date.section.date.desc: 'Corresponde ao tipo Date do Symfony, suporta o formato <span class="code-tag">YYYY-MM-DD</span>.'
+test.date.section.datetime.title: 'Seleção de Data e Hora'
+test.date.section.datetime.desc: 'Corresponde ao tipo DateTime do Symfony, suporta o formato <span class="code-tag">YYYY-MM-DD HH:mm</span>.'
+test.date.section.time.title: 'Seleção de Hora'
+test.date.section.time.desc: 'Corresponde ao tipo Time do Symfony, implementado ocultando o painel de calendário no daterangepicker.'
+test.date.section.timezone.title: 'Seleção de Fuso Horário'
+test.date.section.timezone.desc: 'Corresponde ao tipo Timezone do Symfony, usa o componente Select padrão.'
+test.date.section.week.title: 'Seleção de Semana'
+test.date.section.week.desc: 'Corresponde ao tipo Week do Symfony. Recomenda-se o <span class="code-tag">&lt;input type="week"&gt;</span> nativo do HTML5.'
+test.date.section.datetimerange.title: 'Seleção de Intervalo de Data e Hora'
+test.date.section.datetimerange.desc: 'Preparação para o DateTimeRangeType personalizado. Suporta hora de início e término.'
+test.date.label.rounded: 'Estilo Arredondado (Padrão)'
+test.date.label.square: 'Estilo Quadrado'
+test.date.label.native: 'Componente Nativo HTML5'
+test.date.label.daterange: 'Seleção de Intervalo de Data e Hora'
+test.date.label.timezone: 'Seleção de Fuso Horário'
+test.date.placeholder.date: 'Selecione a data'
+test.date.placeholder.datetime: 'Selecione data e hora'
+test.date.placeholder.time: 'Selecione a hora'
+test.date.placeholder.datetimerange: 'Hora de Início - Hora de Término'
+test.date.test_email_placeholder: 'Digite o e-mail de teste'
+test.date.test_modal_title: 'Testar Conexão com o Servidor'
+test.form.name: 'Nome do Modelo'
+test.form.name_placeholder: 'Digite o nome do modelo'
+test.form.subject: 'Assunto do E-mail'
+test.form.subject_placeholder: 'Digite o assunto do e-mail'
+test.form.server: 'Servidor de E-mail'
+test.form.default_server: 'Usar Padrão do Sistema'
+test.form.server_select: 'Selecione um servidor de e-mail'
+test.editor.preset.title: 'Modelos Predefinidos'
+function_binding.security.reset_password: 'Verificação de Redefinição de Senha'
+function_binding.employee.verification: 'Verificação de E-mail do Funcionário'
+function_binding.server: 'Servidor de E-mail'
+function_binding.template: 'Modelo de E-mail'
+function_binding.save_binding: 'Salvar Vinculação'
+function_binding.function_code: 'Código da Função'
+function_binding.system_default: 'Padrão do sistema'
+function_binding.select_template: 'Selecione um modelo'
+admin.task.title: 'Tarefas Agendadas'
+admin.task.list_view: Lista
+admin.task.month_view: Mês
+admin.task.week_view: Semana
+admin.task.day_view: Dia
+admin.task.create_task: 'Nova Tarefa'
+admin.task.total_tasks: 'Total de Tarefas'
+admin.task.enabled_tasks: Ativadas
+admin.task.today_exec: 'Execuções Hoje'
+admin.task.exec_errors: 'Erros de Execução'
+admin.task.all_categories: 'Todas as Categorias'
+admin.task.category: Categoria
+admin.task.search_placeholder: 'Pesquisar nome da tarefa, cron ou manipulador...'
+admin.task.table.name: 'Nome da Tarefa'
+admin.task.table.cron: Agendamento
+admin.task.table.category: Categoria
+admin.task.table.last_run: 'Última Execução'
+admin.task.table.next_run: 'Próxima Execução'
+admin.task.table.status: 'Último Status'
+admin.task.table.enabled: Ativada
+admin.task.table.actions: Ações
+admin.task.empty: 'Nenhuma tarefa encontrada'
+admin.task.cal_today: Hoje
+admin.task.cal_this_week: 'Esta Semana'
+admin.task.legend_pending: Pendente
+admin.task.legend_success: Sucesso
+admin.task.legend_error: Erro
+admin.task.week_format: 'Semana %week%, %month% %year%'
+admin.task.day_format: '%month% %day%, %year%'
+admin.task.month_format: '%month% %year%'
+js.confirm.delete: 'Tem certeza de que deseja excluir?'
+js.confirm.title: Aviso
+js.confirm.cancel: Cancelar
+js.confirm.ok: OK
+js.success: Sucesso
+js.error: 'Falha na solicitação, tente novamente mais tarde'
+js.loading: Carregando...
+js.save.success: 'Salvo com sucesso'
+js.delete.success: 'Excluído com sucesso'
+js.operate.success: 'Operação bem-sucedida'
+js.operate.failed: 'Falha na operação'
+toolbar.save: Salvar
+toolbar.switchVersion: 'Clique para alternar a versão'
+toolbar.renderMode: 'Alternar modo de formulário (página independente / fragmento reutilizável)'
+toolbar.preview: Visualizar
+toolbar.previousStep: 'Etapa anterior'
+toolbar.nextStep: 'Próxima etapa'
+toolbar.selectFont: 'Selecionar fonte'
+toolbar.fontSize: 'Tamanho da fonte'
+toolbar.bold: Negrito
+toolbar.italic: Itálico
+toolbar.underline: Sublinhado
+toolbar.fontColor: 'Cor da fonte'
+toolbar.alignLeft: 'Alinhar à esquerda'
+toolbar.alignCenter: Centralizar
+toolbar.alignRight: 'Alinhar à direita'
+toolbar.alignJustify: Justificar
+toolbar.alignTop: 'Alinhar ao topo'
+toolbar.alignMiddle: 'Alinhar ao centro'
+toolbar.alignBottom: 'Alinhar à base'
+toolbar.tableBg: 'Fundo da tabela'
+toolbar.tableBorder: 'Borda da tabela'
+toolbar.mergeCells: 'Mesclar células'
+toolbar.splitCells: 'Dividir células'
+toolbar.wordWrap: 'Quebra de linha'
+toolbar.orientation: 'Alternar orientação'
+toolbar.tiles: 'Visualização em blocos'
+toolbar.new: Novo
+toolbar.copyActive: 'Copiar da versão ativa'
+toolbar.newBlank: 'Nova visualização em branco'
+toolbar.newVersion: 'Nova versão'
+toolbar.copyFrom: 'Copiar de v:from'
+toolbar.createFailed: 'Falha ao criar versão'
+toolbar.unknownError: 'Erro desconhecido'
+toolbar.createFailedNet: 'Falha ao criar versão, erro de rede'
+renameFolder.1: 'Nome da pasta'
+renameFolder.2: Cancelar
+renameFolder.3: OK
+task.1: 'ex.: Relatório diário de resumo de dados'
+task.2: 'Opcional, descreva brevemente a finalidade...'
+task.3: 'Selecione a data e a hora de execução'
+task.4: 'ex.: todos os dias às 9h / segundas às 15h / a cada 5 minutos / último dia do mês à meia-noite...'
+task.5: 'ex.: App\\Task\\SendEmailTask'
+task.6: 'ex.: relatório / dados / notificar'
+task.7: 'Todos os status'
+task.8: Ativado
+task.9: Desativado
+task.10: Atualizar
+task.11: Carregando...
+task.12: Seg
+task.13: Ter
+task.14: Qua
+task.15: Qui
+task.16: Sex
+task.17: Sáb
+task.18: Dom
+task.19: 'Nova Tarefa Agendada'
+task.20: 'Nome da Tarefa'
+task.21: Descrição
+task.22: 'Modo de Execução'
+task.23: Recorrente
+task.24: 'Única vez'
+task.25: 'Expressão de IA'
+task.26: 'Regra de Execução'
+task.27: 'A cada N segundos'
+task.28: 'A cada N minutos'
+task.29: 'A cada N horas'
+task.30: 'A cada N dias'
+task.31: 'A cada N semanas'
+task.32: 'A cada N meses'
+task.33: 'A cada N trimestres'
+task.34: 'A cada'
+task.35: segundo(s)
+task.36: '(requer suporte a agendamento em nível de segundos)'
+task.37: minuto(s)
+task.38: 'hora(s), às'
+task.39: minuto(s)
+task.40: 'dia, às'
+task.41: executar
+task.42: 'semana(s), em:'
+task.43: 'Horário de Execução'
+task.44: 'mês(es), no dia:'
+task.45: 'Início do mês (dia 1)'
+task.46: 'Dia específico'
+task.47: 'Fim do mês'
+task.48: O
+task.49: dia
+task.50: 'trimestre(s), no'
+task.51: 'mês, no'
+task.52: dia
+task.53: 'Executa uma vez no horário definido e depois é desativada automaticamente'
+task.54: 'Descreva a regra em linguagem natural'
+task.55: 'Análise Inteligente'
+task.56: 'Analisado com sucesso'
+task.57: 'Aplicar esta configuração'
+task.58: 'Classe do manipulador'
+task.59: 'Um serviço que implementa TaskHandlerInterface registrado com a tag app.task_handler'
+task.60: 'Payload (JSON)'
+task.61: 'Tag de categoria'
+task.62: 'Peso de ordenação'
+task.63: 'Máximo de tentativas'
+task.64: 'Tempo limite (seg, 0'
+task.65: 'significa ilimitado)'
+task.66: Ativado
+task.67: Cancelar
+task.68: Salvar
+task.69: 'Log de execução'
+task.70: Status
+task.71: 'Hora de início'
+task.72: Duração
+task.73: Memória
+task.74: Nó
+task.75: Saída
+task.76: 'Detalhes da saída do log'
+calendar.1: 'Mês anterior'
+calendar.2: 'Próximo mês'
+calendar.3: 'ex.: feriado de Ano Novo, reunião anual da empresa'
+calendar.4: 'Selecione um tipo...'
+calendar.5: 'Selecione uma data'
+calendar.6: 'Observação opcional'
+calendar.7: 'ex.: 2026'
+calendar.8: 'ex.: feriado'
+calendar.9: 'ex.: Feriado nacional'
+calendar.10: 'Calendário do sistema'
+calendar.11: 'Importar feriados'
+calendar.12: 'Adicionar evento'
+calendar.13: 'Tipo de evento'
+calendar.14: 'Feriados nacionais deste mês'
+calendar.15: 'Dias de trabalho compensatório deste mês'
+calendar.16: 'Dias de descanso ajustados deste mês'
+calendar.17: 'Outros eventos deste mês'
+calendar.18: Hoje
+calendar.19: 'Visualização mensal'
+calendar.20: 'Visualização de eventos'
+calendar.21: 'Feriado nacional'
+calendar.22: 'Dia de trabalho compensatório'
+calendar.23: 'Descanso ajustado'
+calendar.24: 'Evento personalizado'
+calendar.25: Seg
+calendar.26: Ter
+calendar.27: Qua
+calendar.28: Qui
+calendar.29: Sex
+calendar.30: Sáb
+calendar.31: Dom
+calendar.32: Título
+calendar.33: Tipo
+calendar.34: Data
+calendar.35: 'Repetir anualmente (para feriados fixos)'
+calendar.36: Observação
+calendar.37: Excluir
+calendar.38: Cancelar
+calendar.39: Salvar
+calendar.40: 'Importar Feriados Públicos'
+calendar.41: Ano
+calendar.42: 'Fonte de Dados'
+calendar.43: 'A importação é idempotente: a mesma data + tipo não será duplicada.'
+calendar.44: 'Escolha um ano e uma fonte de dados para importar'
+calendar.45: Fechar
+calendar.46: 'Iniciar Importação'
+calendar.47: 'Gerenciamento de Tipos de Evento'
+calendar.48: Nome
+calendar.49: Cor
+calendar.50: Adicionar
+calendar.51: Ações
+viewDetail.1: 'Versão Atual'
+viewDetail.2: 'ex.: Edição Festival da Primavera'
+viewDetail.3: Integrado
+viewDetail.4: Personalizado
+viewDetail.5: 'Gerenciamento de Versões'
+viewDetail.6: 'Informações Básicas'
+viewDetail.7: Nome
+viewDetail.8: Rótulo
+viewDetail.9: Tipo
+viewDetail.10: Modelo
+viewDetail.11: Caminho
+viewDetail.12: 'Entidade Relacionada'
+viewDetail.13: Entidade
+viewDetail.14: 'Contagem de Campos'
+viewDetail.15: 'Configuração de Layout'
+viewDetail.16: 'Largura do Conteúdo'
+viewDetail.17: 'Largura Fixa'
+viewDetail.18: 'Carregando versões'
+viewDetail.19: 'Nova Versão'
+viewDetail.20: 'Visualização em Blocos'
+viewDetail.21: Lixeira
+viewDetail.22: 'Lista de Campos'
+viewDetail.23: 'Nome do Campo'
+viewDetail.24: Obrigatório
+viewDetail.25: 'Resumo da Configuração'
+viewDetail.26: 'Nenhuma configuração de campo'
+viewDetail.27: 'Esta visualização está vinculada a uma entidade, mas não possui campos associados. Use o'
+viewDetail.28: 'Designer de Vinculação de Visualização'
+viewDetail.29: recurso.
+viewDetail.30: 'Abrir Editor'
+viewDetail.31: 'Editar Visualização'
+viewDetail.32: 'Excluir Visualização'
+viewDetail.33: 'Confirmar Exclusão'
+viewDetail.34: 'Tem certeza de que deseja excluir a visualização'
+viewDetail.35: '?'
+viewDetail.36: 'Após a exclusão, ela será movida para'
+viewDetail.37: ', e poderá ser restaurada da Lixeira.'
+viewDetail.38: Cancelar
+viewDetail.39: 'Mover para a Lixeira'
+viewDetail.40: Origem
+viewDetail.41: 'Copiar da versão atual'
+viewDetail.42: 'Nova versão em branco'
+viewDetail.43: 'Número da Versão'
+viewDetail.44: 'Incremento de versão menor a partir da atual (1_0'
+viewDetail.45: 'Nota da versão (opcional)'
+viewDetail.46: 'Criar Versão'
+viewDetail.47: 'Renomear Versão'
+viewDetail.48: 'Nome da Versão'
+viewDetail.49: Salvar
+viewDetail.50: 'Pré-visualização da Versão'
+viewDetail.51: 'Carregando lixeira'
+viewDetail.52: Fechar
+emailEditor.1: 'Recolher/Expandir modelos predefinidos'
+emailEditor.2: Pré-visualizar
+emailEditor.3: 'Enviar E-mail de Teste'
+emailEditor.4: 'Destinatário do Teste'
+emailEditor.5: Cancelar
+emailEditor.6: Enviar
+adminIndex.1: 'Dog Framework'
+adminIndex.2: 'v0.1.0 · Desenvolvido em Symfony 7.4 LTS'
+adminIndex.3: 'Uma plataforma empresarial de low-code desenvolvida em Symfony 7.4 LTS, que oferece desenvolvimento orientado a modelos, formulários dinâmicos, design visual de visualizações e APIs RESTful geradas automaticamente para ajudar as empresas a construir sistemas de negócios de alta qualidade rapidamente.'
+adminIndex.4: 'Framework Full-Stack LTS'
+adminIndex.5: 'Tempo de Execução'
+adminIndex.6: 'App Server'
+adminIndex.7: 'Recursos Principais'
+adminIndex.8: 'Desenvolvimento Orientado a Modelos'
+adminIndex.9: 'Em Desenvolvimento'
+adminIndex.10: 'Defina modelos de dados visualmente e gere automaticamente entidades Doctrine, tabelas de banco de dados, APIs CRUD e páginas de administração — do modelo ao aplicativo com um clique.'
+adminIndex.11: 'Previsão: 3º trimestre de 2025'
+adminIndex.12: 'Visualizar Designer'
+adminIndex.13: 'Editor visual de views com arrastar e soltar, layouts personalizados, configuração de componentes e vinculação de dados — crie páginas de negócios WYSIWYG sem escrever código de frontend.'
+adminIndex.14: 'APIs RESTful Geradas Automaticamente'
+adminIndex.15: 'Gere automaticamente APIs RESTful padrão a partir de definições de modelos, com CRUD, consultas relacionais, paginação e filtragem — serviços de backend sem código.'
+adminIndex.16: 'Grades de Dados Dinâmicas'
+adminIndex.17: 'Grades de dados configuráveis com colunas, ordenação, filtragem, paginação, edição inline e ações em massa, adaptando-se automaticamente às fontes de dados.'
+adminIndex.18: Pronto
+adminIndex.19: 'Gerenciamento de Organização'
+adminIndex.20: 'Gerenciamento de organização em árvore, abrangendo empresas, departamentos, cargos e níveis, com atribuição flexível.'
+adminIndex.21: 'Agendador de Tarefas'
+adminIndex.22: 'Mecanismo Cron integrado com gerenciamento de tarefas, logs de execução e visualização em calendário para automação e processamento agendado.'
+adminIndex.23: 'Vantagens Técnicas'
+adminIndex.24: 'Modo Worker do FrankenPHP'
+adminIndex.25: 'Baseado em Caddy'
+adminIndex.26: 'PHP persistente em memória evita a inicialização do FPM a cada requisição; latência reduzida em 80'
+adminIndex.27: '%, throughput até 3-5x.'
+adminIndex.28: 'Symfony 7.4 LTS Full Stack'
+adminIndex.29: 'Construído sobre Symfony 7.4 LTS (2025.11–2029.11), aproveitando Doctrine ORM, Form, Security, Messenger, Mercure e mais.'
+adminIndex.30: 'Biblioteca de Componentes sunui'
+adminIndex.31: 'Biblioteca de UI própria com grades, formulários, árvores, seletores, drawers, modais e mais de 30'
+adminIndex.32: 'componentes, baseada em jQuery, leve e sem dependência de framework.'
+adminIndex.33: 'Dados de árvore de alto desempenho via Doctrine Tree para menus, organização e diretórios de views.'
+adminIndex.34: Low-Code
+adminIndex.35: Extensível
+adminIndex.36: 'A geração low-code se combina com código escrito à mão; toda a saída são componentes Symfony padrão, livremente extensíveis.'
+adminIndex.37: 'Push em Tempo Real com Mercure'
+adminIndex.38: 'SSE em tempo real via Mercure para heartbeats, mensagens push e sincronização de dados sem WebSocket.'
+adminIndex.39: 'Múltiplos Backends de Armazenamento'
+adminIndex.40: 'Armazenamento unificado Flysystem com suporte a local, Aliyun OSS e AWS S3, com configuração alternável.'
+adminIndex.41: 'Segurança Empresarial'
+adminIndex.42: 'Separação de três administradores, autenticação sem senha via WebAuthn, proteção CSRF e segurança de sessão para conformidade.'
+adminIndex.43: 'Dog Framework v0.1.0 · Construído com Symfony 7.4'
+adminIndex.44: Documentação
+adminIndex.45: Ajuda
+aiChat.1: 'Digite sua pergunta...'
+aiChat.2: 'Assistente de IA'
+aiChat.3: 'Olá! Sou seu assistente de IA aqui para ajudar com a página atual. Pergunte-me qualquer coisa!'
+passPolicy.1: 'Digite a senha padrão'
+passPolicy.2: 'Digite uma regra em linguagem natural, ex.: exigir comprimento ≥8 e um caractere especial...'
+passPolicy.3: 'Central de Políticas de Autenticação e Segurança'
+passPolicy.4: 'Configure regras de força e ciclo de vida de senhas como um mecanismo de regras configurável e extensível.'
+passPolicy.5: 'Configuração Básica'
+passPolicy.6: 'Comprimento Mínimo'
+passPolicy.7: 'Comprimento Máximo'
+passPolicy.8: 'Deve Conter'
+passPolicy.9: Maiúsculas
+passPolicy.10: Minúsculas
+passPolicy.11: Dígitos
+passPolicy.12: 'Caracteres Especiais'
+passPolicy.13: 'Não Deve Conter'
+passPolicy.14: 'Nome de Usuário'
+passPolicy.15: 'Prefixo do E-mail'
+passPolicy.16: 'Senhas fracas comuns (verificação de dicionário)'
+passPolicy.17: 'Senha Padrão'
+passPolicy.18: 'Novos usuários são inicializados com esta senha'
+passPolicy.19: 'Forçar redefinição de senha no primeiro login'
+passPolicy.20: 'Níveis de Força'
+passPolicy.21: 'Configuração de IA'
+passPolicy.22: 'Configure regras complexas de senha em linguagem natural. Por exemplo:'
+passPolicy.23: 'Definir regra de senha forte com pelo menos 12 caracteres, deve incluir maiúsculas/minúsculas e dígitos'
+passPolicy.24: 'Análise de IA'
+passPolicy.25: 'Condições internas analisadas'
+passPolicy.26: 'Pré-visualização do JSON DSL'
+passPolicy.27: Comprimento
+passPolicy.28: 'Possui Dígitos'
+passPolicy.29: 'Possui Maiúsculas'
+passPolicy.30: 'Possui Minúsculas'
+passPolicy.31: 'Possui Caracteres Especiais'
+passPolicy.32: 'Excluir Nome de Usuário'
+passPolicy.33: 'Este é um demo de agente de IA; o backend gera automaticamente a expressão JSON DSL.'
+passPolicy.34: 'Nível de Força'
+passPolicy.35: Expressão
+passPolicy.36: Condições
+passPolicy.37: Visual
+passPolicy.38: Ações
+passPolicy.39: Editar
+passPolicy.40: Fraca
+passPolicy.41: Média
+passPolicy.42: Forte
+passPolicy.43: 'Contém maiúsculas'
+passPolicy.44: 'Ciclo de Vida da Senha e Política de Login'
+passPolicy.45: 'Validade da Senha'
+passPolicy.46: dia
+passPolicy.47: '0 significa nunca expirar'
+passPolicy.48: 'Impedir reutilização de senha: quantidade'
+passPolicy.49: 'Lembrar das últimas N senhas; 0 permite reutilização'
+passPolicy.50: 'Máximo de falhas consecutivas'
+passPolicy.51: 'Bloquear conta após N falhas'
+passPolicy.52: 'Duração do bloqueio da conta'
+passPolicy.53: minutos
+passPolicy.54: 'Salvar política'
+passPolicy.55: 'Quais são as regras de força de senha?'
+passPolicy.56: 'Parametrize e visualize políticas de segurança. Ao definir níveis de força, você pode dar aos usuários dicas de força em tempo real ao registrar ou alterar senhas.'
+passPolicy.57: 'Configuração assistida por IA'
+passPolicy.58: Introduzimos
+passPolicy.59: ', permitindo que você configure regras de segurança complexas em linguagem natural; a IA as analisa e converte em expressões de filtro JSON DSL padrão.'
+posLevelIndex.1: 'Digite seus critérios de busca...'
+posLevelIndex.2: 'Campos disponíveis'
+posLevelIndex.3: 'Olá! Sou seu assistente de busca com IA. O que você gostaria de encontrar?'
+posLevelIndex.4: 'ex.: "Encontrar níveis com salário acima de 20000"'
+posLevelIndex.5: Enviar
+posLevelIndex.6: 'Condições reconhecidas'
+posLevelIndex.7: 'Aguardando confirmação'
+posLevelIndex.8: 'Nenhuma condição'
+posIndex.1: 'Digite seus critérios de busca...'
+posIndex.2: 'Confirmar exclusão'
+posIndex.3: 'Excluir os cargos selecionados? Eles serão marcados como inativos e não poderão ser recuperados.'
+posIndex.4: Cancelar
+posIndex.5: OK
+posIndex.6: 'Campos disponíveis'
+posIndex.7: 'Olá! Sou seu assistente de busca com IA. O que você gostaria de encontrar?'
+posIndex.8: 'ex.: "Encontrar gerentes no departamento de TI"'
+posIndex.9: Enviar
+posIndex.10: 'Condições reconhecidas'
+posIndex.11: 'Aguardando confirmação'
+posIndex.12: 'Nenhuma condição'
+llmIndex.1: 'Configuração de LLM'
+llmIndex.2: 'Adicionar provedor'
+llmIndex.3: 'Total de provedores'
+llmIndex.4: Ativados
+llmIndex.5: 'Definições de função'
+llmIndex.6: 'Provedores vinculados'
+llmIndex.7: 'Configuração do provedor'
+llmIndex.8: 'Gerenciar informações de conexão de modelos LLM'
+llmIndex.9: 'Nenhum provedor configurado ainda'
+llmIndex.10: 'Adicionar agora'
+llmIndex.11: 'Atribuição de modelos'
+llmIndex.12: 'Atribuir modelos por tipo de capacidade'
+llmIndex.13: 'Modificar em massa'
+llmIndex.14: Selecionado
+llmIndex.15: 'capacidade(s) do modelo'
+llmIndex.16: Desvincular
+llmIndex.17: Aplicar
+llmIndex.18: Cancelar
+llmIndex.19: 'O que é a configuração de LLM?'
+llmIndex.20: 'Configure aqui as informações de conexão do modelo de IA: chave de API, nome do modelo e endpoint.'
+llmIndex.21: 'Após a configuração, os recursos de IA ficam disponíveis no designer de visualização e em outros locais.'
+llmIndex.22: 'Nota de segurança'
+llmIndex.23: 'As chaves de API são criptografadas com AES-256-GCM e exibidas apenas de forma mascarada.'
+llmIndex.24: 'Todas as chamadas de IA passam por um proxy do lado do servidor; os segredos nunca chegam ao frontend.'
+llmIndex.25: 'Cada capacidade pode vincular um modelo diferente: multimodal para reconhecimento de imagem,'
+llmIndex.26: 'leve para chat rápido, modelos vetoriais para recuperação RAG, etc.'
+aiEnhance.1: Fechar
+aiEnhance.3: 'Aprimoramento com IA'
+aiEnhance.4: Opcional
+aiEnhance.5: 'Pós-aprimoramento com IA'
+aiEnhance.6: 'Após criar a visualização, o assistente de IA a embeleza conforme sua solicitação'
+aiEnhance.7: Remover
+aiEnhance.8: Aprimorando...
+aiEnhance.9: 'Ver no Editor'
+aiEnhance.10: 'Tentar novamente'
+aiEnhance.11: 'Atualizar Gerenciamento de Visualizações'
+aiEnhance.12: 'Solicitação de Aprimoramento com IA'
+aiEnhance.13: caracteres
+aiEnhance.14: Limpar
+aiEnhance.15: Cancelar
+aiEnhance.16: OK
+versionTiles.1: 'Diminuir zoom'
+versionTiles.2: 'Aumentar zoom'
+versionTiles.3: 'Redefinir zoom'
+versionTiles.4: 'Visualização em blocos'
+versionTiles.5: 'Clique em uma versão para visualizar'
+versionTiles.6: 'Selecionar essa versão'
+versionTiles.7: Redefinir
+versionTiles.8: Carregando
+viewEditor.canvasRenderErrorTitle: 'Falha na renderização da tela'
+viewEditor.canvasRenderError: 'Exibindo o código-fonte do design (Twig) em vez disso. Corrija o modelo e tente novamente.'
+viewEditor.deleteControl: 'Excluir controle'
+viewEditor.1: Linhas
+viewEditor.2: Colunas
+viewEditor.3: OK
+viewEditor.4: Cancelar
+viewEditor.5: Componentes
+viewEditor.6: Avançado
+viewEditor.7: 'Propriedades exibidas por tipo de componente selecionado'
+viewEditor.8: 'Propriedades Avançadas'
+viewEditor.9: 'Clique nos elementos da tela para visualizar e editar propriedades CSS'
+viewEditor.10: 'Estilo Inline'
+viewEditor.11: Aplicar
+viewEditor.12: Limpar
+viewEditor.13: 'Adicionar Propriedade'
+viewEditor.14: 'Selecionar Ação'
+viewEditor.15: 'Selecionar Pai'
+viewEditor.16: 'Selecionar Filho'
+viewEditor.17: 'Confirmar Exclusão'
+viewEditor.18: 'Excluir o componente selecionado? Esta ação não pode ser desfeita.'
+viewEditor.19: Excluir
+viewIndex.1: 'Digite o nome da visualização'
+viewIndex.2: 'Digite "confirm delete"'
+viewIndex.3: Visualização
+viewIndex.4: 'Configuração Geral'
+viewIndex.5: 'Configuração de Campo do Formulário'
+viewIndex.6: 'Fundo de campo obrigatório'
+viewIndex.7: Ativar
+viewIndex.8: Obrigatório
+viewIndex.9: 'Fundo preenchido automaticamente quando ativado'
+viewIndex.10: 'Cor do Tema do Framework'
+viewIndex.11: 'Cor global do tema usada para controles'
+viewIndex.12: Cancelar
+viewIndex.13: Salvar
+viewIndex.14: 'Renomear Pasta'
+viewIndex.15: 'Nova Visualização'
+viewIndex.16: 'Nova Pasta'
+viewIndex.17: 'Abrir Editor'
+viewIndex.18: 'Editar Informações da Visualização'
+viewIndex.19: Excluir
+viewIndex.20: 'Confirmar Exclusão'
+orgDept.1: 'Digite o nome do departamento'
+storageView.1: 'Detalhes da Configuração de Armazenamento'
+storageView.2: 'Informações Básicas'
+storageView.3: 'Nome do Armazenamento'
+storageView.4: 'Tipo de Driver'
+storageView.5: 'Armazenamento Local'
+storageView.6: 'Armazenamento Compatível com S3'
+storageView.7: 'Definir como Padrão'
+storageView.8: Sim
+storageView.9: Não
+storageView.10: 'Domínio CDN'
+storageView.11: 'Configuração Local'
+storageView.12: 'Estratégia de Armazenamento de Arquivos'
+storageView.13: 'Por Ano/Mês/Dia'
+storageView.14: 'Por Ano/Mês'
+storageView.15: 'Por Ano'
+storageView.16: 'Sem subdiretório'
+storageView.17: 'Diretório de armazenamento (relativo a public)'
+storageView.18: 'Configuração S3'
+storageView.19: Fechar
+posLevelView.1: 'Detalhes do Nível de Cargo'
+posLevelView.2: 'Informações Básicas'
+posLevelView.3: 'Nome do Nível'
+posLevelView.4: 'Código do Nível'
+posLevelView.5: 'Ordem do Nível'
+posLevelView.6: Status
+posLevelView.7: Ativado
+posLevelView.8: Desativado
+posLevelView.9: 'Salário Mínimo'
+posLevelView.10: 'Salário Máximo'
+posLevelView.11: Descrição
+posLevelView.12: Fechar
+posLevelView.13: Editar
+storageCreate.1: 'Nova Configuração de Armazenamento'
+storageCreate.2: 'Informações Básicas'
+storageCreate.3: 'Configuração Local'
+storageCreate.4: 'Configuração S3'
+storageCreate.5: Salvar
+storageCreate.6: Cancelar
+posMulti.1: 'Pesquisar nome do cargo'
+posMulti.2: 'Selecionar Cargos'
+posMulti.3: 'Nome do Cargo'
+posMulti.4: Departamento
+posMulti.5: 'Nível do Cargo'
+posMulti.6: 'Selecionados:'
+posMulti.7: ''
+posMulti.8: Cancelar
+posMulti.9: OK
+posViewDrawer.1: 'Detalhes do Cargo'
+posViewDrawer.2: 'Informações Básicas'
+posViewDrawer.3: 'Nome do Cargo'
+posViewDrawer.4: 'Código do Cargo'
+posViewDrawer.5: Departamento
+posViewDrawer.6: 'Tipo de Cargo'
+posViewDrawer.7: 'Nível do Cargo'
+posViewDrawer.8: 'Cargo Superior'
+posViewDrawer.9: 'Quantidade de Vagas'
+posViewDrawer.10: Status
+posViewDrawer.11: Ativado
+posViewDrawer.12: Desativado
+posViewDrawer.13: Responsabilidades
+posViewDrawer.14: Requisitos
+posViewDrawer.15: 'Funcionários do Cargo'
+posViewDrawer.16: pessoas
+posViewDrawer.17: 'Nome do Funcionário'
+posViewDrawer.18: 'Nº do Funcionário'
+posViewDrawer.19: 'Data de Admissão'
+posViewDrawer.20: 'Sem dados de funcionários'
+posViewDrawer.21: 'Nenhum funcionário atribuído a este cargo'
+posViewDrawer.22: Fechar
+posViewDrawer.23: Editar
+posEditDrawer.1: 'Editar Cargo'
+posEditDrawer.2: 'Designer de Visualização'
+posEditDrawer.3: 'Nova Visualização'
+posEditDrawer.4: Cancelar
+posCreateDrawer.1: 'Novo Cargo'
+posCreateDrawer.2: 'Designer de Visualização'
+posCreateDrawer.3: 'Nova Visualização'
+posCreateDrawer.4: Cancelar
+storageEdit.1: 'Editar Configuração de Armazenamento'
+storageEdit.2: 'Informações Básicas'
+storageEdit.3: 'Configuração Local'
+storageEdit.4: 'Configuração S3'
+storageEdit.5: Salvar
+storageEdit.6: Cancelar
+llmRoleForm.1: 'Editar Função:'
+llmRoleForm.2: Voltar
+llmRoleForm.3: 'Código:'
+llmRoleForm.4: 'Nome:'
+llmRoleForm.5: Salvar
+llmRoleForm.6: Cancelar
+staticMenu.1: Início
+staticMenu.2: Organização
+staticMenu.3: 'Estrutura da Empresa'
+staticMenu.4: Departamentos
+staticMenu.5: Cargos
+staticMenu.6: 'Níveis de Cargo'
+staticMenu.7: Pessoal
+staticMenu.8: Escala
+staticMenu.9: 'Modelos e APIs'
+staticMenu.10: 'Gerenciamento de Modelos'
+staticMenu.11: 'Gerenciamento de APIs'
+staticMenu.12: 'Construtor de Aplicativos'
+staticMenu.13: 'Designer de Visualização'
+staticMenu.14: 'Gerenciamento de Menus'
+staticMenu.15: 'Configurações do Sistema'
+staticMenu.16: 'Configuração de Armazenamento'
+staticMenu.17: 'Configuração de Segurança'
+staticMenu.18: 'Configuração de E-mail'
+staticMenu.19: 'Tarefas Agendadas'
+staticMenu.20: 'Calendário do Sistema'
+staticMenu.21: 'Configuração de LLM'
+staticMenu.22: 'Administradores do Sistema'
+posModal.1: 'Pesquisar nome do cargo'
+posModal.2: 'Selecionar Cargos'
+posModal.3: 'Nome do Cargo'
+posModal.4: Departamento
+posModal.5: 'Nível do Cargo'
+posModal.6: Cancelar
+posModal.7: OK
+viewEditorLayout.1: 'Ver informações da visualização atual'
+posFormDrawer.1: 'Informações Básicas'
+posFormDrawer.2: Detalhes
+posFormDrawer.3: Cancelar
+posFormDrawer.4: Salvar
+designerLink.1: Desvincular
+designerLink.2: 'Designer de Visualização'
+designerLink.3: 'Vincular Designer de Visualização'
+editorComponents.1: 'Arraste para redimensionar a barra lateral'
+editorComponents.2: 'Biblioteca de Componentes'
+editorComponents.3: 'Fonte de Dados'
+editorComponents.4: 'Modelo vinculado:'
+editorComponents.5: Rótulo
+editorComponents.6: Valor
+editorComponents.7: 'Nenhum modelo vinculado'
+editorComponents.searchPlaceholder: 'Pesquisar componentes'
+editorComponents.searchEmpty: 'Nenhum componente correspondente'
+editorComponents.searchCollapse: 'Recolher pesquisa'
+emailIndex.1: 'Nome da variável (ex.: username)'
+emailIndex.2: 'Descrição (ex.: Nome do usuário)'
+emailIndex.3: Host
+emailIndex.4: Remetente
+emailIndex.5: Assunto
+emailIndex.6: Variáveis
+emailIndex.7: 'Adicionar Variável'
+sysAdminView.1: 'Detalhes do Administrador'
+sysAdminView.2: 'Informações Básicas'
+sysAdminView.3: 'Nome de usuário'
+sysAdminView.4: Nome
+sysAdminView.5: E-mail
+sysAdminView.6: Telefone
+sysAdminView.7: Nº
+sysAdminView.8: Função
+sysAdminView.9: Status
+sysAdminView.10: Ativado
+sysAdminView.11: Desativado
+sysAdminView.12: 'Último acesso'
+sysAdminView.13: 'Criado em'
+sysAdminView.14: 'Atualizado em'
+deptModal.1: 'Digite o nome do departamento'
+deptModal.2: 'Seleção de departamento único'
+deptModal.3: 'Nome completo do departamento'
+deptModal.4: 'Depto. de Soluções Industriais 3'
+deptModal.5: 'Nome abreviado do departamento'
+deptModal.6: Empresa
+deptModal.7: 'Empresa do Porto de Tianjin 2'
+deptModal.8: 'Chefe do departamento'
+deptModal.9: 'Gao Qiang'
+deptModal.10: 'Departamento superior'
+deptModal.11: Cancelar
+deptModal.12: OK
+llmProviderForm.1: Voltar
+llmProviderForm.2: 'Informações básicas'
+llmProviderForm.3: 'Preenchido automaticamente ao selecionar um provedor conhecido; editável'
+llmProviderForm.4: 'Capacidades do modelo'
+llmProviderForm.5: 'O DeepSeek V4 ativa o raciocínio profundo por padrão; desative para respostas mais rápidas'
+llmProviderForm.6: Salvar
+llmProviderForm.7: Cancelar
+formFields.1: Enviar
+formFields.2: Voltar
+posLevelEdit.1: 'Editar nível de cargo'
+posLevelEdit.2: 'Visualizar designer'
+posLevelEdit.3: 'Nova visualização'
+posLevelEdit.4: Cancelar
+posLevelCreate.1: 'Novo nível de cargo'
+posLevelCreate.2: 'Visualizar designer'
+posLevelCreate.3: 'Nova visualização'
+posLevelCreate.4: Cancelar
+orgCorp.1: Editar
+orgCorp.2: 'Ainda não há dados T_T'
+orgCorp.3: 'Adicionar informações da corporação'
+orgCorp.4: Salvar
+orgCorp.addChild: 'Adicionar subsidiária'
+orgCorp.addCompany: 'Adicionar empresa'
+orgCorp.edit: Editar
+orgCorp.delete: Excluir
+orgCorp.deleteConfirm: 'Excluir a empresa "%s"?'
+orgCorp.childPrompt: 'Digite o nome da subsidiária'
+orgCorp.companyPrompt: 'Digite o nome da empresa'
+orgCorp.deleteFailed: 'Falha ao excluir'
+orgCorp.createFailed: 'Falha ao criar'
+orgCorp.empty: 'Nenhuma empresa ainda. Clique em "Adicionar empresa" para começar.'
+orgCorp.cancel: Cancelar
+orgCorp.confirm: OK
+templateSelector.1: 'Arquivo de modelo'
+templateSelector.2: 'Selecione um modelo'
+deptEdit.1: 'Criar vínculo de visualização'
+deptEdit.2: Enviar
+deptEdit.3: Voltar
+editorSecProps.1: 'Confirmar exclusão'
+editorSecProps.2: 'Excluir este componente? Esta ação não pode ser desfeita.'
+editorSecProps.3: Cancelar
+editorSecProps.4: Excluir
+storageForm.1: 'Informações básicas'
+storageForm.2: 'Configuração local'
+storageForm.3: 'Configuração S3'
+storageForm.4: Voltar
+posForm.1: 'Informações básicas'
+posForm.2: Detalhes
+posForm.3: Salvar
+posForm.4: Cancelar
+entityIndex.1: 'Digite o nome da entidade ou do campo'
+llmProviderCard.1: Editar
+llmProviderCard.2: Testar
+llmProviderCard.3: Excluir
+posView.1: 'Detalhes do cargo'
+posView.2: Início
+posView.3: Organização
+posView.4: Cargos
+posView.5: 'Informações básicas'
+posView.6: Editar
+posView.7: Voltar
+posView.8: 'Nome do cargo'
+posView.9: 'Código do cargo'
+posView.10: Departamento
+posView.11: 'Tipo de cargo'
+posView.12: 'Nível do cargo'
+posView.13: 'Cargo Superior'
+posView.14: 'Número de Funcionários'
+posView.15: Status
+posView.16: Ativado
+posView.17: Desativado
+posView.18: Responsabilidades
+posView.19: Requisitos
+posView.20: 'Funcionários do Cargo'
+posView.21: pessoas
+posView.22: 'Nome do Funcionário'
+posView.23: 'Nº do Funcionário'
+posView.24: 'Data de Admissão'
+posView.25: Ações
+posView.26: Visualizar
+posView.27: 'Nenhum funcionário neste cargo'
+menuIndex.1: 'Recolher Tudo'
+menuIndex.2: 'Expandir Tudo'
+menuIndex.3: 'Mover em Massa'
+secIndex.1: 'Selecionar Modelo de E-mail'
+secIndex.2: '-- Selecione um modelo --'
+secIndex.3: 'TTL do Código de Verificação'
+secIndex.4: minutos
+secIndex.5: 'Para alterar o servidor de e-mail, acesse'
+secIndex.6: 'Configurações do Sistema - Configuração de E-mail'
+companyEdit.1: Enviar
+companyEdit.2: Voltar
+corpEdit.1: Enviar
+corpEdit.2: Voltar
+deptNew.1: Enviar
+deptNew.2: Voltar
+menuNew.1: Enviar
+menuNew.2: Voltar
+entityAddField.1: 'Nome do Campo'
+viewPage.1: Voltar
+editView.1: 'Editar Visualização -'
+sysAdminForm.1: Cancelar
+aiEnhance.2: |-
+  Descreva suas expectativas para a visualização; quanto mais específico, melhor. Ex.:
+  · Estrutura desejada (cartões / tabela / colunas divididas…)
+  · Cores e estilo desejados
+  · Campos ou informações a destacar
+verPrev.1: Pré-visualizar
+verPrev.2: Versão
+verPrev.3: '(Efeito da visualização antes da troca)'
+verPrev.4: 'Nenhum conteúdo para esta versão'
+editorToolbar.2: 'Clique para trocar de versão'
+editorToolbar.3: 'Alternar modo de formulário (página independente / fragmento reutilizável)'
+editorToolbar.7: 'Selecionar fonte'
+editorToolbar.8: 'Tamanho da fonte'
+editorToolbar.9: 'Inserir tamanho da fonte'
+editorToolbar.10: Negrito
+editorToolbar.11: Itálico
+editorToolbar.12: Sublinhado
+editorToolbar.13: 'Cor da fonte'
+editorToolbar.14: 'Alinhar à esquerda'
+editorToolbar.15: Centralizar
+editorToolbar.16: 'Alinhar à direita'
+editorToolbar.17: Justificar
+editorToolbar.18: 'Alinhar ao topo'
+editorToolbar.19: 'Alinhar ao meio'
+editorToolbar.20: 'Alinhar à base'
+editorToolbar.21: 'Fundo da tabela'
+editorToolbar.22: 'Borda da tabela'
+editorToolbar.23: 'Mesclar células'
+editorToolbar.24: 'Dividir células'
+editorToolbar.25: 'Quebra de linha'
+editorToolbar.26: 'Alternar orientação'
+editorToolbar.27: Versão
+editorToolbar.28: Página
+editorToolbar.29: Personalizado...
+editorToolbar.32: 'Largura da página'
+editorToolbar.1: Salvar
+editorToolbar.4: Visualizar
+editorToolbar.5: Anterior
+editorToolbar.6: Próximo
+editorToolbar.30: OK
+editorToolbar.31: Cancelar
+colorPicker.js1: 'Selecionar cor'
+colorPicker.js3: Transparente
+editorToolbarJs.js1: 'Botão :p1 clicado'
+editorToolbarJs.js2: 'Fonte selecionada: :p1'
+editorToolbarJs.js3: 'Tamanho da fonte selecionado: :p1px'
+editorToolbarJs.js4: Desfazer
+editorToolbarJs.js5: Refazer
+editorToolbarJs.js6: 'Selecione primeiro o conteúdo para aplicar a fonte'
+editorToolbarJs.js7: 'Aplicar fonte:'
+editorToolbarJs.js8: 'Visualizar salvo'
+editorToolbarJs.js9: 'Salvo com sucesso'
+editorToolbarJs.js10: 'Falha ao salvar:'
+editorToolbarJs.js11: 'Falha ao salvar'
+editorToolbarJs.js12: 'Erro ao salvar visualização'
+editorToolbarJs.js13: 'Falha ao salvar visualização:'
+editorToolbarJs.js14: 'Erro na solicitação'
+editorToolbarJs.js15: 'Erro ao salvar visualização:'
+editorToolbarJs.js16: 'Erro ao salvar visualização'
+editorToolbarJs.js17: 'Selecione pelo menos duas células para mesclar'
+editorToolbarJs.js18: 'Somente regiões contíguas de células podem ser mescladas'
+editorToolbarJs.js19: 'Células mescladas'
+editorToolbarJs.js20: 'Sem quebra'
+editorToolbarJs.js21: 'Permitir quebra'
+editorToolbarJs.js22: 'Selecione uma célula mesclada para dividir'
+editorToolbarJs.js23: 'Esta célula não está mesclada'
+editorToolbarJs.js24: 'Célula dividida'
+editorToolbarJs.js25: 'Selecione células da tabela primeiro'
+editorToolbarJs.js26: 'Insira um tamanho de fonte válido entre 6 e 200'
+viewEditorSecPropsJs.js1: 'Nenhuma seção ativa'
+viewEditorSecPropsJs.js2: 'Nenhum componente de tabela selecionado'
+viewEditorSecPropsJs.js3: 'Nenhum componente selecionado'
+viewEditorSecPropsJs.js4: 'Componente excluído'
+viewEditorComponentsJs.js1: 'Adicione seu texto aqui'
+viewEditorComponentsJs.js2: 'Insira o texto'
+viewEditorComponentsJs.js3: 'Ajustar à largura do contêiner'
+viewEditorComponentsJs.js4: 'Excluir tabela'
+viewEditorComponentsJs.js5: 'Arraste para reordenar'
+viewEditorCoreJs.js1: 'Mostrar/Ocultar barra de título'
+viewEditorCoreJs.js2: Recolher/Expandir
+viewEditorCoreJs.js3: 'Mostrar barra de título'
+viewEditorCoreJs.js4: 'Ocultar barra de título'
+viewEditorCoreJs.js5: Recolher
+viewEditorCoreJs.js6: Expandir
+viewJs.js1: 'Configuração salva'
+viewJs.js2: Aviso
+viewJs.js3: 'Falha ao salvar'
+viewJs.js4: 'Selecione um nó de visualização primeiro'
+viewJs.js5: 'Falha ao gerar URL do editor'
+viewJs.js6: 'Erro na solicitação'
+viewJs.js8: 'Falha ao excluir:'
+viewJs.js9: 'Erro desconhecido'
+viewJs.js11: 'Erro de rede:'
+viewJs.js12: 'Falha ao carregar detalhes da visualização'
+viewJs.js13: 'Gerenciamento de visualizações'
+viewJs.js14: 'Falha na edição'
+viewJs.js15: 'Falha ao editar visualização, verifique sua entrada'
+viewJs.js16: 'Falha ao carregar formulário de edição'
+viewJs.js17: 'Falha na criação'
+viewJs.js18: 'Falha ao criar pasta, verifique sua entrada'
+viewJs.js19: 'Falha ao criar diretório'
+viewJs.js20: 'Falha ao criar diretório:'
+viewJs.js21: 'Falha ao criar visualização, verifique sua entrada'
+viewJs.js22: 'Falha ao criar visualização'
+viewJs.js23: 'Falha ao criar visualização:'
+viewJs.js24: 'Falha ao editar visualização'
+viewJs.js25: 'Falha ao editar visualização:'
+viewJs.js26: 'Selecione primeiro um nó de pasta'
+viewJs.js27: 'Falha ao renomear pasta'
+viewJs.js28: 'Falha ao renomear pasta, verifique sua entrada'
+viewJs.js29: 'Falha ao renomear'
+viewJs.js30: 'Sem título'
+viewJs.js31: 'Será excluído: <strong>'
+viewJs.js33: 'Falha ao excluir'
+viewJs.js34: 'Falha ao mover'
+borderStylePickerJs.js1: Sólida
+borderStylePickerJs.js2: Tracejada
+borderStylePickerJs.js3: Pontilhada
+borderStylePickerJs.js4: Dupla
+borderStylePickerJs.js5: Sulco
+borderStylePickerJs.js6: Crista
+borderStylePickerJs.js7: Interna
+borderStylePickerJs.js8: Externa
+borderStylePickerJs.js9: 'Configurações de estilo da borda'
+borderStylePickerJs.js10: 'Lado da borda:'
+borderStylePickerJs.js11: Superior
+borderStylePickerJs.js12: Direita
+borderStylePickerJs.js13: Inferior
+borderStylePickerJs.js14: Esquerda
+borderStylePickerJs.js15: 'Estilo da borda:'
+borderStylePickerJs.js16: 'Largura da borda:'
+borderStylePickerJs.js17: 'Cor da borda:'
+borderStylePickerJs.js18: 'Cor personalizada:'
+borderStylePickerJs.js19: 'Clique para escolher a cor'
+borderStylePickerJs.js20: 'Pré-visualização:'
+viewEditorTableCtxJs.js1: 'Cortar :p1 células para a área de transferência'
+viewEditorTableCtxJs.js2: ':p1 células copiadas'
+viewEditorTableCtxJs.js3: 'Colado em :p1 células'
+viewEditorTableCtxJs.js4: 'Conteúdo de :p1 células limpo'
+viewEditorTableCtxJs.js5: 'Formatação de :p1 células limpa'
+viewEditorTableCtxJs.js7: ':p1 colunas inseridas'
+viewEditorTableCtxJs.js8: 'Falha ao cortar'
+viewEditorTableCtxJs.js9: 'Falha ao copiar'
+viewEditorTableCtxJs.js10: 'Falha ao colar, verifique a permissão da área de transferência'
+viewEditorTableCtxJs.js15: ':p1 célula(s) ignorada(s) por conterem um controle'
+viewEditorTableCtxJs.js11: 'Não é possível excluir a última linha'
+viewEditorTableCtxJs.js12: 'Linha excluída'
+viewEditorTableCtxJs.js13: 'Não é possível excluir a última coluna'
+viewEditorTableCtxJs.js14: 'Coluna excluída'
+fontSelectorJs.js1: 'Alimama DongFang DaKai'
+fontSelectorJs.js2: 'Alimama DaoLi'
+fontSelectorJs.js3: 'Alimama FangYuan'
+fontSelectorJs.js4: 'Alimama ShuHei'
+fontSelectorJs.js5: 'DingTalk JinBu'
+fontSelectorJs.js6: 'Alibaba PuHuiTi'
+fontSelectorJs.js7: 'Source Han Sans SC'
+fontSelectorJs.js8: 'Source Han Sans HK'
+fontSelectorJs.js9: 'Source Han Serif SC'
+fontSelectorJs.js10: 'Source Han Serif HK'
+fontSelectorJs.js11: 'ZhongQi LiuJiang MaoCao'
+fontSelectorJs.js12: LongCang
+fontSelectorJs.js13: 'ZhongQi MaShanZheng Kai'
+fontSelectorJs.js14: 'ZCOOL KuaiLe'
+fontSelectorJs.js15: 'ZCOOL QingKe HuangYou'
+fontSelectorJs.js16: 'ZCOOL XiaoWei'
+fontSelectorJs.js17: 'Zhi Mang XingShu'
+fontSelectorJs.js18: 'Noto Serif SC'
+fontSelectorJs.js19: 'Microsoft YaHei'
+fontSelectorJs.js20: SimSun
+fontSelectorJs.js21: SimHei
+fontSelectorJs.js22: KaiTi
+fontSelectorJs.js23: FangSong
+fontSelectorJs.js24: PingFang
+fontSelectorJs.js25: STHeiti
+fontSelectorJs.js26: STKaiti
+fontSelectorJs.js27: STSong
+fontSelectorJs.js28: STFangsong
+fontSelectorJs.js29: 'Source Han Sans KR'
+fontSelectorJs.js30: 'Source Han Serif KR'
+fontSelectorJs.js31: 'Source Han Sans JP'
+fontSelectorJs.js32: 'Source Han Serif JP'
+fontSelectorJs.js33: 'Pesquisar fontes...'
+fontSelectorJs.js34: 'Pré-visualização de fonte chinesa'
+fontSelectorJs.js35: Fina
+fontSelectorJs.js36: 'Extra Leve'
+fontSelectorJs.js37: Leve
+fontSelectorJs.js38: Normal
+fontSelectorJs.js39: Média
+fontSelectorJs.js40: 'Semi Negrito'
+fontSelectorJs.js41: Negrito
+fontSelectorJs.js42: 'Extra Negrito'
+fontSelectorJs.js43: Preta
+fontSelectorJs.js44: Alimama
+fontSelectorJs.js45: DingTalk
+fontSelectorJs.js46: Alibaba
+fontSelectorJs.js47: 'Source Han'
+fontSelectorJs.js48: ZhongQi
+fontSelectorJs.js49: LongCang
+fontSelectorJs.js50: ZCOOL
+fontSelectorJs.js51: 'Zhi Mang'
+viewEditorCanvasJs.js1: 'Clique duas vezes em uma linha-guia para excluí-la; arraste para movê-la; Ctrl/Cmd+clique para medir a distância'
+viewEditorCanvasJs.js2: 'Régua ativada'
+viewEditorCanvasJs.js3: 'Uso:'
+viewEditorCanvasJs.js4: '- Arraste a partir da régua superior para criar uma linha-guia vertical'
+viewEditorCanvasJs.js5: '- Arraste a partir da régua esquerda para criar uma linha-guia horizontal'
+viewEditorCanvasJs.js6: '- Clique duas vezes em uma linha-guia para excluí-la'
+viewEditorCanvasJs.js7: '- Pressione Ctrl+Shift+G para limpar todas as linhas-guia'
+tableComponentPropsJs.js1: 'Selecionar estilo'
+textComponentPropsJs.js1: Esquerda
+textComponentPropsJs.js2: Centro
+textComponentPropsJs.js3: Direita
+textComponentPropsJs.js4: Justificar
+textComponentPropsJs.js5: Superior
+textComponentPropsJs.js6: Meio
+textComponentPropsJs.js7: Inferior
+colorPicker.js2: 'Cor do tema do framework'
+colorPicker.js4: OK
+colorPicker.js5: Cancelar
+viewJs.js32: 'Confirmar exclusão'
+borderStylePickerJs.js21: OK
+borderStylePickerJs.js22: Cancelar
+viewEditorSecPropsJs.js5: '<div class="ef-component-close-btn" title="Excluir componente"><i class="fa fa-times"></i></div>'
+viewEditorSecPropsJs.js6: '<div class="ef-row-close-btn" title="Excluir linha"><i class="fa fa-times"></i></div>'
+viewJs.js7: '<i class="fa-solid fa-spinner fa-spin"></i> Excluindo...'
+viewJs.js10: '<i class="fa-solid fa-trash-can"></i> Excluir'
+task.js35: 'Log de execução'
+task.js39: 'Nova tarefa agendada'
+task.js42: 'Uma vez'
+task.js51: Dom
+task.js52: Seg
+task.js53: Ter
+task.js54: Qua
+task.js55: Qui
+task.js56: Sex
+task.js57: Sáb
+viewDetail.js12: Visualizar
+viewDetail.js17: 'Copiar da versão atual'
+calendar.js1: Seg
+calendar.js2: Ter
+calendar.js3: Qua
+calendar.js4: Qui
+calendar.js5: Sex
+calendar.js6: Sáb
+calendar.js7: Dom
+calendar.js19: 'Adicionar evento'
+calendar.js22: 'Selecione uma data'
+calendar.js27: 'Escolha um ano e uma fonte de dados para importar'
+posLevelIndex.js18: Sim
+posIndex.js17: Sim
+passPolicy.js2: 'Contém dígitos'
+passPolicy.js3: 'Contém maiúsculas'
+passPolicy.js4: 'Contém minúsculas'
+passPolicy.js5: 'Contém caracteres especiais'
+aiEnhance.js3: 'Pós-aprimoramento com IA'
+aiEnhance.js4: 'Após criar a visualização, o assistente de IA a aprimora conforme sua solicitação'
+viewEditorLayout.js7: Fechar
+flash.user_not_found: 'Usuário não encontrado.'
+flash.mail_send_failed: 'Falha no envio do e-mail:'
+flash.mail_failed_reset_link: 'Falha ao enviar o e-mail; use este link de redefinição diretamente (apenas dev/teste):'
+flash.position_created: 'Cargo criado com sucesso'
+flash.position_updated: 'Cargo atualizado com sucesso'
+flash.position_has_children: 'Este cargo possui subcargos e não pode ser excluído'
+flash.position_has_employees: 'Este cargo possui funcionários vinculados e não pode ser excluído'
+flash.position_deleted: 'Cargo excluído com sucesso'
+flash.level_created: 'Nível de cargo criado com sucesso'
+flash.level_updated: 'Nível de cargo atualizado com sucesso'
+flash.admin_created: 'Administrador criado com sucesso'
+flash.create_failed_form: 'Falha na criação, verifique o formulário'
+flash.admin_updated: 'Administrador atualizado com sucesso'
+flash.update_failed_form: 'Falha na atualização, verifique o formulário'
+flash.provider_created: 'Provedor criado com sucesso'
+flash.provider_updated: 'Provedor atualizado com sucesso'
+flash.provider_deleted: 'Provedor excluído'
+flash.role_updated: 'Função atualizada com sucesso'
+flash.folder_created: 'Pasta criada com sucesso'
+flash.view_created: 'Visualização criada com sucesso'
+flash.view_updated: 'Visualização atualizada com sucesso'
+flash.folder_renamed: 'Pasta renomeada com sucesso'
+flash.folder_added: 'Pasta adicionada com sucesso'
+flash.entity_added: 'Entidade de modelo adicionada com sucesso'
+flash.template_name_required: 'O nome do modelo é obrigatório.'
+flash.template_name_duplicate: 'Já existe um modelo com este nome neste idioma.'
+flash.policy_updated: 'Política de senha atualizada'
+flash.export_submitted: 'Tarefa de exportação enviada; será processada em segundo plano e você será notificado quando estiver pronta.'
+calendar.js33: Aviso
+posLevelIndex.js5: Aviso
+posIndex.js5: Aviso
+passPolicy.js7: Aviso
+entityJs.js1: 'Campo atualizado'
+entityJs.js2: 'Falha ao atualizar campo:'
+entityJs.js3: 'Erro na solicitação'
+entityJs.js4: 'Formulário enviado'
+entityJs.js5: 'Falha ao enviar formulário:'
+entityJs.js6: 'É necessária pelo menos uma linha de campo'
+entityJs.js7: 'Não é possível excluir mais'
+entityJs.js8: 'Comprimento do campo'
+entityJs.js9: 'Valor padrão'
+entityJs.js10: 'Permitir vazio'
+entityJs.js11: Único
+entityJs.js12: 'Falha ao criar diretório de namespace:'
+entityJs.js13: 'Falha ao criar entidade de modelo:'
+undoRedoJs.js1: 'Mostrar/Ocultar barra de título'
+undoRedoJs.js2: Recolher/Expandir
+menuJs.js1: 'Novo pedido salvo'
+menuJs.js2: 'Selecione um menu primeiro'
+menuJs.js3: Aviso
+menuJs.js4: 'Apenas um menu pode ser alterado por vez'
+llmConfigJs.js1: Qwen
+llmConfigJs.js2: 'Zhipu GLM'
+llmConfigJs.js3: 'Baidu ERNIE'
+llmConfigJs.js4: Doubao
+llmConfigJs.js5: Baichuan
+llmConfigJs.js6: 01.AI
+llmConfigJs.js7: Testando...
+llmConfigJs.js8: 'Falha na conexão'
+llmConfigJs.js9: 'Testar conexão'
+formFieldComponentPropsJs.js1: 'Digite o texto do rótulo'
+formFieldComponentPropsJs.js2: 'Digite o texto do placeholder'
+formFieldComponentPropsJs.js3: Sim
+formFieldComponentPropsJs.js4: Não
+deptJs.js1: Empresa
+formFieldComponentPropsJs.js5: Sim
+formFieldComponentPropsJs.js6: Não
+fieldRowCtxJs.js1: '-- Não vinculado --'
+fieldRowCtxJs.js2: '<div class="unbound-placeholder">Vincular campo da fonte de dados</div>'
+llmConfigJs.js10: '<span class="text-danger"><i class="fa-solid fa-times-circle"></i> Falha na troca</span>'
+sysAdminIndex.lbl1: 'Nome de usuário'
+sysAdminIndex.lbl2: Nome
+sysAdminIndex.lbl3: E-mail
+sysAdminIndex.lbl4: Celular
+sysAdminIndex.lbl5: Função
+sysAdminIndex.lbl6: Status
+sysAdminIndex.lbl7: 'Último login'
+task.title1: 'Tarefas agendadas'
+posLevelIndex.title1: 'Níveis de cargo'
+sysAdminIndex.title1: 'Administradores do sistema'
+storageIndex.title1: 'Configuração de armazenamento'
+posIndex.title1: 'Gerenciamento de cargos'
+calendar.title1: 'Calendário do sistema'
+viewDetail.js16: Copiar
+editorToolbar.js7: Copiar
+ctxMenu.m1: Recortar
+ctxMenu.m10: 'Limpar conteúdo'
+ctxMenu.m11: 'Limpar formatação'
+ctxMenu.m2: Copiar
+ctxMenu.m3: Colar
+ctxMenu.m4: linha(s)
+ctxMenu.m5: linha(s)
+ctxMenu.m6: coluna(s)
+ctxMenu.m7: coluna(s)
+ctxMenu.m8: 'Excluir linha'
+ctxMenu.m9: 'Excluir coluna'
+entityJs.m65: 'Valor padrão'
+entityJs.m66: 'Permitir vazio'
+entityJs.m67: Único
+fieldRowCtx.m12: 'Inserir linha acima'
+fieldRowCtx.m13: 'Inserir linha abaixo'
+fieldRowCtx.m14: 'Excluir linha'
+fontSel.m59: Chinês
+fontSel.m60: Inglês
+fontSel.m61: Coreano
+fontSel.m62: Japonês
+fontSel.m63: Emoji
+fontSel.m64: 'Selecionar fonte'
+formFieldComp.m35: 'Informações do campo'
+formFieldComp.m36: 'Nome do campo'
+formFieldComp.m37: 'Texto do rótulo'
+formFieldComp.m38: 'Propriedades do widget'
+formFieldComp.m39: 'Texto de exemplo'
+formFieldComp.m40: Linhas
+formFieldComp.m41: Arredondado
+formFieldComp.borderShow: 'Mostrar borda'
+formFieldComp.m42: Sim
+formFieldComp.m43: Obrigatório
+formFieldComp.m44: Sim
+formFieldComp.m45: Vazio
+formFieldComp.m46: 'Fundo padrão'
+formFieldComp.m47: Layout
+formFieldComp.m48: 'Extensão da coluna'
+formFieldComp.m49: 'Largura da coluna do rótulo'
+tableComp.m24: 'Estilo da tabela'
+tableComp.m25: 'Largura da borda'
+tableComp.m26: 'Cor da borda'
+tableComp.m27: 'Estilo da borda'
+tableComp.m28: Sólida
+tableComp.m29: Tracejada
+tableComp.m30: Pontilhada
+tableComp.m31: Dupla
+tableComp.m32: 'Preenchimento da célula'
+tableComp.m33: 'Listras zebradas'
+tableComp.m34: 'Efeito de foco'
+textComp.m50: Tipografia
+textComp.m51: 'Tamanho da fonte'
+textComp.m52: 'Peso da fonte'
+textComp.m53: Fina
+textComp.m54: Normal
+textComp.m55: Negrito
+textComp.m56: 'Cor e alinhamento'
+textComp.m57: Cor
+textComp.m58: Alinhamento
+viewEditorComponents.m15: 'Título 1'
+viewEditorComponents.m16: 'Título 2'
+viewEditorComponents.m17: 'Título 3'
+viewEditorComponents.m18: 'Conteúdo 1'
+viewEditorComponents.m19: 'Conteúdo 2'
+viewEditorComponents.m20: 'Conteúdo 3'
+viewEditorComponents.m21: 'Conteúdo 4'
+viewEditorComponents.m22: 'Conteúdo 5'
+viewEditorComponents.m23: 'Conteúdo 6'
+llmRoleForm.desc_vision: 'Atribua um modelo multimodal com reconhecimento de imagem e compreensão visual (ex.: GPT-4o, Claude 3.5 Sonnet, Qwen-VL)'
+llmRoleForm.desc_reasoning: 'Atribua um modelo de alta inteligência para raciocínio, matemática e geração de código (ex.: o1, DeepSeek R1, Claude Opus)'
+llmRoleForm.desc_general: 'Atribua um modelo de chat de uso geral equilibrado (ex.: GPT-4o mini, Claude 3 Haiku, Qwen Plus)'
+llmRoleForm.desc_lightweight: 'Atribua um modelo leve, rápido e econômico (ex.: GPT-4o mini, Claude 3 Haiku, GLM-4 Flash)'
+llmRoleForm.desc_embedding: 'Atribua um modelo de embedding de texto (ex.: text-embedding-3-small), não para chat'
+posLevelIndex.newLevel: 'Novo nível'
+posLevelIndex.batchDelete: 'Excluir em lote'
+posLevelIndex.advancedSearch: 'Pesquisa avançada'
+posLevelIndex.edit: Editar
+posLevelIndex.delete: Excluir
+posLevelIndex.emptyData: 'Nenhum dado de nível de cargo'
+posLevelIndex.aiSearch: 'Pesquisa avançada (Assistente de IA)'
+posLevelIndex.cleared: 'Todos os filtros foram limpos.'
+posLevelIndex.noCond: 'Nenhuma condição ainda'
+posLevelIndex.clear: Limpar
+posLevelIndex.cancel: Cancelar
+posLevelIndex.confirmSearch: 'Confirmar e pesquisar'
+aiChat.selected: 'Selecionado:'
+aiChat.elapsed: 'Tempo decorrido'
+aiChat.currentEl: '[Elemento selecionado atualmente:'
+aiChat.inlineStyle: 'Estilo inline'
+calendar.noType: 'Nenhum tipo de evento'
+calendar.save: Salvar
+calendar.cancel: Cancelar
+calendar.yearly: 'Repetir anualmente'
+task.loading: Carregando...
+task.noLog: 'Nenhum registro'
+task.week: Semana
+templateSelector.loading: 'Carregando lista de modelos...'
+templateSelector.fail: 'Falha ao carregar a lista de modelos'
+templateSelector.empty: 'Nenhum arquivo de modelo disponível'
+designerLink.confirmBind: 'Confirmar a vinculação de ":label"? Após a vinculação, o designer de visualização gerenciará o layout do formulário.'
+versionTiles.clickSelect: 'Clique para selecionar'
+versionTiles.current: Atual
+viewDetail.loadFail: 'Falha ao carregar a lista de versões'
+posIndex.noCond: 'Nenhuma condição ainda'
+posIndex.clear: Limpar
+posIndex.cancel: Cancelar
+posIndex.confirmSearch: 'Confirmar e pesquisar'
+posIndex.cleared: 'Todos os filtros foram limpos.'
+posIndex.aiSearch: 'Pesquisa avançada (Assistente de IA)'
+posIndex.newPos: 'Novo cargo'
+posIndex.allowDuplicateName: 'Permitir nomes de cargo duplicados'
+posIndex.duplicateNameForbidden: 'Este nome de cargo já existe; escolha outro nome (duplicatas desativadas)'
+posIndex.saveSettingFailed: 'Falha ao salvar a configuração'
+posIndex.batchDelete: 'Excluir em lote'
+posIndex.advancedSearch: 'Pesquisa avançada'
+posIndex.edit: Editar
+posIndex.delete: Excluir
+posIndex.emptyData: 'Nenhum dado de cargo'
+llmIndex.unbound: 'Não configurado'
+llmIndex.enabled: Ativado
+llmIndex.disabled: Desativado
+llmIndex.edit: Editar
+emailIndex.welcome: 'Bem-vindo a bordo'
+emailIndex.welcomeBody: 'Olá, seja bem-vindo à nossa equipe! Abaixo estão as entradas e guias comuns. Conclua a configuração da sua conta o quanto antes.'
+emailIndex.initialAccount: 'Conta inicial:'
+passPolicy.unparseable: 'Não foi possível analisar a instrução'
+viewDetail.row: linha(s)
+viewDetail.square: 'Cantos quadrados'
+viewDetail.bg: Fundo
+viewDetail.placeholder: 'Marcador de posição'
+posView.title: 'Detalhes da posição'
+adminIndex.title: 'Dog Framework | Framework Empresarial'
+adminIndex.title1: 'Dog Framework | Framework Empresarial'
+posView.title1: 'Detalhes da posição'
+storageIndex.newConfig: 'Nova configuração'
+storageIndex.batchDelete: 'Excluir em lote'
+storageIndex.view: Visualizar
+storageIndex.edit: Editar
+storageIndex.delete: Excluir
+storageIndex.empty: 'Nenhuma configuração de armazenamento'
+viewEditor.formArea: '📋 Área do formulário (o formulário vinculado é injetado aqui na renderização; você pode embelezá-lo pelo chat de IA)'
+viewDetail.trashEmpty: 'A lixeira está vazia'
+viewDetail.trashLoadFail: 'Falha ao carregar a lixeira'
+viewTableJs.wh: 'Largura: :wpx | Altura: :hpx'
+viewJs.irreversible: 'Esta ação não pode ser desfeita.'
+viewJs.noRecover: 'Depois de excluído, não poderá ser recuperado.'
+viewJs.confirmDelete: 'Confirmar exclusão'
+viewJs.toContinue: 'para continuar:'
+viewEditorCss.noStyle: 'Sem estilo inline'
+textCompProps.delete: 'Excluir componente'
+editorToolbarJs.saving: Salvando...
+ctxMenu.insertAbove: 'Inserir acima'
+ctxMenu.insertBelow: 'Inserir abaixo'
+ctxMenu.insertLeft: 'Inserir à esquerda'
+ctxMenu.insertRight: 'Inserir à direita'
+fontSel.cancel: Cancelar
+fontSel.confirm: OK
+viewJs.enter: 'Por favor, insira'
+entityJs.fieldLength: 'Comprimento do campo'
+msg.calendar.key_invalid: 'O formato da chave é inválido e o rótulo é obrigatório'
+msg.calendar.key_exists: 'A chave já existe'
+msg.calendar.type_not_found: 'Tipo não encontrado'
+msg.calendar.preset_not_deletable: 'Tipos predefinidos do sistema não podem ser excluídos'
+msg.org.company_name_required: 'Por favor, insira o nome da empresa'
+msg.org.company_created: 'Empresa criada'
+msg.org.company_not_found: 'Empresa não encontrada'
+msg.org.company_has_children: 'Esta empresa possui subsidiárias. Exclua-as primeiro.'
+msg.org.company_delete_failed: 'Falha ao excluir, tente novamente mais tarde'
+msg.org.department_created: 'Departamento criado'
+msg.org.department_updated: 'Departamento atualizado'
+msg.org.position_created: 'Cargo criado'
+msg.org.position_updated: 'Cargo atualizado'
+msg.org.select_positions: 'Selecione os cargos a excluir'
+msg.org.no_positions: 'Nenhum cargo para excluir'
+msg.org.level_created: 'Nível de cargo criado'
+msg.org.level_updated: 'Nível de cargo atualizado'
+task.error.missing_text: 'Descreva a regra de agendamento'
+msg.calendar.time_range_invalid: 'Intervalo de tempo inválido: o horário final não pode ser anterior ao inicial'
+msg.calendar.params_incomplete: 'Parâmetros incompletos'
+msg.task.created: 'Tarefa criada'
+msg.task.deleted: 'Tarefa excluída'
+msg.view.not_found: 'Visualização não encontrada'
+msg.view.invalid_render_mode: 'Modo inválido; deve ser page ou fragment'
+msg.llm.select_role: 'Selecione pelo menos um papel'
+msg.llm.provider_not_found: 'Provedor não encontrado'
+msg.llm.api_key_missing: 'A chave de API não está configurada'
+msg.view.id_required: 'O ID da visualização é obrigatório'
+msg.view.invalid_parent: 'O diretório pai é inválido ou não é uma pasta'
+msg.view.folder_name_exists: 'Já existe uma pasta com o mesmo nome'
+msg.view.folder_fs_exists: 'Já existe uma pasta com o mesmo nome no sistema de arquivos'
+msg.view.folder_create_failed: 'Falha ao criar a pasta; verifique as permissões'
+msg.view.view_name_exists: 'Já existe uma visualização com o mesmo nome'
+msg.view.dir_create_failed: 'Falha ao criar o diretório da visualização; verifique as permissões'
+msg.view.version_dir_failed: 'Falha ao criar o diretório de versão; verifique as permissões'
+msg.view.view_fs_exists: 'Já existe um arquivo de visualização com o mesmo nome no sistema de arquivos'
+msg.view.html_create_failed: 'Falha ao criar o arquivo HTML da visualização'
+msg.view.design_create_failed: 'Falha ao criar o arquivo de design da visualização'
+msg.view.folder_id_required: 'O ID da pasta é obrigatório'
+msg.view.folder_not_found: 'Pasta não encontrada'
+msg.calendar.year_range: 'O ano deve estar entre 2000 e 2100'
+msg.calendar.unsupported_source: 'Fonte de dados não suportada'
+msg.calendar.import_done: 'Importação de feriados concluída'
+msg.calendar.import_failed: 'Falha na importação de feriados:'
+msg.email.recipient_required: 'O e-mail do destinatário de teste é obrigatório'
+msg.email.no_config: 'Nenhuma configuração de servidor de e-mail utilizável encontrada'
+msg.email.test_sent: 'E-mail de teste enviado para'
+msg.email.send_failed_config: 'Falha no envio; verifique a configuração do servidor de e-mail e'
+msg.email.conn_ok: 'Conexão bem-sucedida; e-mail de teste enviado para'
+msg.email.conn_failed: 'Falha na conexão; verifique a configuração do servidor de e-mail.'
+msg.storage.created: 'Criado com sucesso'
+msg.storage.updated: 'Atualizado com sucesso'
+msg.employee.missing_columns: 'Colunas obrigatórias ausentes: '
+msg.employee.import_error: 'Ocorreu um erro durante a importação; entre em contato com o administrador.'
+msg.avatar.upload_failed: 'Falha no envio:'
+msg.avatar.mail_not_configured: 'O sistema de e-mail não está totalmente configurado:'
+msg.avatar.mail_send_failed: 'Falha no envio do e-mail ('
+msg.ai.context_message_required: 'context e message são obrigatórios'
+msg.ai.response_failed: 'Falha na resposta da IA:'
+msg.ai.context_id_required: 'context e context_id são obrigatórios'
+msg.ai.history_failed: 'Falha ao obter o histórico:'
+msg.ai_task.not_found: 'Tarefa não encontrada'
+msg.ai_task.view_not_found: 'A visualização vinculada à tarefa não existe'
+msg.version.renamed: Renomeado
+msg.version.undone: Desfeito
+msg.version.redone: Refeito
+msg.version.restored: 'Restaurado ao estado daquela mensagem'
+msg.version.name_required: 'O nome da versão é obrigatório'
+msg.version.invalid_format: 'Formato de número de versão inválido'
+msg.version.nothing_undo: 'Nada para desfazer'
+msg.version.nothing_redo: 'Nada para refazer'
+msg.version.checkpoint_invalid: 'O checkpoint não existe ou não pode ser restaurado'
+msg.view.saved_field_config: 'Salvo com sucesso (configuração de campos atualizada)'
+msg.view.saved: 'Visualização salva com sucesso'
+msg.view.record_saved: 'Enviado com sucesso; o registro foi salvo'
+msg.view.form_not_generated: 'Este formulário não é respaldado por seu próprio modelo, portanto não pode ser enviado aqui'
+msg.view.no_permission: 'Você não tem acesso a esta parte do aplicativo'
+app.center.actionUse: Usar
+app.runtime.empty: 'Este aplicativo ainda não tem formulário ou lista disponível'
+app.runtime.notPublished: 'O modelo de formulário deste aplicativo ainda não foi publicado'
+msg.view.record_version_hint: 'Este registro foi salvo com a versão do modelo %record% enquanto o formulário agora usa %current%; as edições são salvas com os campos atuais.'
+viewRecord.schemaVersion: 'Versão do modelo: %version%'
+viewRecords.title: Registros
+viewRecords.total: '%count% registro(s)'
+viewRecords.new: 'Novo registro'
+viewRecords.empty: 'Nenhum registro ainda'
+viewRecords.view: Visualizar
+viewRecords.edit: Editar
+viewRecords.prev: Anterior
+viewRecords.next: Próximo
+viewRecord.title: 'Detalhes do registro'
+viewRecord.back: 'Voltar à lista'
+viewRecord.edit: 'Editar registro'
+msg.view.version_frozen: 'Esta versão está publicada e congelada; crie uma nova versão para continuar editando'
+msg.view.created_bound: 'Visualização criada e vinculada com sucesso'
+msg.view.bound_reset: 'Vinculado com sucesso (campos redefinidos para a configuração padrão)'
+msg.view.unbound: Desvinculado
+msg.view.node_moved: 'Nó movido'
+msg.view.config_saved: 'Configuração salva'
+msg.view.trashed: 'Movido para a lixeira; pode ser restaurado a qualquer momento'
+msg.view.restored: Restaurado
+msg.view.permanently_deleted: 'Excluído permanentemente'
+msg.view.id_canvas_required: 'ID da visualização e conteúdo do canvas são obrigatórios'
+msg.view.save_failed: 'Falha ao salvar visualização:'
+msg.view.binding_required: 'viewName e entityFqn são obrigatórios'
+msg.view.unsupported_binding: 'Vinculação de visualização não suportada'
+msg.view.no_auto_entity: 'Não é possível corresponder automaticamente à entidade; informe entityId'
+msg.view.entity_not_found: 'Entidade não encontrada'
+msg.view.node_id_required: 'nodeId é obrigatório'
+msg.view.node_not_found: 'Nó não encontrado'
+msg.view.root_not_movable: 'O nó raiz não pode ser movido'
+msg.view.target_sibling_missing: 'O nó irmão de destino não existe'
+msg.view.target_folder_missing: 'A pasta de destino não existe'
+msg.view.design_preserved: 'Design personalizado do formulário preservado (fonte Twig não sobrescrita pelo canvas)'
+msg.org.deleted_some: 'Excluídas :count posições, :err falharam: :details'
+msg.org.deleted: 'Excluídas :count posições'
+msg.org.levels_deleted: 'Excluídos :count níveis de posição'
+msg.version.not_found: 'A versão :version não existe'
+msg.view.delete_failed: 'Falha ao excluir:'
+msg.view.permanent_delete_failed: 'Falha ao excluir permanentemente:'
+btn.create: Novo
+btn.modify: Modificar
+btn.delete: Excluir
+btn.save: Salvar
+btn.disable: Desativar
+btn.view: Visualizar
+btn.edit: Editar
+entityIndex.create: 'Novo Modelo'
+entityIndex.createFolder: 'Nova Pasta'
+viewIndex.viewEditor: 'Editor de Visualização'
+viewIndex.createView: 'Nova Visualização'
+viewIndex.editView: 'Editar Visualização'
+viewIndex.renameFolder: 'Renomear Pasta'
+viewIndex.createFolder: 'Nova Pasta'
+viewIndex.generalConfig: 'Configuração Geral'
+menuIndex.company: Empresa
+sysAdminIndex.create: 'Novo Administrador'
+sysAdminIndex.empty: 'Nenhum administrador do sistema'
+js.emptyData: 'Sem dados'
+posIndex.view: Visualizar
+aiChat.js1: 'Reverter para este checkpoint'
+aiChat.js10: Trabalhando…
+aiChat.js11: 'Usando ferramenta: '
+aiChat.js12: 'ferramenta desconhecida'
+aiChat.js13: 'Falha na execução da ferramenta'
+aiChat.js14: 'Tarefa iniciada'
+aiChat.js15: 'Tarefa concluída'
+aiChat.js16: 'sem estilo inline'
+aiChat.js17: 'Não é possível obter o contexto da página atual, atualize e tente novamente.'
+aiChat.js18: '(sem resposta)'
+aiChat.js19: 'Erro: '
+aiChat.js2: 'Reverter para este ponto de verificação? A visualização será restaurada ao estado daquele momento.'
+aiChat.js20: 'Erro desconhecido'
+aiChat.js21: 'Falha na solicitação de rede: '
+aiChat.js22: 'Adicionar um novo campo de entrada ao formulário'
+aiChat.js23: 'Adicionar uma lista suspensa ao formulário'
+aiChat.js24: 'Melhorar o layout e o estilo do formulário'
+aiChat.js25: 'Adicionar lógica de envio e validação ao formulário'
+aiChat.js3: 'Falha na operação: '
+aiChat.js4: (vazio)
+aiChat.js5: 's, chamadas de ferramenta'
+aiChat.js6: ''
+aiChat.js7: 'Ver resultado do redesenho'
+aiChat.js8: 'Ou digite sua própria instrução abaixo'
+aiChat.js9: '(pressione Enter para enviar)'
+aiEnhance.js1: 'Conjunto de requisitos - clique para regenerar'
+aiEnhance.js2: 'Requisito: '
+aiEnhance.js5: 'Aprimoramento com IA concluído'
+aiEnhance.js6: 'Falha no aprimoramento com IA'
+aiEnhance.js7: Processando…
+aiEnhance.js8: 'Tentando novamente…'
+aiEnhance.js9: 'Falha na nova tentativa'
+calendar.js10: Editar
+calendar.js11: 'Digite um nome de tipo'
+calendar.js12: 'Tipo salvo'
+calendar.js13: 'Falha na solicitação, tente novamente mais tarde'
+calendar.js14: ' '
+calendar.js15: ''
+calendar.js16: ' mais'
+calendar.js17: 'Nenhum evento'
+calendar.js18: ''
+calendar.js20: 'Editar evento'
+calendar.js21: 'Digite um título para o evento'
+calendar.js23: 'Evento atualizado'
+calendar.js24: 'Evento criado'
+calendar.js25: 'Excluir este evento?'
+calendar.js26: 'Evento excluído'
+calendar.js28: Importando…
+calendar.js29: ' importado'
+calendar.js30: ' ignorado'
+calendar.js31: ' falhou'
+calendar.js32: 'Insira um ano válido (2000-2100)'
+calendar.js34: 'Feriados importados com sucesso'
+calendar.js35: 'Insira a chave do tipo e o nome'
+calendar.js36: 'Tipo criado'
+calendar.js8: Sistema
+calendar.js9: Personalizado
+deptEdit.js1: Gerando…
+deptEdit.js2: 'Falha ao gerar visualização'
+deptEdit.js3: 'Falha na geração'
+deptEdit.js4: 'Gerar visualização'
+designerLink.js1: 'Desvincular visualização'
+designerLink.js2: 'Desvincular esta visualização da entidade atual?'
+designerLink.js3: Cancelar
+designerLink.js4: Desvincular
+designerLink.js5: 'Falha ao desvincular: '
+designerLink.js6: 'Vincular visualização'
+designerLink.js7: Vincular
+designerLink.js8: 'Falha ao vincular: '
+editorToolbar.js1: 'Visualização em blocos'
+editorToolbar.js10: 'Falha na solicitação de rede'
+editorToolbar.js11: 'Página autônoma'
+editorToolbar.js12: 'Fragmento reutilizável'
+editorToolbar.js13: 'Falha ao alternar o modo do formulário: '
+editorToolbar.js14: 'Falha na solicitação de rede'
+editorToolbar.js15: 'Falha ao desfazer: '
+editorToolbar.js16: 'Falha ao refazer: '
+editorToolbar.js17: ''
+editorToolbar.js2: 'Nova versão'
+editorToolbar.js3: 'Nova página autônoma'
+editorToolbar.js4: 'Novo fragmento reutilizável'
+editorToolbar.js5: 'Versão em branco'
+editorToolbar.js6: 'Baseada na versão '
+editorToolbar.js8: 'Falha ao criar versão: '
+editorToolbar.js9: 'Erro desconhecido'
+emailEditor.js1: 'Inserir variável'
+emailEditor.js10: 'SF Express'
+emailEditor.js11: 'Lançamento de produto'
+emailEditor.js12: 'Falha ao inicializar o componente de e-mail de teste'
+emailEditor.js13: Aviso
+emailEditor.js14: 'Insira um endereço de e-mail de teste'
+emailEditor.js15: 'Formato de e-mail inválido'
+emailEditor.js16: Enviando…
+emailEditor.js17: 'E-mail de teste enviado com sucesso'
+emailEditor.js18: Enviado
+emailEditor.js19: 'Falha ao enviar e-mail de teste'
+emailEditor.js2: 'Nenhuma variável disponível'
+emailEditor.js20: 'Falha na solicitação de rede'
+emailEditor.js21: 'Por favor, insira um assunto de e-mail'
+emailEditor.js22: 'Insira o conteúdo do corpo do e-mail…'
+emailEditor.js3: 'John Smith'
+emailEditor.js4: 'Aviso de manutenção do sistema'
+emailEditor.js5: 'O sistema passará por manutenção programada neste fim de semana; alguns recursos podem ficar temporariamente indisponíveis.'
+emailEditor.js6: 'Reunião semanal do projeto'
+emailEditor.js7: 'Sala de reunião online (Zoom)'
+emailEditor.js8: 'Login suspeito detectado em sua conta, altere sua senha.'
+emailEditor.js9: '15% de desconto'
+emailIndex.js1: 'Inserir variável'
+emailIndex.js2: 'Nenhuma variável disponível'
+emailIndex.js3: 'Insira o conteúdo do corpo do e-mail…'
+emailIndex.js4: 'Clique para inserir no corpo'
+llmIndex.js1: Vinculando…
+llmIndex.js2: 'Falha na vinculação em lote'
+llmIndex.js3: 'Vincular em lote'
+passPolicy.js1: 'Comprimento :p1 :p2'
+passPolicy.js10: 'Falha na geração'
+passPolicy.js11: 'Erro de rede'
+passPolicy.js12: 'Solicitação falhou, tente novamente mais tarde'
+passPolicy.js6: 'Contém letras maiúsculas e minúsculas'
+passPolicy.js8: 'Por favor, insira uma instrução de IA'
+passPolicy.js9: Gerando…
+posCreateDrawer.js1: 'Cargo criado com sucesso'
+posCreateDrawer.js2: Gerando…
+posCreateDrawer.js3: 'Falha ao gerar visualização'
+posCreateDrawer.js4: 'Gerar visualização'
+posEditDrawer.js1: 'Cargo atualizado com sucesso'
+posEditDrawer.js2: Gerando…
+posEditDrawer.js3: 'Falha ao gerar visualização'
+posEditDrawer.js4: 'Gerar visualização'
+posFormDrawer.js1: 'Operação falhou'
+posFormDrawer.js2: 'Erro: '
+posIndex.js1: 'Falha ao carregar o painel de cargos'
+posIndex.js10: 'Falha ao excluir: '
+posIndex.js11: contém
+posIndex.js12: 'não contém'
+posIndex.js13: 'começa com'
+posIndex.js14: 'termina com'
+posIndex.js15: 'está vazio'
+posIndex.js16: 'não está vazio'
+posIndex.js18: 'Filtros gerados a partir da sua descrição'
+posIndex.js2: 'Falha ao carregar a gaveta de edição'
+posIndex.js20: 'Não foi possível identificar nenhuma condição de filtro, tente reformular'
+posIndex.js21: 'A IA não conseguiu entender a consulta, tente ser mais específico'
+posIndex.js22: 'Erro desconhecido'
+posIndex.js23: 'Falha ao analisar: '
+posIndex.js24: 'Gere os filtros via IA primeiro'
+posIndex.js3: 'Falha ao carregar a gaveta de criação'
+posIndex.js4: 'Selecione pelo menos um cargo'
+posIndex.js6: Aviso
+posIndex.js7: 'Excluído com sucesso'
+posIndex.js8: 'Falha ao excluir'
+posIndex.js9: Erro
+posLevelCreate.js1: 'Nível de cargo criado com sucesso'
+posLevelCreate.js2: Gerando…
+posLevelCreate.js3: 'Falha ao gerar visualização'
+posLevelCreate.js4: 'Gerar visualização'
+posLevelEdit.js1: 'Nível de cargo atualizado com sucesso'
+posLevelEdit.js2: Gerando…
+posLevelEdit.js3: 'Falha ao gerar visualização'
+posLevelEdit.js4: 'Gerar visualização'
+posLevelIndex.js1: 'Falha ao carregar a gaveta de edição'
+posLevelIndex.js10: 'Falha ao excluir: '
+posLevelIndex.js11: 'Excluir este nível?'
+posLevelIndex.js12: contém
+posLevelIndex.js13: 'não contém'
+posLevelIndex.js14: 'começa com'
+posLevelIndex.js15: 'termina com'
+posLevelIndex.js16: 'está vazio'
+posLevelIndex.js17: 'não está vazio'
+posLevelIndex.js19: 'Filtros gerados a partir da sua descrição'
+posLevelIndex.js2: 'Falha ao carregar a gaveta de edição'
+posLevelIndex.js21: 'Não foi possível identificar nenhuma condição de filtro, tente reformular'
+posLevelIndex.js22: 'A IA não conseguiu entender a consulta, tente ser mais específico'
+posLevelIndex.js23: 'Erro desconhecido'
+posLevelIndex.js24: 'Falha ao analisar: '
+posLevelIndex.js25: 'Gere os filtros via IA primeiro'
+posLevelIndex.js3: 'Falha ao carregar a gaveta de criação'
+posLevelIndex.js4: 'Selecione pelo menos um nível'
+posLevelIndex.js6: 'Excluir os níveis selecionados?'
+posLevelIndex.js7: 'Excluído com sucesso'
+posLevelIndex.js8: 'Falha ao excluir'
+posLevelIndex.js9: Erro
+posModal.js1: 'Selecione um cargo'
+posMulti.js1: 'Selecione pelo menos uma posição'
+posViewDrawer.js1: 'Falha ao carregar a gaveta'
+storageEdit.js1: Salvando…
+storageEdit.js2: 'Falha ao salvar'
+storageIndex.js1: 'Falha ao carregar a gaveta'
+storageIndex.js2: 'Selecione pelo menos uma configuração de armazenamento'
+storageIndex.js3: 'Excluir a(s) '
+storageIndex.js4: ' configuração(ões) de armazenamento selecionada(s)?'
+storageIndex.js5: 'Excluído com sucesso'
+storageIndex.js6: 'Falha ao excluir'
+storageIndex.js7: 'Falha na solicitação de exclusão'
+sysAdminIndex.js1: 'Falha ao carregar a gaveta'
+sysAdminIndex.js2: 'Falha ao carregar a gaveta de edição'
+sysAdminIndex.js3: 'Falha ao carregar a gaveta de criação'
+task.js1: 'Mostrando :p1–:p2 de :p3'
+task.js10: 'Último dia do mês, a cada :p1 mês(es), às :p2::p3'
+task.js11: 'A cada :p1 trimestre(s) em :p2/:p3 às :p4::p5'
+task.js12: 'A cada :p1 minutos'
+task.js13: 'Minuto :p2 de cada :p1 hora(s)'
+task.js14: 'A cada :p1 dia(s) às :p2::p3'
+task.js15: 'Diariamente às :p1::p2'
+task.js16: ':p1 às :p2::p3'
+task.js17: 'Dia :p2 de cada :p1 mês(es) às :p3::p4'
+task.js18: 'Mensalmente no dia :p1 às :p2::p3'
+task.js19: ':p1 :p2 :p3 :p4 :p5'
+task.js2: 'Não foi possível derivar uma programação a partir da descrição da IA, insira novamente'
+task.js20: 'Registro de execução de “:p1”'
+task.js21: 'Ver saída #:p1'
+task.js22: ' +:p1 mais'
+task.js23: 'Tarefa: :p1'
+task.js24: 'Status: :p1'
+task.js25: 'Categoria: :p1'
+task.js26: 'Hora: :p1 :p2'
+task.js27: 'Erro desconhecido'
+task.js28: Sistema
+task.js29: Relatório
+task.js3: 'Excluir tarefa “:p1”?'
+task.js30: Dados
+task.js31: Notificação
+task.js32: 'Nenhum registro de execução ainda'
+task.js33: 'Executar agora'
+task.js34: Editar
+task.js36: Excluir
+task.js37: 'Tarefa ativada'
+task.js38: 'Tarefa desativada'
+task.js4: 'Tarefa “:p1” acionada'
+task.js40: 'Tarefa não encontrada'
+task.js41: 'Editar tarefa'
+task.js43: 'Por favor, insira um nome para a tarefa'
+task.js44: 'Por favor, selecione um manipulador'
+task.js45: 'Por favor, escolha um horário de execução'
+task.js46: 'Por favor, insira uma expressão cron'
+task.js47: 'O payload da tarefa deve ser um JSON válido'
+task.js48: 'Tarefa atualizada'
+task.js49: 'Tarefa criada'
+task.js5: ':p1 '
+task.js50: 'Expressão cron inválida'
+task.js58: 'Formato cron inválido'
+task.js59: min
+task.js6: ':p1:p2/:p3 :p4'
+task.js60: h
+task.js61: mês
+task.js62: sem
+task.js63: 'A cada minuto'
+task.js64: 'A cada 5 minutos'
+task.js65: 'A cada hora'
+task.js66: 'Diariamente à meia-noite'
+task.js67: 'Diariamente às 2h'
+task.js68: 'Toda segunda-feira à meia-noite'
+task.js69: 'Dia 1 de cada mês à meia-noite'
+task.js7: 'A cada :p1 segundos'
+task.js70: 'Por favor, descreva o agendamento em linguagem simples'
+task.js71: Analisando…
+task.js72: 'Falha ao analisar, por favor ajuste sua descrição'
+task.js73: 'Falha na solicitação de análise'
+task.js74: 'Análise por IA'
+task.js75: 'Agendamento por IA aplicado'
+task.js76: 'Falha na solicitação'
+task.js77: 'Dia inteiro'
+task.js78: Sucesso
+task.js79: Falhou
+task.js8: ':p1'
+task.js80: 'Em execução'
+task.js81: Pendente
+task.js82: Nenhum
+task.js9: 'A cada :p1 semana(s) em :p2 às :p3::p4'
+task.noStatus: 'Nenhuma execução ainda'
+templateSelector.js1: 'Selecione um modelo'
+templateSelector.js2: Cancelar
+templateSelector.js3: Confirmar
+versionTiles.js1: 'Nenhum dado de versão disponível'
+viewDetail.js1: Carregando…
+viewDetail.js10: 'Abrir editor'
+viewDetail.js11: 'Versão '
+viewDetail.js13: 'Falha ao ativar: '
+viewDetail.js14: 'Erro desconhecido'
+viewDetail.js15: 'Baseado na versão '
+viewDetail.js18: 'Nova versão criada: '
+viewDetail.js19: Criada
+viewDetail.js2: ' versões'
+viewDetail.js20: 'Falha ao criar'
+viewDetail.js21: 'Por favor, insira um nome de versão'
+viewDetail.js22: 'Falha ao renomear'
+viewDetail.js23: 'Falha na solicitação de rede'
+viewDetail.js24: Carregando…
+viewDetail.js25: ' versões, '
+viewDetail.js26: ' arquivos'
+viewDetail.js27: Restaurar
+viewDetail.js28: 'Excluir permanentemente'
+viewDetail.js29: 'Falha ao restaurar: '
+viewDetail.js3: 'Atual: '
+viewDetail.js30: 'Excluir permanentemente esta visualização? Esta ação não pode ser desfeita!'
+viewDetail.js31: 'Falha ao excluir permanentemente: '
+viewDetail.js32: 'Esta visualização contém '
+viewDetail.js33: ' versões e '
+viewDetail.js34: ' arquivos. '
+viewDetail.js35: 'Itens excluídos podem ser restaurados da lixeira.'
+viewDetail.js4: 'Nenhuma versão'
+viewDetail.js5: (atual)
+viewDetail.js6: Visualizar
+viewDetail.js7: Ativar
+viewDetail.js8: Renomear
+viewDetail.js9: Copiar
+viewEditorLayout.js1: 'ID da visualização: '
+viewEditorLayout.js2: 'Nome da visualização: '
+viewEditorLayout.js3: 'Caminho da visualização: '
+viewEditorLayout.js4: 'Caminho do arquivo de design: '
+viewEditorLayout.js5: 'Nenhuma informação adicional da visualização'
+viewEditorLayout.js6: 'Informações da visualização'
+emailEditor.placeholderSubject: 'ex.: Seu código de verificação é'
+emailEditor.placeholderTestEmail: 'Insira o endereço de e-mail para receber o e-mail de teste'
+storageCreate.js1: Enviando...
+storageCreate.js2: 'Falha na operação, tente novamente'
+storageCreate.js3: 'Erro do sistema, tente novamente mais tarde'
+posLevel.formTitle: 'Nível de posição'
+tableComp.delete: 'Excluir componente'
+aiChat.attachmentRemove: 'Remover anexo'
+aiChat.attach.format: ':text :type'
+aiChat.attach.element: Elemento
+aiChat.attach.type.button: botão
+aiChat.attach.type.input: 'campo de entrada'
+aiChat.attach.type.select: seleção
+aiChat.attach.type.textarea: 'área de texto'
+aiChat.attach.type.link: link
+aiChat.attach.type.image: imagem
+aiChat.attach.type.heading: título
+aiChat.attach.type.table: tabela
+aiChat.attach.type.form: formulário
+aiChat.attach.type.label: rótulo
+aiChat.attach.type.section: seção
+aiChat.attach.type.element: área
+aiChat.attach.line: 'Aponte para o elemento da tela'
+aiChat.attach.unline: 'Ocultar a linha'
+sysAdminIndex.reset.btn: 'Redefinir senha'
+sysAdminIndex.reset.title: 'Redefinir senha do administrador'
+sysAdminIndex.reset.target: 'Administrador de destino'
+sysAdminIndex.reset.current_password: 'Sua senha atual'
+sysAdminIndex.reset.current_password_hint: 'Verificação de segundo fator: digite sua própria senha de login para confirmar que é você'
+sysAdminIndex.reset.new_password: 'Nova senha'
+sysAdminIndex.reset.confirm_password: 'Confirmar nova senha'
+sysAdminIndex.reset.submit: Redefinir
+sysAdminIndex.reset.not_found: 'Administrador não encontrado'
+sysAdminIndex.reset.bad_current_password: 'Falha na verificação de segundo fator: senha do operador incorreta'
+sysAdminIndex.reset.weak_password: 'A nova senha deve ter pelo menos 8 caracteres'
+sysAdminIndex.reset.success: 'A senha foi redefinida'
+sysAdminIndex.reset.fail: 'Falha na redefinição, tente novamente'
+sysAdminIndex.reset.err_current_required: 'Digite sua senha atual'
+sysAdminIndex.reset.err_weak: 'A nova senha deve ter pelo menos 8 caracteres'
+sysAdminIndex.reset.err_mismatch: 'As duas novas senhas não coincidem'
+editorToolbarJs.designPreservedTitle: Aviso
+editorToolbarJs.designPreserved: 'As alterações estruturais da tela não foram salvas: esta visualização usa um design de formulário Twig personalizado e a fonte do design é a única fonte de verdade. Outras configurações (como largura) foram salvas. Modifique-a pelo assistente de IA (que edita a fonte do design diretamente) ou edite o arquivo de design diretamente.'
+msg.llm.error.connection: 'Não é possível acessar o serviço de modelo de IA (erro de rede ou serviço não está em execução). Verifique se o serviço de modelo está em execução e se o endpoint do LLM está correto, depois tente novamente.'
+msg.llm.error.auth: 'O serviço de modelo de IA rejeitou a solicitação (chave de API inválida ou permissão insuficiente). Verifique a chave de API na configuração do LLM.'
+msg.llm.error.not_found: 'O serviço de modelo de IA retornou "endpoint ou modelo não encontrado". Verifique a URL do endpoint e o nome do modelo na configuração do LLM.'
+msg.llm.error.rate_limited: 'O serviço de modelo de IA limitou a taxa da solicitação. Tente novamente mais tarde.'
+msg.llm.error.server: 'O serviço de modelo de IA está temporariamente indisponível (erro do servidor). Verifique o serviço de modelo ou tente novamente mais tarde.'
+msg.llm.error.request: 'A solicitação ao serviço de modelo de IA falhou. Verifique o serviço de modelo e tente novamente.'
+msg.llm.error.unknown: 'Ocorreu um erro desconhecido ao chamar o modelo de IA. Tente novamente ou verifique os logs.'
+aiChat.freeSubmit: Enviar
+msg.ai.image_required: 'Selecione uma imagem primeiro'
+msg.ai.image_invalid: 'Tipo de arquivo não suportado, envie uma imagem'
+aiChat.imageRemove: 'Remover imagem'
+aiChat.uploadHint: 'Solte uma imagem aqui ou clique no anexo para enviar'
+sysAdminIndex.reset.passkey_step: 'Verificação de chave de acesso'
+sysAdminIndex.reset.passkey_verify: 'Verificar chave de acesso'
+sysAdminIndex.reset.passkey_hint: 'Verifique sua identidade com sua própria chave de acesso (impressão digital/rosto). Não é necessária senha, então você ainda pode redefinir mesmo se a esqueceu.'
+sysAdminIndex.reset.passkey_verifying: 'Conclua o prompt de chave de acesso no seu dispositivo…'
+sysAdminIndex.reset.passkey_ok: 'Chave de acesso verificada — você pode definir uma nova senha'
+sysAdminIndex.reset.passkey_failed: 'Falha na verificação da chave de acesso, tente novamente'
+sysAdminIndex.reset.passkey_required: 'Verifique sua chave de acesso primeiro'
+sysAdminIndex.reset.no_passkey: 'Sua conta não tem chave de acesso registrada. Registre uma chave de acesso no seu perfil primeiro.'
+app.center.title: 'Central de Aplicativos'
+app.center.subtitle: 'Crie aplicativos de negócios em uma frase ou em alguns passos guiados'
+app.center.create: 'Novo aplicativo'
+app.center.empty: 'Nenhum aplicativo ainda. Clique em "Novo aplicativo" para começar.'
+app.status.draft: Rascunho
+app.status.published: Publicado
+app.status.archived: Desativado
+app.field.name: Nome
+app.field.code: Código
+app.field.description: Descrição
+app.js.name_code_required: 'Informe o nome e o código'
+app.js.create_failed: 'Falha na criação, tente novamente mais tarde'
+app.js.cancel: Cancelar
+app.js.confirm: OK
+app.msg.created: Criado
+app.msg.updated: Atualizado
+app.msg.archived: Arquivado
+app.error.not_found: 'Aplicativo não encontrado'
+app.error.code_and_name_required: 'Nome e código são obrigatórios'
+app.error.code_invalid: 'O código deve começar com uma letra e conter apenas letras minúsculas, dígitos e sublinhados'
+app.error.code_exists: 'O código já existe'
+app.design.placeholder: 'O construtor (chat + visualização ao vivo + lista de verificação de build) será adicionado na próxima etapa.'
+app.build.msg.applied: Gerado
+app.build.error.message_required: 'Informe um requisito'
+app.build.error.plan_required: 'O plano de build está ausente'
+app.build.error.plan_failed: 'Falha ao gerar o plano de build, tente novamente mais tarde'
+app.build.error.apply_failed: 'Falha ao executar o plano de build'
+app.build.error.plan_parse_failed: 'O modelo retornou um plano que não pôde ser analisado'
+app.build.error.app_required: 'O plano de build não contém informações do aplicativo'
+app.build.error.steps_required: 'O plano de build não tem etapas'
+app.build.error.step_type_required: 'Uma etapa de build está sem tipo'
+app.build.error.step_type_unknown: 'Tipo de etapa de build desconhecido'
+app.build.error.step_key_empty: 'A chave de uma etapa de build não pode estar vazia'
+app.build.error.duplicate_key: 'Chave de etapa de build duplicada'
+app.build.error.entity_key_required: 'O modelo de dados não tem sua chave'
+app.build.error.entity_properties_required: 'O modelo de dados não tem campos'
+app.build.error.property_invalid: 'Definição de campo inválida'
+app.build.error.property_name_invalid: 'Nome de campo inválido'
+app.build.error.duplicate_property: 'Campo duplicado'
+app.build.error.property_type_unknown: 'Tipo de campo desconhecido'
+app.build.error.property_target_required: 'O campo da entidade não tem targetEntity'
+app.build.error.form_entity_required: 'O formulário não tem sua entidade vinculada'
+app.build.error.form_entity_unknown: 'A entidade vinculada ao formulário não existe'
+app.build.error.workflow_nodes_required: 'O fluxo de trabalho não tem nós'
+app.build.error.workflow_node_invalid: 'Nó de fluxo de trabalho inválido'
+app.build.error.workflow_node_key_required: 'Um nó do fluxo de trabalho não tem sua chave'
+app.build.error.workflow_node_duplicate: 'Chave de nó do fluxo de trabalho duplicada'
+app.build.error.workflow_node_type_unknown: 'Tipo de nó do fluxo de trabalho desconhecido'
+app.build.error.workflow_assignee_required: 'O nó de aprovação não tem seu responsável'
+app.build.error.workflow_condition_expr_required: 'O nó de condição não tem sua expressão'
+app.build.error.workflow_start_end_required: 'O fluxo de trabalho deve conter nós de início e fim'
+app.build.error.step_not_supported: 'Etapa de build não suportada'
+app.workflow.error.nodes_required: 'Um fluxo de trabalho precisa de pelo menos dois nós'
+app.workflow.error.node_invalid: 'Nó de fluxo de trabalho inválido'
+app.workflow.error.node_key_required: 'Um nó do fluxo de trabalho não tem sua chave'
+app.workflow.error.node_duplicate: 'Chave de nó do fluxo de trabalho duplicada'
+app.workflow.error.node_type_unknown: 'Tipo de nó do fluxo de trabalho desconhecido'
+app.workflow.error.condition_expr_required: 'O nó de condição não tem sua expressão'
+app.workflow.error.start_end_required: 'O fluxo de trabalho deve conter nós de início e fim'
+app.workflow.error.branch_unknown: 'O ramo do fluxo de trabalho aponta para um nó inexistente'
+app.workflow.error.assignee_required: 'O nó de aprovação não tem seu responsável'
+app.workflow.error.assignee_by_unknown: 'Regra de responsável desconhecida'
+app.workflow.error.assignee_param_required: 'A regra de responsável não tem um parâmetro'
+app.workflow.error.disabled: 'O fluxo de trabalho está desativado'
+app.workflow.error.task_not_found: 'Tarefa não encontrada'
+app.workflow.error.task_done: 'Esta tarefa já foi tratada'
+app.workflow.error.instance_not_found: 'Instância do fluxo de trabalho não encontrada'
+app.workflow.error.not_found: 'Fluxo de trabalho não encontrado'
+app.workflow.error.spec_required: 'A especificação do fluxo de trabalho está ausente'
+app.workflow.msg.saved: Salvo
+app.workflow.msg.started: Iniciado
+app.workflow.msg.done: Concluído
+app.workflow.todo.title: 'Minhas Tarefas'
+app.workflow.todo.loading: Carregando…
+app.workflow.todo.empty: 'Nenhuma tarefa pendente'
+app.workflow.col.workflow: 'Fluxo de trabalho'
+app.workflow.col.node: Nó
+app.workflow.col.created: Hora
+app.workflow.col.action: Ação
+app.workflow.action.approve: Aprovar
+app.workflow.action.reject: Rejeitar
+app.workflow.msg.action_failed: 'Ação falhou, tente novamente mais tarde'
+app.workflow.designer.hint: 'Descreva o fluxo de aprovação em JSON (nós: start/approval/condition/cc/end).'
+app.workflow.designer.save: Salvar
+app.workflow.designer.invalid_json: 'A especificação do fluxo não é um JSON válido'
+app.workflow.msg.save_ok: Salvo
+app.workflow.msg.save_failed: 'Falha ao salvar'
+app.publish.msg.published: Publicado
+app.publish.msg.rolledback: Revertido
+app.publish.error.release_not_found: 'Versão de lançamento não encontrada'
+app.center.fromTemplate: 'Criar a partir de modelo'
+app.center.loading: Carregando…
+app.center.noTemplate: 'Nenhum modelo disponível'
+app.center.useTemplate: 'Usar modelo'
+app.js.instantiate_failed: 'Falha na instanciação, tente novamente mais tarde'
+app.design.requirement: 'Descreva seu requisito de negócio em uma frase'
+app.design.requirementPlaceholder: 'ex.: Solicitação de férias de um funcionário aprovada pelo gerente direto, revisão de RH quando superior a 3 dias'
+app.design.plan: 'Gerar plano'
+app.design.apply: Construir
+app.design.requirement_required: 'Por favor, insira um requisito'
+app.design.planning: 'Gerando plano…'
+app.design.plan_ok: 'Plano pronto, confirme para construir'
+app.design.plan_failed: 'Falha ao gerar o plano'
+app.design.applying: Construindo…
+app.design.apply_ok: Concluído
+app.design.apply_failed: 'Falha na construção'
+app.design.checklist: 'Lista de verificação da construção'
+app.workbench.title: 'Minha bancada de trabalho'
+app.workbench.subtitle: 'Tarefas, aplicativos frequentes e dados em um só lugar'
+app.workbench.loading: Carregando…
+app.workbench.empty: 'Nenhum conteúdo na bancada de trabalho'
+app.workbench.todoCount: tarefa(s)
+app.workbench.open: Abrir
+app.workbench.kind.todo: 'Minhas tarefas'
+app.workbench.kind.my_submissions: 'Minhas submissões'
+app.workbench.kind.announcement: Anúncios
+app.workbench.kind.shortcut: Atalhos
+app.workbench.kind.datagrid: 'Lista de dados'
+app.workbench.kind.chart: Gráfico
+app.workbench.kind.kpi: KPI
+app.template.msg.instantiated: 'Criado a partir do modelo'
+app.template.error.not_found: 'Modelo não encontrado'
+app.connector.msg.created: 'Conector criado'
+app.connector.error.not_found: 'Conector não encontrado'
+app.connector.error.disabled: 'O conector está desativado'
+app.connector.error.type_unsupported: 'Tipo de conector não suportado'
+app.connector.error.url_required: 'O conector não tem URL'
+app.connector.error.url_invalid: 'URL do conector inválida'
+app.connector.error.host_blocked: 'O acesso a este host não é permitido'
+app.connector.error.sql_config_required: 'O conector SQL não tem configuração de conexão ou consulta'
+app.center.search: 'Pesquisar aplicações'
+app.center.batchArchive: Desativar
+app.center.all: Todos
+app.center.uncategorized: 'Sem categoria'
+app.center.colApp: Aplicação
+app.center.colVisible: Visibilidade
+app.center.colUpdated: 'Última atualização'
+app.center.colActions: Ações
+app.center.members: membro(s)
+app.center.allVisible: 'Todos visíveis'
+app.center.actionDesign: Design
+app.center.actionEdit: Editar
+app.center.actionDisable: Desativar
+app.center.actionRestore: Restaurar
+app.center.selectAll: 'Selecionar tudo'
+app.center.confirmArchive: 'Desativar as aplicações selecionadas?'
+app.field.category: Categoria
+app.msg.restored: Restaurado
+app.js.archive_failed: 'A ação falhou, tente novamente mais tarde'
+app.center.categoryManage: Categorias
+app.category.rename: Renomear
+app.category.delete: Excluir
+app.category.add: 'Adicionar categoria'
+app.category.newPlaceholder: 'Nome da nova categoria'
+app.category.renamePrompt: 'Digite o novo nome da categoria'
+app.category.confirmDelete: 'Excluir esta categoria? As aplicações que a usam ficarão sem categoria.'
+app.category.msg.failed: 'A ação falhou, tente novamente mais tarde'
+app.category.msg.created: 'Categoria criada'
+app.category.msg.renamed: 'Categoria renomeada'
+app.category.msg.deleted: 'Categoria excluída'
+app.category.error.name_required: 'Digite um nome para a categoria'
+app.category.error.exists: 'A categoria já existe'
+app.category.error.not_found: 'Categoria não encontrada'
+app.category.hint: 'Após adicionar, você pode renomear ou excluir categorias aqui. Excluir uma categoria deixa suas aplicações sem categoria.'
+app.category.empty: 'Nenhuma categoria ainda. Adicione uma acima.'
+app.category.drag: 'Arraste para ordenar'
+app.category.msg.reordered: 'Ordem salva'
+app.builder.back: Voltar
+app.builder.preview: Visualizar
+app.builder.publish: Publicar
+app.builder.save: Salvar
+app.builder.save_ok: Salvo
+app.builder.save_failed: 'Falha ao salvar'
+app.builder.publish_ok: Publicado
+app.builder.publish_failed: 'Falha ao publicar'
+app.builder.preview_unavailable: 'Nenhum formulário para visualizar'
+app.builder.memberPlaceholder: 'Pesquisar por nome ou número de funcionário'
+app.builder.tab.basic: Básico
+app.builder.tab.form: Formulário
+app.builder.tab.flow: Fluxo
+app.builder.tab.advanced: Avançado
+app.builder.basic.name: 'Nome do formulário'
+app.builder.basic.category: Categoria
+app.builder.categoryPlaceholder: 'Selecione uma categoria'
+app.builder.basic.desc: Descrição
+app.builder.basic.initiator: 'Quem pode iniciar'
+app.builder.basic.admin: 'Quem pode manter'
+app.builder.basic.name_required: 'Informe o nome do formulário'
+app.builder.basic.shortName: 'Nome curto'
+app.builder.basic.shortNameHint: 'Exibido na entrada do celular'
+app.builder.basic.number: 'Número do formulário'
+app.builder.basic.numberPrefix: 'Texto do prefixo'
+app.builder.basic.numberNoDate: 'Sem data'
+app.builder.basic.numberSeq: 'Dígitos da sequência'
+app.builder.basic.numberDate: 'Formato da data'
+app.builder.basic.numberReset: 'Regra de reinício'
+app.builder.basic.numberFormat: Ordem
+app.builder.basic.resetNone: 'Sem reinício'
+app.builder.basic.resetYear: 'Reiniciar anualmente'
+app.builder.basic.resetQuarter: 'Reiniciar trimestralmente'
+app.builder.basic.resetMonth: 'Reiniciar mensalmente'
+app.builder.basic.resetDay: 'Reiniciar diariamente'
+app.builder.basic.fmtPrefixDateSeq: Prefixo-Data-Seq
+app.builder.basic.fmtDatePrefixSeq: Data-Prefixo-Seq
+app.builder.basic.fmtPrefixSeqDate: Prefixo-Seq-Data
+app.builder.basic.descHint: 'Ajude os usuários a entender rapidamente a finalidade deste formulário'
+app.builder.basic.numberPreview: 'Pré-visualização:'
+app.builder.basic.status: Status
+app.builder.status.enabled: Ativado
+app.builder.status.disabled: Desativado
+app.center.actionEnable: Ativar
+app.builder.scope.all: Todos
+app.builder.scope.specified: 'Membros especificados'
+app.builder.form.empty: 'Este aplicativo ainda não tem formulário. Crie um para começar a projetar.'
+app.builder.form.create: 'Criar formulário'
+app.builder.flow.version: 'Versão do fluxo'
+app.builder.flow.addNode: 'Adicionar nó'
+app.builder.flow.empty: 'Este aplicativo ainda não tem fluxo. Crie um abaixo.'
+app.builder.flow.create: 'Criar fluxo'
+app.builder.adv.empty: 'Crie um fluxo antes de configurar as definições avançadas.'
+app.builder.adv.approver: 'Definições do aprovador'
+app.builder.adv.dedup: 'Remover duplicidade de um aprovador que aparece várias vezes'
+app.builder.adv.addSigner: 'Permitir adicionar aprovadores temporários (assinatura conjunta)'
+app.builder.adv.handSign: 'Exigir assinatura manuscrita para aprovar'
+app.builder.adv.opinion: 'Parecer de aprovação'
+app.builder.adv.opinionRequired: 'Parecer obrigatório para enviar'
+app.builder.adv.opinionOptional: 'Parecer opcional'
+app.builder.adv.flow: 'Definições do fluxo'
+app.builder.adv.allowWithdraw: 'Permitir que o iniciador retire uma solicitação em andamento'
+app.builder.adv.allowModify: 'Permitir modificar uma solicitação aprovada'
+app.builder.adv.timeoutRemind: 'Ativar lembretes de aprovação por tempo esgotado'
+app.builder.node.title: 'Definições do nó'
+app.builder.node.name: 'Nome do nó'
+app.builder.node.type: 'Tipo de nó'
+app.builder.node.assignee: Responsável
+app.builder.node.assigneeValue: 'ID do usuário / código de função / campo do formulário'
+app.builder.node.expr: 'Expressão de condição'
+app.builder.node.delete: 'Excluir nó'
+app.builder.node.type.start: Iniciador
+app.builder.node.type.approval: Aprovador
+app.builder.node.type.cc: Cópia
+app.builder.node.type.condition: Condição
+app.builder.node.type.end: Fim
+app.builder.node.assignee.applicant: Iniciador
+app.builder.node.assignee.manager: 'Gerente do departamento do iniciador'
+app.builder.node.assignee.user: 'Membro especificado'
+app.builder.node.assignee.role: 'Função especificada'
+app.builder.msg.form_created: 'Formulário criado'
+app.builder.msg.workflow_created: 'Fluxo criado'
+scope.type.corporation: Corporação
+scope.type.company: Empresa
+scope.type.department: Departamento
+scope.type.employee: Funcionário
+scope.searchPlaceholder: 'Pesquisar por nome / nº…'
+scope.empty: 'Nenhuma correspondência'
+scope.pickTitle: 'Selecionar :type'
+scope.cancel: Cancelar
+scope.confirm: OK
+deptList.displayPath: 'Caminho de exibição'
+deptList.displayPathTitle: 'Caminho de exibição do departamento'
+deptList.showFullPath: 'Mostrar caminho completo do departamento'
+deptList.showFullPathHint: 'Quando desativado, os seletores de departamento mostram apenas o nome do departamento; cada departamento pode substituir isso em sua própria página.'
+deptList.cancel: Cancelar
+deptList.save: Salvar
+deptList.saveFailed: 'Falha ao salvar'
+deptEdit.showFullPath: 'Mostrar caminho completo nos seletores'
+deptEdit.inheritGlobal: 'Herdar configuração global'
+deptEdit.fullPath: 'Caminho completo'
+deptEdit.nameOnly: 'Somente nome'
+deptEdit.resetInherit: 'Redefinir para herdar configuração global'
+deptEdit.saveFailed: 'Falha ao salvar'
+msg.org.department_not_found: 'Departamento não encontrado'
+posLevelIndex.headcount: 'Número de funcionários'
+optionMgmt.title: 'Opções e Enums'
+optionMgmt.create: 'Novo conjunto de opções'
+optionMgmt.search: 'Pesquisar nome / código do conjunto de opções...'
+optionMgmt.ns.title: Namespaces
+optionMgmt.ns.search: 'Pesquisar grupo ou conjunto'
+optionMgmt.ns.all: 'Todos os namespaces'
+optionMgmt.ns.sys: Sistema
+optionMgmt.ns.org: Organização
+optionMgmt.ns.app: Aplicativos
+optionMgmt.ns.form: Formulários
+optionMgmt.col.folder: Pasta
+optionMgmt.allFolders: 'Todas as pastas'
+optionMgmt.folderCreate: 'Nova pasta'
+optionMgmt.folderRename: 'Renomear pasta'
+optionMgmt.folderDelete: 'Excluir pasta'
+optionMgmt.folderParent: 'Pasta pai'
+optionMgmt.folderRoot: '(raiz do namespace)'
+optionMgmt.folderDeleteConfirm: 'Excluir esta pasta? Subpastas e conjuntos de opções serão movidos para a pasta pai.'
+optionMgmt.dragHint: 'Arraste uma pasta ou conjunto de opções para movê-lo'
+option.msg.folder_created: 'Pasta criada'
+option.msg.folder_updated: 'Pasta atualizada'
+option.msg.folder_deleted: 'Pasta excluída'
+option.msg.tree_moved: Movido
+option.err.folder_name_required: 'O nome da pasta é obrigatório'
+option.err.folder_not_found: 'Pasta não encontrada'
+option.err.folder_namespace: 'A pasta e o conjunto de opções devem estar no mesmo namespace'
+option.err.folder_cycle: 'Uma pasta não pode ser movida para si mesma ou para seus descendentes'
+option.err.move_invalid: 'Esta movimentação não é suportada'
+option.err.move_namespace: 'Os nós só podem ser movidos dentro do mesmo namespace'
+optionMgmt.col.name: Nome
+optionMgmt.col.code: Código
+optionMgmt.col.namespace: Namespace
+optionMgmt.col.valueType: 'Tipo de valor'
+optionMgmt.col.version: Versão
+optionMgmt.col.count: Itens
+optionMgmt.col.status: Status
+optionMgmt.itemsCol: Opção
+optionMgmt.edit: Editar
+optionMgmt.delete: Excluir
+optionMgmt.col.value: Valor
+optionMgmt.col.label: Rótulo
+optionMgmt.inlineEditHint: 'Clique para editar'
+optionMgmt.duplicateValue: 'Este valor já existe; use um valor exclusivo.'
+optionMgmt.defaultLabel: 'Rótulo padrão'
+optionMgmt.defaultLabelHint: 'Rótulo do idioma padrão; os outros idiomas usam este como fallback.'
+optionMgmt.localizedLabel: 'Rótulo localizado'
+optionMgmt.localizedLabelHint: 'Opcional; usa o rótulo padrão quando vazio'
+optionMgmt.col.sort: Ordem
+optionMgmt.col.state: Estado
+optionMgmt.col.op: Ações
+optionMgmt.col.cascade: Cascata
+optionMgmt.published: Publicado
+optionMgmt.draft: Rascunho
+optionMgmt.emptySets: 'Nenhum conjunto de opções'
+optionMgmt.resizeNs: 'Redimensionar namespaces'
+optionMgmt.resizePanel: 'Redimensionar painel de opções'
+optionMgmt.resizeHint: 'Arraste para redimensionar; clique duas vezes ou pressione Home para redefinir'
+optionMgmt.total: '%n no total'
+optionMgmt.pickHint: 'Selecione um conjunto de opções para manter seus itens'
+optionMgmt.items: Itens
+optionMgmt.addItem: 'Adicionar opção'
+optionMgmt.editItem: 'Editar opção'
+optionMgmt.publish: Publicar
+optionMgmt.publishTitle: 'Publicar · Diferenças de versão'
+optionMgmt.publishConfirm: 'Publicar versão'
+optionMgmt.latest: 'Seguir a mais recente'
+optionMgmt.import: Importar
+optionMgmt.export: Exportar
+optionMgmt.importPrompt: 'Cole o JSON do conjunto de opções para importar'
+optionMgmt.labelEn: 'Rótulo (en)'
+optionMgmt.on: Ativado
+optionMgmt.off: Desativado
+optionMgmt.cancel: Cancelar
+optionMgmt.save: Salvar
+optionMgmt.confirmDelete: 'Excluir esta opção?'
+optionMgmt.diff.add: Adicionado
+optionMgmt.diff.rename: Renomeado
+optionMgmt.diff.disable: Desativado
+optionMgmt.diff.delete: Excluído
+optionMgmt.diff.typeChange: 'Alteração de tipo'
+optionMgmt.diff.type: Tipo
+optionMgmt.diff.change: 'Antigo → Novo'
+optionMgmt.diff.none: 'Sem alteração'
+optionMgmt.diff.warn: 'Existem exclusões ou alterações de tipo; revise o impacto antes de publicar.'
+optionMgmt.err.load: 'Falha ao carregar'
+optionMgmt.err.save: 'Falha ao salvar'
+optionMgmt.err.publish: 'Falha ao publicar'
+optionMgmt.err.json: 'JSON inválido'
+option.msg.created: 'Conjunto de opções criado'
+option.msg.updated: 'Conjunto de opções atualizado'
+option.msg.deleted: 'Conjunto de opções excluído'
+option.msg.items_saved: 'Itens salvos'
+option.msg.published: 'Nova versão publicada'
+option.msg.imported: Importado
+option.err.code_required: 'O código é obrigatório'
+option.err.code_exists: 'O código já existe'
+option.err.not_found: 'Conjunto de opções não encontrado'
+option.err.system_locked: 'O conjunto de opções integrado não pode ser excluído'
+option.err.invalid_integer: 'Número inteiro inválido'
+option.err.invalid_decimal: 'Número decimal inválido'
+option.err.invalid_boolean: 'Valor booleano inválido'
+option.err.invalid_date: 'Data/hora inválida'
+option.err.invalid_json: 'JSON inválido'
+option.err.incompatible_type: 'Conversão de tipo não suportada'
+option.err.lossy_confirm: 'Esta conversão causa perda de dados; confirme'
+option.err.has_failed: 'Alguns valores não podem ser convertidos; corrija-os primeiro'
+option.err.nothing_to_rollback: 'Nenhuma alteração de tipo para reverter'
+option.msg.type_applied: 'Tipo de valor alterado'
+option.msg.type_rolled_back: 'Tipo de valor revertido'
+optionMgmt.setting: 'Configurações do conjunto de opções'
+optionMgmt.addChild: 'Adicionar filho'
+optionMgmt.expandAll: 'Expandir tudo'
+optionMgmt.collapseAll: 'Recolher tudo'
+optionMgmt.typeCheck: 'Verificar conversão de tipo'
+optionMgmt.typeCheckResult: 'Resultado: conversível %c, normalizar %n, com perda %l, falhou %f'
+optionMgmt.typeApply: 'Aplicar alteração de tipo'
+option.err.field_not_found: 'Campo não encontrado'
+option.err.no_inline_choices: 'Este campo não tem opções inline'
+option.err.not_bound: 'Este campo não está vinculado a um conjunto de opções'
+option.err.empty_choices: 'As opções não podem estar vazias'
+option.msg.bound: 'Conjunto de opções vinculado'
+option.msg.promoted: 'Promovido para um conjunto de opções'
+option.msg.upgraded: 'Atualizado para a versão mais recente'
+optionMgmt.fields.button: 'Vínculos de campos'
+optionMgmt.fields.title: 'Vínculo campo de formulário ↔ conjunto de opções'
+optionMgmt.fields.view: Visualização
+optionMgmt.fields.field: Campo
+optionMgmt.fields.source: Origem
+optionMgmt.fields.set: 'Conjunto de opções'
+optionMgmt.fields.binding: Vínculo
+optionMgmt.fields.actions: Ações
+optionMgmt.fields.bind: Vincular
+optionMgmt.fields.promote: 'Promover para conjunto'
+optionMgmt.fields.upgrade: 'Atualizar para a mais recente'
+optionMgmt.fields.inline: 'Em linha'
+optionMgmt.fields.ref: 'Conjunto de opções'
+optionMgmt.fields.none: 'Esta visualização não tem campos de opções'
+optionMgmt.fields.latest: 'Seguir a mais recente'
+optionMgmt.fields.pinned: Fixado
+optionMgmt.multiTenant: Multilocatário
+option.msg.config_saved: 'Configuração salva'
+option.msg.version_archived: 'Versão arquivada'
+app.builder.node.pickField: 'Escolher campo (com opções)'
+app.builder.node.pickValue: 'Escolher valor para inserir'
+app.builder.fieldOptions: 'Opções do campo'
+formFieldComp.optionMode: 'Origem das opções'
+formFieldComp.optionSet: 'Conjunto de opções'
+formFieldComp.choices: Opções
+formFieldComp.choiceDragHint: 'Arraste para reordenar ou aninhar'
+formFieldComp.choiceAddChild: 'Adicionar opção filha'
+formFieldComp.choiceTreeHintOff: 'Precisa de vários níveis? Ative "Visualização em árvore" abaixo e arraste pela alça à esquerda.'
+formFieldComp.choiceTreeHintOn: 'Arraste a alça à esquerda para reordenar; solte em uma área de filho para aninhar ou clique em + para adicionar um filho.'
+formFieldComp.choiceParentNone: 'Nível superior'
+formFieldComp.choicePlaceholder: 'Texto da opção'
+formFieldComp.choiceAutoValueTip: 'Só é necessário o texto da opção; o valor interno é gerado automaticamente e permanece estável.'
+formFieldComp.choiceValueTip: 'Valor interno (gerado automaticamente): :value'
+formFieldComp.choiceBatchTitle: 'Adicionar opções em lote'
+formFieldComp.choiceBatchPlaceholder: 'Uma opção por linha; recue com 2 espaços para filhos no modo árvore'
+formFieldComp.choiceExample: Exemplo
+formFieldComp.choiceExampleFill: 'Usar exemplo'
+formFieldComp.choiceBatchDemo: |-
+  Pendente
+  Aprovado
+  Rejeitado
+formFieldComp.choiceBatchDemoTree: |-
+  Zhejiang
+    Hangzhou
+      Xihu
+    Ningbo
+  Jiangsu
+formFieldComp.choiceCancel: Cancelar
+formFieldComp.optionPromoteHint: 'Transforme estas opções em linha em um conjunto de opções reutilizável e versionado; o campo passará a referenciá-lo e você poderá mantê-lo em Gerenciamento de opções.'
+formFieldComp.optionPromoteTitle: 'Promover para um conjunto de opções'
+formFieldComp.optionPromoteName: Nome
+formFieldComp.optionPromoteNote: 'As opções inline são copiadas para um conjunto de opções independente. Você pode continuar editando aqui ou em Gerenciamento de opções; ambos permanecem sincronizados.'
+formFieldComp.optionPromoteConfirm: Promover
+formFieldComp.optionPromoteSuffix: opções
+formFieldComp.optionSetChoose: 'Escolha um conjunto de opções'
+formFieldComp.optionSetSearch: 'Pesquisar nome ou código'
+formFieldComp.optionSetEmpty: 'Nenhum conjunto de opções encontrado'
+formFieldComp.optionSetClear: 'Converter em opções inline'
+formFieldComp.optionSetCount: ':n conjuntos de opções'
+formFieldComp.optionRenameTitle: 'Renomear conjunto de opções'
+formFieldComp.optionRenameNote: 'O nome altera apenas a exibição; o código permanece. As opções ainda podem ser mantidas aqui ou em Gerenciamento de opções.'
+formFieldComp.optionRenameConfirm: Salvar
+formFieldComp.choiceAdd: 'Adicionar opção'
+formFieldComp.choiceConfigButton: 'Configurar opções'
+formFieldComp.choiceConfigTitle: 'Configurações de opções'
+formFieldComp.choiceConfigDone: Concluído
+formFieldComp.choiceBatch: 'Adição em massa'
+formFieldComp.choiceBatchHint: 'Uma opção por linha; os valores são gerados e as duplicatas ignoradas.'
+formFieldComp.choiceBatchHintTree: 'Uma opção por linha; recue com 2 espaços para filhos; os valores são gerados e as duplicatas ignoradas.'
+formFieldComp.choiceBatchApply: Adicionar
+formFieldComp.choiceLabel: Rótulo
+formFieldComp.choiceValue: Valor
+formFieldComp.choiceRemove: 'Remover opção'
+formFieldComp.choiceUp: 'Mover para cima'
+formFieldComp.choiceDown: 'Mover para baixo'
+formFieldComp.choiceEmpty: 'Ainda não há opções. Adicione uma.'
+formFieldComp.selectMultiple: 'Permitir múltiplas'
+formFieldComp.selectSearchable: Pesquisável
+formFieldComp.selectClearable: 'Limpar seleção'
+formFieldComp.selectTree: 'Visualização em árvore'
+formFieldComp.selectTreeExpand: 'Expandir tudo por padrão'
+app.builder.basic.numberPreset: 'Esquema de numeração'
+app.builder.basic.presetPlainSeq: 'Somente sequencial (0001)'
+app.builder.basic.presetPrefixSeq: 'Prefixo + sequencial (BX-0001)'
+app.builder.basic.presetDateSeq: 'Data + sequencial (20260923-0001)'
+app.builder.basic.presetPrefixDateSeq: 'Prefixo + data + sequencial (BX-20260923-0001)'
+app.builder.basic.presetPrefixYmSeq: 'Prefixo + ano-mês + sequencial (BX-202609-0001, reinício mensal)'
+app.builder.basic.presetPrefixYSeq: 'Prefixo + ano + sequencial (BX-2026-0001, reinício anual)'
+app.builder.basic.presetDatetimeSeq: 'Data e hora + sequencial (20260923153000-0001)'
+app.builder.basic.presetYymmddSeq: 'AAMMDD + sequencial (260923-0001)'
+app.builder.basic.presetSeqDate: 'Sequencial + data (0001-20260923)'
+app.builder.basic.presetCustom: Personalizado
+app.builder.basic.numberSep: Separador
+app.builder.basic.sepNone: Nenhum
+app.builder.basic.numberElements: 'Elementos (clique para adicionar/remover)'
+app.builder.basic.numberSequence: 'Sequência (arraste para reordenar)'
+app.builder.basic.elPrefix: Prefixo
+app.builder.basic.elYear: Ano
+app.builder.basic.elYearShort: AA
+app.builder.basic.elYearMonth: Ano-mês
+app.builder.basic.elDate: Data
+app.builder.basic.elDatetime: 'Data e hora'
+app.builder.basic.elTime: Hora
+app.builder.basic.elSeq: Sequencial
+app.center.showDisabled: 'Mostrar desativados'
+app.center.viewList: 'Visualização em lista'
+app.center.viewCard: 'Visualização em cartões'
+app.center.actionCopy: Copiar
+app.center.actionDelete: Excluir
+app.center.confirmDelete: 'Excluir este formulário? Formulários ativados não podem ser excluídos.'
+app.js.enable_failed: 'Falha ao ativar'
+app.js.copy_failed: 'Falha ao copiar'
+app.js.delete_failed: 'Falha ao excluir'
+app.msg.copied: Copiado
+app.msg.deleted: Excluído
+app.error.enabled_cannot_delete: 'Formulários ativados não podem ser excluídos; desative-o primeiro'
+formFieldComp.commonTitle: Geral
+formFieldComp.description: 'Texto de ajuda'
+formFieldComp.descriptionHint: 'Texto de ajuda para quem preenche'
+formFieldComp.descriptionTip: 'Texto exibido a quem preenche o formulário para explicar o campo; não é salvo como valor do campo.'
+formFieldComp.defaultValue: 'Valor padrão'
+formFieldComp.defaultValueTip: 'Valor inicial aplicado quando um novo registro é criado. Um vínculo de dados prevalece quando sua origem tem um valor.'
+formFieldComp.defaultValueSelect: 'Selecione um valor padrão'
+formFieldComp.defaultMultiHint: 'Selecione vários; clique novamente para limpar'
+formFieldComp.defaultClear: Limpar
+formFieldComp.defaultValueFixed: 'Data fixa'
+formFieldComp.defaultValueRelative: 'Data relativa'
+formFieldComp.relHint: 'Calculada quando o formulário é preenchido; as semanas começam na segunda-feira'
+formFieldComp.relBaseToday: Hoje
+formFieldComp.relBaseWeek: 'Esta semana'
+formFieldComp.relBaseMonth: 'Este mês'
+formFieldComp.relBaseYear: 'Este ano'
+formFieldComp.relBaseNow: Agora
+formFieldComp.relBefore: antes
+formFieldComp.relAfter: depois
+formFieldComp.relUnitDay: dia(s)
+formFieldComp.relUnitWeek: semana(s)
+formFieldComp.relUnitMonth: mês(es)
+formFieldComp.relUnitYear: ano(s)
+formFieldComp.relWeekPrefix: Dia
+formFieldComp.relWeekSuffix: 'desta semana'
+formFieldComp.relMonthSuffix: 'deste mês'
+formFieldComp.relYearMonthSuffix: mês
+formFieldComp.relYearDaySuffix: dia
+formFieldComp.relLastDay: 'Último dia'
+formFieldComp.showCalendarEvents: 'Mostrar eventos do calendário'
+formFieldComp.weekMultiple: Múltiplo
+formFieldComp.weekScopeWeeks: 'Semanas permitidas'
+formFieldComp.weekScopeHint: 'Vazio significa sem restrição; apenas as semanas selecionadas aqui podem ser escolhidas.'
+formFieldComp.weekScopePlaceholder: 'Qualquer semana (clique para escolher)'
+formFieldComp.monthMultiple: Múltiplo
+formFieldComp.monthScopeMonths: 'Meses permitidos'
+formFieldComp.monthScopeHint: 'Vazio significa sem restrição; apenas os meses selecionados aqui podem ser escolhidos.'
+formFieldComp.monthScopePlaceholder: 'Qualquer mês (clique para escolher)'
+formFieldComp.timeScopeRange: 'Intervalo de tempo'
+formFieldComp.timeScopeHint: 'Vazio significa sem restrição; horários fora do intervalo não podem ser escolhidos.'
+formFieldComp.relTimeLabel: Hora
+formFieldComp.relTimeNow: 'Hora atual'
+formFieldComp.relUnitHour: hora(s)
+formFieldComp.relUnitMinute: minuto(s)
+formFieldComp.hideLabel: 'Ocultar rótulo'
+formFieldComp.hideLabelTip: 'Ocultar o rótulo do campo e mostrar apenas o controle.'
+formFieldComp.readonly: 'Somente leitura'
+formFieldComp.readonlyTip: 'Somente leitura: visível para quem preenche, mas não pode ser editado.'
+formFieldComp.inCondition: 'Usar em condições'
+formFieldComp.condTitle: Condições
+formFieldComp.inConditionHint: 'Quando ativado, outros campos podem referenciar este campo em suas condições de visibilidade.'
+editorComponents.8: 'Controles de formulário'
+formControl.group.basic: Básico
+formControl.group.org: Organização
+formControl.group.choice: Escolha
+formControl.group.advanced: Avançado
+formControl.string: 'Texto de linha única'
+formControl.text: 'Texto de várias linhas'
+formControl.number: Número
+formControl.numberKeywords: 'valor dinheiro moeda decimal inteiro'
+formControl.selectKeywords: 'cascata multinível árvore hierárquico hierarquia categoria seleção'
+formControl.money: Valor
+formControl.date: Data
+formControl.daterange: 'Intervalo de datas'
+formControl.datetimerange: 'Intervalo de data e hora'
+formControl.duration: Duração
+formControl.switch: Interruptor
+formControl.descriptionText: 'Texto de descrição'
+formControl.link: Link
+formControl.divider: Divisor
+formControl.company: Empresa
+formControl.department: Departamento
+formControl.user: Usuário
+formControl.positionLevel: 'Nível do cargo'
+formControl.position: Cargo
+formControl.radio: 'Botão de opção'
+formControl.checkbox: 'Caixa de seleção'
+formControl.select: 'Lista suspensa'
+formControl.cascadeSelect: 'Seleção em cascata'
+formControl.multiLevelSelect: 'Lista suspensa de vários níveis'
+formControl.dataSource: 'Fonte de dados'
+formControl.relatedForm: 'Dados de formulário relacionado'
+formControl.formula: Fórmula
+formControl.image: Imagem
+formControl.attachment: Anexo
+formControl.location: Localização
+formControl.embed: Incorporar
+formControl.pickDate: 'Escolha uma data'
+formControl.pickDateRange: 'Escolha um intervalo de datas'
+formControl.pickDateTimeRange: 'Escolha um intervalo de data e hora'
+formControl.autoCalc: 'Calculado automaticamente'
+formControl.pickCompany: 'Escolha uma empresa'
+formControl.pickDepartment: 'Escolha um departamento'
+formControl.clearDepartments: 'Limpar departamentos selecionados'
+formControl.clearUsers: 'Limpar usuários selecionados'
+formControl.pickUser: 'Escolha um usuário'
+formControl.userSearchPlaceholder: 'Pesquisar por nome ou pinyin ...'
+formControl.pickPositionLevel: 'Escolha um nível de cargo'
+formControl.pickPosition: 'Escolha um cargo'
+formControl.pickPlaceholder: Selecione
+formControl.pickCascade: 'Selecione (cascata)'
+formControl.pickMultiLevel: 'Selecione (vários níveis)'
+formControl.pickDataSource: 'Selecione uma fonte de dados'
+formControl.pickRelatedForm: 'Selecione dados de formulário relacionado'
+formControl.autoFormula: 'Calculado automaticamente'
+formControl.uploadImage: 'Enviar imagem'
+formControl.uploadAttachment: 'Enviar anexo'
+formControl.pickLocation: 'Escolha uma localização'
+formControl.embedHidden: (oculto)
+formControl.descriptionPlaceholder: 'Texto de descrição'
+formControl.linkPlaceholder: 'Texto do link'
+formControl.optionLabel: Opção
+formFieldComp.orgTitle: 'Configurações da organização'
+formFieldComp.orgDefaultCurrent: 'Padrão para o usuário atual'
+formFieldComp.orgDefaultCurrentDept: 'Padrão para o departamento do usuário atual'
+formFieldComp.orgDefaultCurrentCompany: 'Padrão: empresa do usuário atual'
+formFieldComp.orgDefaultCurrentLevel: 'Padrão: nível de cargo do usuário atual'
+formFieldComp.orgDefaultLocked: 'Valor padrão bloqueado'
+formFieldComp.orgMultiple: Múltiplo
+formFieldComp.orgRelatedCompany: 'Empresa relacionada'
+formFieldComp.orgRelatedCompanyHint: 'Nome do campo do controle de empresa usado para filtrar os departamentos selecionáveis'
+formFieldComp.entityLink: Hiperlink
+formFieldComp.entityLinkFields: 'Atributos de exibição'
+formFieldComp.entityLinkHint: 'Quando desativado, os valores selecionados aparecem como texto simples. Quando ativado, clicar abre os detalhes da entidade e apenas os atributos selecionados são exibidos (vazio = todos).'
+formFieldComp.orgDisplayFields: 'Campos de exibição'
+formFieldComp.fieldPickerExpand: Mostrar
+formFieldComp.fieldPickerCollapse: Ocultar
+formFieldComp.fieldPickerExpandCount: 'Mostrar (:count selecionados)'
+formFieldComp.orgDisplayFieldsHint: 'Campos exibidos para o usuário selecionado, separados por vírgula'
+formFieldComp.dfEmployeeNo: 'Nº do funcionário'
+formFieldComp.dfCompany: Empresa
+formFieldComp.dfDepartment: Departamento
+formFieldComp.dfPosition: Cargo
+formFieldComp.dfPositionLevel: 'Nível de cargo'
+formFieldComp.dfParent: Superior
+formFieldComp.dfCode: Código
+formFieldComp.dfLevelOrder: 'Ordem de nível'
+formFieldComp.dfSalaryRange: 'Faixa salarial'
+formFieldComp.dfDescription: Descrição
+formFieldComp.dfManager: 'Gerente do departamento'
+formFieldComp.dfPhone: Telefone
+formFieldComp.dfEmail: E-mail
+formFieldComp.dfAddress: Endereço
+formFieldComp.scopeTitle: 'Escopo de seleção'
+formFieldComp.scopeMode: Escopo
+formFieldComp.scopeAll: Qualquer
+formFieldComp.scopeMyCompany: 'Somente minha empresa (e subempresas)'
+formFieldComp.scopeMyDepartment: 'Somente meu departamento (e subdepartamentos)'
+formFieldComp.scopeCompany: 'Uma empresa e suas subempresas'
+formFieldComp.scopeDepartment: 'Um departamento e seus subdepartamentos'
+formFieldComp.scopeRef: 'Selecionar referência'
+formFieldComp.scopeHint: 'Seleção múltipla; escopos de empresa, departamento e usuário podem ser combinados. Vazio significa sem restrição.'
+formFieldComp.scopeHintLevel: 'Seleção múltipla de níveis de cargo; vazio significa sem restrição.'
+formFieldComp.scopeHintPosition: 'Seleção múltipla de cargos; vazio significa sem restrição.'
+formFieldComp.dateScopeRange: 'Intervalo de datas'
+formFieldComp.dateScopeHint: 'Vazio significa sem restrição; datas fora do intervalo não podem ser selecionadas; para datas e horas que abrangem vários dias, o horário é limitado todos os dias.'
+formFieldComp.dateScopePlaceholder: 'Clique para selecionar uma data'
+formFieldComp.condEdit: 'Editar condição'
+formFieldComp.condAddGroup: 'Adicionar grupo'
+formFieldComp.condValueTypeConst: Constante
+formFieldComp.condValueTypeField: Campo
+formFieldComp.condDeleteRule: Remover
+formFieldComp.condClear: 'Limpar condição'
+formFieldComp.condDone: Concluído
+formFieldComp.condValueHint: 'Separe vários valores com vírgulas'
+formFieldComp.condNone: 'Não definido'
+formFieldComp.condBetween: Entre
+formFieldComp.condIn: 'É um de'
+formFieldComp.condNotIn: 'Não é um de'
+formFieldComp.condWithin: 'Está dentro do escopo'
+formFieldComp.condNotWithin: 'Está fora do escopo'
+formFieldComp.condNotContains: 'Não contém'
+formFieldComp.condConnAnd: E
+formFieldComp.condConnOr: OU
+formFieldComp.condNot: NÃO
+formFieldComp.condGroupLabel: Grupo
+formFieldComp.condBeginsWith: 'Começa com'
+formFieldComp.condEndsWith: 'Termina com'
+formFieldComp.condAiPlaceholder: 'Descreva a condição, ex.: "data de aplicação está vazia e o solicitante é gerente de departamento"'
+formFieldComp.condAiRun: Gerar
+formFieldComp.condAiGenerating: Gerando…
+formFieldComp.condAiFailed: 'Falha na geração'
+formFieldComp.condAiPending: 'Gerado — revise e depois aplique'
+formFieldComp.condAiApply: Aplicar
+formFieldComp.condAiDiscard: Descartar
+formFieldComp.condPickField: 'Escolha um campo'
+formFieldComp.condPickOp: Operador
+formFieldComp.condConnSwitch: 'Clique para alternar E / OU'
+formFieldComp.condValueSelect: 'Selecione um valor'
+formFieldComp.condExprTitle: Expressão
+formFieldComp.condAiEdit: 'Edição com IA'
+formFieldComp.dataLinkTitle: 'Vínculo de dados'
+formFieldComp.dataLinkEnabled: 'Preenchimento automático'
+formFieldComp.dataLinkSource: 'Objeto de origem'
+formFieldComp.dataLinkAttribute: Atributo
+formFieldComp.dataLinkPickSource: 'Selecione o objeto de origem'
+formFieldComp.dataLinkAttrUserDepartment: Departamento
+formFieldComp.dataLinkAttrUserCompany: Empresa
+formFieldComp.dataLinkAttrDeptCompany: Empresa
+formFieldComp.dataLinkAttrUserPositionLevel: 'Nível do cargo'
+formFieldComp.dataLinkAttrUserPosition: Cargo
+formFieldComp.dataLinkAttrPositionLevel: 'Nível do cargo'
+formFieldComp.fieldAlias: 'Alias do campo'
+formFieldComp.fieldAliasHint: 'Digite um alias do campo (único neste formulário)'
+formFieldComp.fieldAliasDup: 'Este alias já existe'
+formFieldComp.fieldAliasRequired: 'Preencha um alias de campo exclusivo para cada controle antes de salvar'
+formFieldComp.dataLinkMultipleConflict: 'Conflito: ":company" é de seleção única, mas seu objeto de origem ":source" é de seleção múltipla. Selecionar vários departamentos preencheria várias empresas, mas o controle de empresa só pode exibir uma. Torne ":company" de seleção múltipla ou desative a seleção múltipla em ":source".'
+formFieldComp.dataLinkConflictConfirm: 'Há um conflito de seleção múltipla/única no vínculo de dados. Salvar mesmo assim?'
+formFieldComp.defaultValueLinkConflict: 'Conflito: ":field" tem um valor padrão e um vínculo de dados. Em tempo de execução, o vínculo de dados prevalece: quando sua origem ":source" tem um valor, ele é preenchido automaticamente e sobrescreve; quando a origem está vazia, o valor padrão é exibido. Mantenha apenas um se não for essa a intenção.'
+formFieldComp.defaultValueLinkConflictConfirm: 'Há um conflito entre valor padrão e vínculo de dados. Salvar mesmo assim?'
+formFieldComp.dateFormat: 'Formato de data'
+orgDetail.drawerTitle: 'Informações da organização'
+orgDetail.notFound: 'Objeto de organização não encontrado'
+orgDetail.badType: 'Tipo de organização não suportado'
+orgDetail.name: Nome
+orgDetail.alias: 'Nome abreviado'
+orgDetail.employeeNo: 'Nº do funcionário'
+orgDetail.englishName: 'Nome em inglês'
+orgDetail.department: Departamento
+orgDetail.company: Empresa
+orgDetail.position: Cargo
+orgDetail.username: 'Conta de login'
+orgDetail.mobile: Celular
+orgDetail.email: E-mail
+orgDetail.hireDate: 'Data de admissão'
+orgDetail.status: Status
+orgDetail.parent: Superior
+orgDetail.code: Código
+orgDetail.manager: 'Gerente do departamento'
+orgDetail.phone: Telefone
+orgDetail.address: Endereço
+orgDetail.levelOrder: 'Ordem de nível'
+orgDetail.salaryRange: 'Faixa salarial'
+orgDetail.description: Descrição
+orgDetail.level: 'Nível do cargo'
+orgDetail.positionLevel: 'Nível do cargo'
+orgDetail.positionType: 'Tipo de cargo'
+formControl.group.datetime: 'Data e hora'
+formControl.integer: Inteiro
+formControl.percent: Porcentagem
+formControl.datetime: 'Data e hora'
+formControl.time: Hora
+formControl.week: Semana
+formControl.month: Mês
+formControl.email: E-mail
+formControl.emailInvalid: 'Informe um endereço de e-mail válido'
+formControl.rangeBetween: 'O valor deve estar entre :min e :max'
+formControl.rangeMin: 'O valor deve ser pelo menos :min'
+formControl.rangeMax: 'O valor deve ser no máximo :max'
+formControl.pickColor: 'Escolha uma cor'
+formControl.clearColor: 'Limpar cor'
+formControl.url: URL
+formControl.tel: Telefone
+formControl.color: Cor
+formControl.file: 'Upload de arquivo'
+formControl.pickDateTime: 'Selecionar data e hora'
+formControl.pickTime: 'Selecionar hora'
+formControl.pickWeek: 'Selecionar uma semana'
+formControl.pickMonth: 'Selecionar um mês'
+formControl.intPlaceholder: 'Digite um valor'
+formControl.emailPlaceholder: 'Digite o e-mail'
+formControl.urlPlaceholder: 'Digite a URL'
+formControl.telPlaceholder: 'Digite o número de telefone'
+formControl.uploadFile: 'Enviar arquivo'
+formControl.group.intl: Internacionalização
+formControl.country: País
+formControl.countryRegion: País/Região
+formControl.countryRegionKeywords: 'província estado subdivisão país região'
+formControl.countryRegionCountry: País
+formControl.countryRegionRegion: Região/Estado
+formControl.countryRegionCity: Cidade/Distrito
+formControl.countryRegionPlaceholder: 'Selecione país/região'
+formControl.countryRegionTitle: 'Selecione país/região'
+formControl.countryRegionNoCity: 'Sem dados de cidade'
+formControl.countryRegionImport: 'Importar dados de cidade'
+formControl.countryRegionImporting: Importando…
+formControl.countryRegionImportFailed: 'Falha ao importar dados de cidade'
+i18n.msg.cities_imported: 'Dados de cidade importados'
+i18n.err.invalid_country: 'Código de país inválido'
+i18n.err.city_import_network: 'Falha ao baixar dados de cidade. Verifique a rede e tente novamente.'
+i18n.err.city_import_invalid: 'Formato de dados de cidade inválido'
+i18n.err.city_import_write: 'Falha ao gravar dados de cidade'
+i18n.err.city_import_failed: 'Falha ao importar dados de cidade'
+formControl.countryRegionEmpty: 'Sem regiões'
+formControl.countryRegionLoading: Carregando...
+formControl.language: Idioma
+formControl.locale: Localidade
+formControl.localeKeywords: 'região área idioma localidade'
+formControl.timezone: 'Fuso horário'
+formControl.currency: Moeda
+formControl.pickCountry: 'Selecione país/região'
+formControl.pickLanguage: 'Selecione idioma'
+formControl.pickLocale: 'Selecione localidade'
+formControl.pickTimezone: 'Selecione fuso horário'
+formControl.pickCurrency: 'Selecione moeda'
+scope.type.position: Cargo
+scope.type.positionLevel: 'Nível do cargo'
+formControl.group.structure: Estrutura
+formControl.collection: 'Tabela de detalhes'
+formControl.colColumn: Col
+formControl.colAddRow: 'Adicionar linha'
+formFieldComp.collectionTitle: 'Configurações da tabela de detalhes'
+formFieldComp.collectionFields: Colunas
+formFieldComp.collectionAddField: 'Adicionar coluna'
+formFieldComp.collectionAllowAdd: 'Permitir adicionar'
+formFieldComp.collectionAllowDelete: 'Permitir excluir'
+formFieldComp.collectionFieldLabel: Rótulo
+formFieldComp.collectionFieldName: Nome
+formFieldComp.numberTitle: 'Configurações de número'
+formFieldComp.numberMode: 'Exibir como'
+formFieldComp.numberScale: 'Casas decimais'
+formFieldComp.numberRange: 'Intervalo de valores'
+formFieldComp.numberMin: Mín.
+formFieldComp.numberMax: Máx.
+formFieldComp.numberCurrency: Moeda
+formFieldComp.numberGrouping: 'Separador de milhares'
+formFieldComp.numberUppercase: 'Exibir em maiúsculas'
+formFieldComp.durationFrom: 'Controle de data inicial'
+formFieldComp.durationTo: 'Controle de data final'
+formFieldComp.durationUnit: Unidade
+formFieldComp.durationDay: Dia
+formFieldComp.durationHour: Hora
+formFieldComp.durationMinute: Minuto
+formFieldComp.durationEditable: Editável
+formFieldComp.durationFieldHint: 'Nome do campo do controle de data'
+formFieldComp.showCondition: 'Condição de visibilidade'
+formFieldComp.condAnd: 'Corresponder a todos (E)'
+formFieldComp.condOr: 'Corresponder a qualquer (OU)'
+formFieldComp.condAddRule: 'Adicionar regra'
+formFieldComp.condEq: 'Igual a'
+formFieldComp.condNe: 'Diferente de'
+formFieldComp.condContains: Contém
+formFieldComp.condGt: 'Maior que'
+formFieldComp.condGe: 'Maior ou igual'
+formFieldComp.condLt: 'Menor que'
+formFieldComp.condLe: 'Menor ou igual'
+formFieldComp.condEmpty: 'Está vazio'
+formFieldComp.condNotEmpty: 'Não está vazio'
+formFieldComp.condTrue: 'É verdadeiro'
+formFieldComp.condFalse: 'É falso'
+formControl.sectionTitlePlaceholder: Título
+formFieldComp.sectionTitle: 'Título da seção'
+formFieldComp.sectionLabel: 'Texto do título'
+formFieldComp.sectionAlign: 'Alinhamento do título'
+formFieldComp.sectionAlignLeft: Esquerda
+formFieldComp.sectionAlignCenter: Centro
+formFieldComp.sectionAlignRight: Direita
+formControl.textBlock: Texto
+formFieldComp.textBlockTitle: Texto
+formFieldComp.textMultiline: Multilinha
+formFieldComp.textRows: Linhas
+formFieldComp.textRowsUnit: linhas
+formFieldComp.badgeTitle: Selo
+formFieldComp.badgeText: Texto
+formFieldComp.badgeTextHint: 'Digite o texto do selo'
+formFieldComp.badgeType: Cor
+formFieldComp.badgeTypePrimary: Primária
+formFieldComp.badgeTypeSuccess: Sucesso
+formFieldComp.badgeTypeWarning: Aviso
+formFieldComp.badgeTypeDanger: Perigo
+formFieldComp.badgeTypeInfo: Informação
+formFieldComp.badgeSize: Tamanho
+formFieldComp.badgeSmall: Pequeno
+formFieldComp.badgeMedium: Médio
+formFieldComp.badgeLarge: Grande
+formFieldComp.textLink: Hiperlink
+formFieldComp.textLinkTarget: 'Abrir em'
+formFieldComp.textLinkTargetBlank: 'Nova aba'
+formFieldComp.textLinkTargetSelf: 'Aba atual'
+formFieldComp.textLinkHint: 'Deixe vazio para exibir texto simples'
+formFieldComp.textBlockMode: 'Tipo de conteúdo'
+formFieldComp.textBlockModeText: 'Texto simples'
+formFieldComp.textBlockModeLink: Link
+formFieldComp.textBlockModeUrl: 'Entrada de URL'
+formFieldComp.textBlockUrlHint: 'A entrada de URL usa as propriedades do widget abaixo (placeholder, obrigatório, …) e pode ser vinculada a um campo.'
+formFieldComp.descTitle: 'Texto de descrição'
+formFieldComp.descText: Texto
+formFieldComp.descTextHint: 'Digite o texto'
+formFieldComp.descFontSize: 'Tamanho da fonte'
+formFieldComp.descColor: 'Cor do texto'
+formFieldComp.descAlign: Alinhamento
+formFieldComp.sectionDivider: 'Mostrar divisor'
+formFieldComp.sectionExpanded: 'Expandido por padrão'
+formFieldComp.formulaTitle: Fórmula
+formFieldComp.formulaExpr: Expressão
+formFieldComp.formulaHint: 'Combine nomes de campos e operadores, ex.: f_amount * 0.13'
+formFieldComp.progressTitle: 'Configurações de progresso'
+formFieldComp.progressSource: 'Origem do valor'
+formFieldComp.progressSourceFixed: 'Valor fixo'
+formFieldComp.progressSourceField: 'Campo vinculado'
+formFieldComp.progressSourceRatio: 'Razão entre dois campos'
+formFieldComp.progressValue: 'Valor fixo'
+formFieldComp.progressField: 'Campo de origem'
+formFieldComp.progressCurrent: 'Campo atual'
+formFieldComp.progressTotal: 'Campo total'
+formFieldComp.progressScale: 'Escala do valor'
+formFieldComp.progressScaleRatio: 'Razão (0–1)'
+formFieldComp.progressScalePercent: 'Porcentagem (0–100)'
+formFieldComp.progressScaleHint: 'Controles de porcentagem usam seu valor de exibição de 0–100; outros campos usam a escala selecionada'
+formFieldComp.progressShowText: 'Texto de porcentagem'
+formFieldComp.progressTextRight: 'À direita'
+formFieldComp.progressTextInside: Dentro
+formFieldComp.progressTextAbove: Acima
+formFieldComp.progressTextNone: Nenhum
+formFieldComp.progressDecimals: 'Casas decimais'
+formFieldComp.progressHeight: 'Altura da barra'
+formFieldComp.progressRounded: Arredondado
+formFieldComp.progressColor: 'Cor da barra'
+formFieldComp.progressTrackColor: 'Cor do trilho'
+formFieldComp.progressEmptyText: 'Texto vazio'
+formFieldComp.progressSelectField: 'Selecione um campo'
+formFieldComp.progressHint: 'Somente exibição; não é enviado e não é obrigatório'
+formFieldComp.formulaExprTip: 'Use nomes de campos diretamente; suporta + - * / % e ROUND, ABS, MIN, MAX, SUM, AVG'
+formFieldComp.formulaField: 'Inserir campo'
+formFieldComp.formulaInsertField: 'Escolha um campo…'
+formFieldComp.formulaNoFields: 'Nenhum campo numérico para referenciar'
+formFieldComp.formulaFunctionPlaceholder: Função…
+formFieldComp.formulaValid: 'Fórmula válida'
+formFieldComp.formulaInvalid: 'Fórmula inválida: :error'
+formFieldComp.formulaErrIncomplete: 'Expressão incompleta'
+formFieldComp.formulaErrParen: 'Parênteses não correspondentes'
+formFieldComp.formulaErrChar: 'Caractere não reconhecido ":token"'
+formFieldComp.formulaErrFunction: 'Função desconhecida ":token"'
+formFieldComp.formulaErrUnexpected: 'Expressão não reconhecida'
+formFieldComp.formulaSelfRef: 'Uma fórmula não pode referenciar a si mesma'
+formFieldComp.formulaNotSet: 'Sem fórmula'
+formulaEditor.title: Fórmula
+formulaEditor.configure: Configurar
+formulaEditor.exprLabel: 'Expressão da fórmula'
+formulaEditor.fieldsLabel: 'Campos nesta fórmula'
+formulaEditor.searchPlaceholder: 'Pesquisar nome ou rótulo do campo'
+formulaEditor.groupNumber: Números
+formulaEditor.groupComputed: Calculado
+formulaEditor.keypadLabel: Teclado
+formulaEditor.functionsLabel: Funções
+formulaEditor.hint: 'Clique em campos e teclas para inserir no cursor, ou digite diretamente. Enter aplica, Esc cancela, Ctrl/⌘+Z desfaz.'
+formulaEditor.emptyHint: 'Deixe vazio para limpar a fórmula'
+formulaEditor.invalid: Inválido
+formulaEditor.apply: Aplicar
+formulaEditor.cancel: Cancelar
+formulaEditor.clear: Limpar
+formulaEditor.undo: Desfazer
+formulaEditor.backspace: Apagar
+formulaEditor.close: Fechar
+formulaEditor.noMatch: 'Nenhum campo correspondente'
+formulaEditor.discardConfirm: 'A fórmula não foi aplicada. Descartar suas alterações?'
+formFieldComp.linkTitle: Link
+formFieldComp.linkUrl: URL
+formFieldComp.tagsDefaultPlaceholder: 'Separe as tags com vírgulas'
+formControl.group.display: Exibição
+formControl.entityRef: 'Referência de entidade'
+formControl.tags: Tags
+formControl.tagsRemove: 'Remover tag'
+formControl.tagsSample: Tag
+formControl.staticText: 'Texto estático'
+formControl.badge: Selo
+formControl.graphic: 'Gráfico de texto'
+formControl.graphicPlaceholder: Texto
+formFieldComp.graphicTitle: 'Gráfico de texto'
+formFieldComp.graphicLibrary: 'Biblioteca de gráficos'
+formFieldComp.graphicLibStarburst: 'Faixa estrela'
+formFieldComp.graphicLibArch: 'Selo em arco'
+formFieldComp.graphicLibScalloped: 'Círculo recortado'
+formFieldComp.graphicLibHangTag: 'Etiqueta de pendurar'
+formFieldComp.graphicLibFolded: 'Rótulo dobrado'
+formFieldComp.graphicLibBanner: 'Faixa banner'
+formFieldComp.graphicLibDotted: 'Círculo pontilhado'
+formFieldComp.graphicLibShield: Escudo
+formFieldComp.graphicLibArrowTag: 'Etiqueta seta'
+formFieldComp.graphicLibHexagon: 'Rótulo hexagonal'
+formFieldComp.graphicLibMedal: Medalha
+formFieldComp.graphicLibLuggage: 'Etiqueta de bagagem'
+formFieldComp.graphicLibSeal: 'Selo redondo'
+formFieldComp.graphicLibStamp: 'Carimbo retangular'
+formFieldComp.graphicLibVintageRibbon: 'Faixa vintage'
+formFieldComp.graphicLibWelcomeRibbon: 'Faixa de boas-vindas'
+formFieldComp.graphicLibQualityRibbon: 'Faixa de qualidade'
+formFieldComp.graphicLibVintageScallop: 'Scallop vintage'
+formFieldComp.graphicLibPremiumCircle: 'Círculo premium'
+formFieldComp.graphicLibGear: 'Selo de engrenagem'
+formFieldComp.graphicLibOrnateLabel: 'Rótulo ornamentado'
+formFieldComp.graphicLibWelcomeLabel: 'Rótulo de boas-vindas'
+formFieldComp.graphicLibOrnateLabelAlt: 'Rótulo ornamentado 2'
+formFieldComp.graphicLibInvitation: 'Faixa de convite'
+formFieldComp.graphicLibSpecial: 'Faixa de oferta especial'
+formFieldComp.graphicLibLimited: 'Faixa de edição limitada'
+formFieldComp.graphicLibDepartmentSeal: 'Selo de departamento'
+formFieldComp.graphicLibFinanceStamp: 'Carimbo financeiro'
+formFieldComp.graphicLibPersonSeal: 'Selo de nome pessoal'
+formFieldComp.graphicLibCustom: 'SVG personalizado'
+formFieldComp.graphicBehaviorTitle: 'Posicionamento e conteúdo dinâmico'
+formFieldComp.graphicPlacementTitle: Posição
+formFieldComp.graphicContentTitle: Conteúdo
+formFieldComp.graphicBindTemplateExample: 'ex.: {value} USD'
+formFieldComp.graphicPosition: Posicionamento
+formFieldComp.graphicPositionFlow: 'No layout'
+formFieldComp.graphicPositionFree: 'Posição livre'
+formFieldComp.graphicPositionHint: 'Livre: arraste para qualquer lugar; No layout: arraste para uma célula vazia da tabela.'
+formFieldComp.graphicPositionX: X
+formFieldComp.graphicPositionY: 'Y'
+formFieldComp.graphicBindSource: 'Origem do conteúdo'
+formFieldComp.graphicBindStatic: 'Texto estático'
+formFieldComp.graphicBindStatus: 'Status de aprovação'
+formFieldComp.graphicBindField: 'Valor do campo'
+formFieldComp.graphicBindConditions: 'Texto condicional'
+formFieldComp.graphicBindHint: 'Vincule ao status de aprovação, a um valor de campo ou a condições; o texto estático é o padrão.'
+formFieldComp.graphicBindStatusPreview: 'Status de visualização'
+formFieldComp.graphicBindStatusHint: 'Lê o status de aprovação em tempo de execução; usa o texto padrão quando indisponível.'
+formFieldComp.graphicBindFieldLabel: 'Campo vinculado'
+formFieldComp.graphicBindFieldEmpty: 'Nenhum campo vinculável'
+formFieldComp.graphicBindTemplate: 'Formato de exibição'
+formFieldComp.graphicBindTemplateHint: 'Use {value} para o valor do campo, ex.: "{value} USD".'
+formFieldComp.graphicBindAddBranch: 'Adicionar condição'
+formFieldComp.graphicBindEmpty: 'Nenhuma condição ainda'
+formFieldComp.graphicBindEditBranch: 'Editar condição'
+formFieldComp.graphicBindBranchElse: 'Caso contrário'
+formFieldComp.graphicBindBranchText: Texto
+formFieldComp.graphicBindDeleteBranch: Excluir
+formFieldComp.graphicBindConditionsHint: 'A primeira condição correspondente prevalece; caso contrário, o texto padrão.'
+formFieldComp.graphicBindValuePlaceholder: 'Valor do campo'
+formFieldComp.graphicStatusDraft: Rascunho
+formFieldComp.graphicStatusRunning: 'Em aprovação'
+formFieldComp.graphicStatusApproved: Aprovado
+formFieldComp.graphicStatusRejected: Rejeitado
+formFieldComp.graphicStatusCanceled: Cancelado
+formFieldComp.graphicKind: Forma
+formFieldComp.graphicKindBadge: Selo
+formFieldComp.graphicKindTag: Etiqueta
+formFieldComp.graphicKindSeal: Carimbo
+formFieldComp.graphicKindStamp: Carimbo
+formFieldComp.graphicKindCustom: 'SVG personalizado'
+formFieldComp.graphicText: Texto
+formFieldComp.graphicTextHint: 'Digite o texto do gráfico'
+formFieldComp.graphicColor: 'Cor do gráfico'
+formFieldComp.graphicTextColor: 'Cor do texto'
+formFieldComp.graphicSize: Tamanho
+formFieldComp.graphicWidth: Largura
+formFieldComp.graphicWidthHint: 'Arraste uma alça de canto para redimensionar proporcionalmente ou digite uma largura.'
+formFieldComp.graphicSvg: 'SVG personalizado'
+formFieldComp.graphicSvgApply: 'Aplicar SVG'
+formFieldComp.graphicSvgHint: 'Somente SVG inline seguro; scripts, eventos, links externos e estilos são removidos'
+formFieldComp.graphicAi: 'Gerar / editar com IA'
+formFieldComp.graphicAiHint: 'Descreva o gráfico, por exemplo, um selo redondo com borda dupla e uma estrela'
+formFieldComp.graphicAiGenerate: Gerar
+formGraphic.aiPromptRequired: 'Descreva o gráfico primeiro'
+formGraphic.aiRunning: Gerando…
+formGraphic.aiApplied: 'Gráfico de IA aplicado'
+formGraphic.svgApplied: 'SVG aplicado'
+formGraphic.svgInvalid: 'SVG inválido'
+formGraphic.aiInvalid: 'A IA retornou um gráfico inválido'
+formGraphic.aiFailed: 'Falha na geração por IA, tente novamente'
+formGraphic.visionChecking: 'Executando revisão visual…'
+formGraphic.visionPassed: 'Revisão visual aprovada'
+formGraphic.visionImproved: 'Refinamento visual aplicado'
+formGraphic.visionSkipped: 'Revisão visual indisponível'
+formControl.progress: Progresso
+formControl.autoNumber: 'Numeração automática'
+formControl.pickEntity: Selecione
+formControl.tagsPlaceholder: 'Digite e pressione Enter para adicionar'
+formControl.badgePlaceholder: Selo
+formFieldComp.entityRefTitle: 'Referência de entidade'
+formFieldComp.entityClass: 'Classe de entidade'
+formControl.enum: Enumeração
+formControl.signature: Assinatura
+formControl.signaturePlaceholder: 'Assine aqui'
+formControl.signatureClear: Limpar
+formControl.treeSelect: 'Seleção em árvore'
+formControl.transfer: Transferência
+formControl.transferPlaceholder: Selecionar
+formControl.transferTitle: Selecionar
+formControl.transferSearch: Pesquisar
+formControl.transferAdd: Adicionar
+formControl.transferRemove: Remover
+formControl.transferEmpty: 'Sem dados'
+formControl.relationSummary: 'Resumo relacionado'
+formControl.treePlaceholder: 'Selecione um nó'
+formControl.summaryPlaceholder: 'Soma automática'
+formFieldComp.relationTitle: 'Resumo relacionado'
+formFieldComp.colorTitle: 'Configurações de cor'
+formFieldComp.colorAllowClear: 'Permitir limpar'
+formFieldComp.colorAllowClearTip: 'Exibe um botão de limpar e permite um valor vazio.'
+formFieldComp.colorShowValue: 'Mostrar valor hexadecimal'
+formFieldComp.colorShowValueTip: 'Mostra o valor hexadecimal editável ao lado da amostra de cor.'
+formFieldComp.relationAggregate: Agregação
+formFieldComp.relationAggSum: Soma
+formFieldComp.relationAggCount: Contagem
+formFieldComp.relationAggAvg: Média
+formFieldComp.relationAggMin: Mín.
+formFieldComp.relationAggMax: Máx.
+formFieldComp.relationScale: 'Casas decimais'
+formFieldComp.relationSourceEmpty: 'Nenhuma coleção disponível'
+formFieldComp.relationColumnEmpty: 'Nenhuma coluna disponível'
+formFieldComp.relationHint: 'Escolha um controle de coleção e uma coluna de entrada; soma, contagem, média, mín. e máx. são suportados.'
+formFieldComp.relationSource: 'Campo de coleção de origem'
+formFieldComp.relationColumn: 'Coluna para somar'
+formFieldComp.relationFieldHint: 'Nome do campo do controle de coleção'
+formFieldComp.relationColumnHint: 'Chave da coluna de entrada'
+formFieldComp.phoneTitle: 'Validação de telefone'
+formFieldComp.phoneRule: 'Regra de validação'
+formFieldComp.phoneRuleTip: 'Valida o formato do telefone ao enviar; um valor vazio não é verificado.'
+formFieldComp.phoneRuleMobile: 'Celular (China continental)'
+formFieldComp.phoneRuleLandline: 'Fixo (com DDD/ramal)'
+formFieldComp.phoneRuleBoth: 'Celular ou fixo'
+formFieldComp.phoneRuleInternational: 'Internacional (E.164)'
+formFieldComp.phoneRuleCustom: 'Regex personalizada'
+formFieldComp.phoneRuleNone: 'Sem validação'
+formFieldComp.phoneAiTitle: 'Regra gerada por IA'
+formFieldComp.phoneAiPromptHint: 'ex.: celulares alemães, +49 opcional e espaços'
+formFieldComp.phoneAiGenerate: 'Gerar regra'
+formFieldComp.phoneAiRunning: Gerando...
+formFieldComp.phoneAiPromptRequired: 'Descreva primeiro o formato do telefone'
+formFieldComp.phoneTest: 'Número de teste'
+formFieldComp.phoneTestHint: 'Digite um número para verificá-lo em relação à regra atual'
+formFieldComp.phoneTestValid: Válido
+formFieldComp.phoneTestInvalid: Inválido
+formFieldComp.phoneTestNoRule: 'Sem validação'
+formFieldComp.phoneTestInvalidRegex: 'Regex inválida; não é possível testar'
+formFieldComp.phoneCandidates: 'Regras candidatas'
+formFieldComp.phoneCandidatesEmpty: 'Ainda não há candidatas geradas por IA'
+formFieldComp.phoneCandidateApply: Aplicar
+formFieldComp.phoneCandidateRemove: Remover
+phoneAi.failed: 'Falha ao gerar a regra de validação'
+phoneAi.invalidRegex: 'A regex gerada é inválida'
+phoneAi.invalidPayload: 'Payload da solicitação inválido'
+phoneAi.promptRequired: 'Descreva a regra de validação'
+formFieldComp.phoneRegex: 'Expressão regular'
+formFieldComp.phoneRegexHint: 'Sem delimitadores, ex.: ^1[3-9]\d{9}$'
+formFieldComp.phoneHint: 'Dica instantânea no navegador via pattern, com Regex no servidor como proteção.'
+formControl.regionAddress: 'Endereço da região'
+formControl.regionProvince: Província
+formControl.regionCity: Cidade
+formControl.regionDistrict: Distrito
+formControl.address: Endereço
+formControl.addressDetailPlaceholder: 'Endereço da rua'
+formControl.postalPlaceholder: CEP
+formControl.section: 'Título da seção'
+formControl.group.layout: 'Layout e estrutura'
+formControl.group.text: 'Entrada de texto'
+formControl.group.number: 'Números e cálculo'
+formControl.group.relation: 'Relação e endereço'
+formControl.group.media: 'Mídia e arquivos'
+formControl.pageText: 'Texto de exibição'
+formControl.pageTable: Tabela
+app.workflow.error.exits_invalid: 'Saídas de nó inválidas'
+app.workflow.error.exit_target_unknown: 'Uma saída aponta para um nó inexistente'
+app.workflow.error.exit_after_default: 'A saída padrão deve ser a última'
+app.workflow.error.routes_invalid: 'Rotas internas do nó inválidas'
+app.workflow.error.sign_mode_unknown: 'Modo de coassinatura desconhecido'
+app.workflow.error.sign_votes_required: 'O modo de votos exige uma contagem de votos'
+app.workflow.error.sign_percent_required: 'O modo de porcentagem exige uma porcentagem'
+app.workflow.error.node_missing: 'Nó do fluxo de trabalho não encontrado'
+app.builder.node.tab.basic: Básico
+app.builder.node.tab.routes: Rotas
+app.builder.node.tab.exits: Saídas
+app.builder.node.type.submit: Enviar
+app.builder.node.type.handle: Manipulador
+app.builder.node.type.router: Roteador
+app.builder.node.type.auto: Automático
+app.builder.node.type.archive: Arquivo
+app.builder.node.assignee.position: Cargo
+app.builder.node.assignee.positionLevel: 'Nível do cargo'
+app.builder.node.assignee.field: 'Campo do formulário'
+app.builder.node.sign: 'Assinatura conjunta'
+app.builder.node.sign.any: 'Qualquer (ou-assinatura)'
+app.builder.node.sign.all: 'Todos (assinatura conjunta)'
+app.builder.node.sign.seq: Sequencial
+app.builder.node.sign.votes: 'Atingir votos'
+app.builder.node.sign.percent: 'Atingir percentual'
+app.builder.node.signValue: 'Votos / percentual'
+app.builder.node.routesHint: 'Configure várias rotas de responsáveis em um nó; a rota correspondente decide os responsáveis.'
+app.builder.node.exitsHint: 'Após a conclusão do nó, as saídas são correspondidas em ordem; a última é a padrão.'
+app.builder.node.addRoute: 'Adicionar rota'
+app.builder.node.addExit: 'Adicionar saída'
+app.builder.node.routesUnit: rotas
+app.builder.node.exitsUnit: saídas
+app.builder.node.routeName: 'Nome da rota'
+app.builder.node.exitName: 'Nome da saída'
+app.builder.node.field: Campo
+app.builder.node.value: 'Valor (separado por vírgulas)'
+app.builder.node.remove: Remover
+app.builder.node.reject: Rejeitar
+app.builder.node.defaultExit: Padrão
+app.builder.node.condDefault: 'Padrão (sem condição)'
+app.builder.node.condApproved: Aprovado
+app.builder.node.condRejected: Rejeitado
+app.builder.node.condField: 'Por condição de campo'
+app.builder.node.type.parallel: 'Gateway paralelo'
+app.builder.node.type.join: 'Gateway de junção'
+app.workflow.msg.valid: 'Validação aprovada'
+app.workflow.msg.simulated: 'Simulação concluída'
+app.workflow.msg.transferred: Transferido
+app.workflow.msg.signer_added: 'Signatário adicionado'
+app.builder.node.needs: 'Ramos necessários para a junção'
+app.builder.flow.validate: Validar
+app.builder.flow.simulate: Simular
+app.builder.flow.validateOk: 'Validação do fluxo de trabalho aprovada'
+app.builder.flow.simulateTitle: 'Simulação de caminho'
+app.builder.flow.simulateHint: 'Insira os dados da simulação (JSON); vazio usa {}'
+app.builder.flow.run: 'Executar simulação'
+app.workflow.msg.reported: 'Relatório gerado'
+app.builder.flow.report: Relatório
+app.builder.flow.reportTitle: 'Relatório de eficiência do fluxo de trabalho'
+app.builder.node.timeout: 'Tempo limite (horas)'
+app.builder.node.timeoutAction: 'Em caso de tempo limite'
+app.builder.node.timeout.remind: 'Apenas lembrar'
+app.builder.node.timeout.autoApprove: 'Aprovar automaticamente'
+app.builder.node.timeout.autoReject: 'Rejeitar automaticamente'
+app.builder.node.actionNone: 'Nenhuma ação'
+app.builder.node.actionSetField: 'Definir campo'
+app.builder.node.actionNotify: 'Notificar (cc)'
+导入员工: 'Importar funcionários'
+common.yes: Sim
+common.no: Não
+basicConfig.title: 'Configuração básica do sistema'
+basicConfig.subtitle: 'Mantenha o nome do sistema, país/região padrão, idioma e fuso horário.'
+basicConfig.save: Salvar
+basicConfig.basicInfo: 'Informações básicas'
+basicConfig.systemName: 'Nome do sistema'
+basicConfig.shortName: 'Nome abreviado'
+basicConfig.supportEmail: 'E-mail de suporte'
+basicConfig.supportPhone: 'Telefone de suporte'
+basicConfig.copyright: 'Direitos autorais'
+basicConfig.shortcuts: Atalhos
+basicConfig.shortcutStorage: 'Configuração de armazenamento'
+basicConfig.shortcutSecurity: 'Configuração de segurança'
+basicConfig.shortcutEmail: 'Configuração de e-mail'
+basicConfig.shortcutOptions: 'Opções e enumerações'
+basicConfig.defaults: Padrões
+basicConfig.defaultsHint: 'Usado quando formulários e preferências do usuário não têm valor'
+basicConfig.defaultCountry: 'País/região padrão'
+basicConfig.defaultLocale: 'Idioma padrão'
+basicConfig.defaultTimezone: 'Fuso horário padrão'
+basicConfig.defaultCurrency: 'Moeda padrão'
+basicConfig.selectCountry: 'Selecionar país/região'
+basicConfig.selectLocale: 'Selecionar idioma'
+basicConfig.selectTimezone: 'Selecionar fuso horário'
+basicConfig.selectCurrency: 'Selecionar moeda'
+basicConfig.runtime: 'Tempo de execução e chaves'
+basicConfig.maintenance: 'Modo de manutenção'
+basicConfig.maintenanceHint: 'Quando ativado, todos, exceto a página de login e os administradores do sistema, veem a página de manutenção 503'
+basicConfig.pageSize: 'Tamanho padrão da página'
+basicConfig.countryData: 'Dados de países e regiões'
+basicConfig.countryDataCount: '%count% países têm dados de cidades'
+basicConfig.country: País
+basicConfig.cityCount: Cidades
+basicConfig.source: Origem
+basicConfig.source.bundled: Integrado
+basicConfig.source.imported: Importado
+basicConfig.source.china: 'Divisões da China'
+basicConfig.noCityData: 'Ainda não há dados de cidades'
+basicConfig.countryDataHint: 'Os dados de cidades integrados e importados alimentam os controles de país/cidade. Adicionar um país importa cidades automaticamente; em caso de falha, tente novamente na lista de países suportados.'
+basicConfig.saved: 'Configuração básica do sistema salva'
+basicConfig.invalidToken: 'O formulário expirou. Tente novamente.'
+basicConfig.systemNameRequired: 'O nome do sistema é obrigatório'
+basicConfig.invalidEmail: 'O e-mail de suporte é inválido'
+basicConfig.supportedCountries: 'Países suportados'
+basicConfig.supportedCount: '%count% países suportados'
+basicConfig.addCountry: Adicionar
+basicConfig.selectCountryToAdd: 'Selecione um país para adicionar'
+basicConfig.ready: 'Dados de cidades prontos'
+basicConfig.pending: 'Dados de cidades pendentes'
+basicConfig.syncCity: 'Importar cidades'
+basicConfig.remove: Remover
+basicConfig.supportedHint: 'Uma lista vazia significa sem restrição; após adicionar, apenas os países listados serão suportados. Adicionar um país preenche automaticamente locale/moeda/fuso horário/código de discagem/perfil postal e importa os dados de cidades; tente novamente se necessário.'
+basicConfig.countryAdded: 'País adicionado'
+basicConfig.countryAddedWithCities: 'País adicionado e dados de cidades importados'
+basicConfig.countryAddedImportFailed: 'País adicionado, mas a importação dos dados de cidades falhou. Tente novamente mais tarde.'
+basicConfig.countryRemoved: 'País removido'
+basicConfig.citySynced: 'Dados de cidades importados'
+basicConfig.citySyncFailed: 'Falha na importação dos dados de cidades'
+basicConfig.invalidCountry: 'País inválido'
+basicConfig.cityData: 'Dados de cidades'
+basicConfig.actions: Ações
+basicConfig.notRestricted: 'Sem restrição (todos os países)'
+basicConfig.countryProfile: 'Perfil do país'
+basicConfig.close: Fechar
+basicConfig.edit: Editar
+basicConfig.phoneCode: 'Código telefônico'
+basicConfig.postalPattern: 'Padrão postal'
+basicConfig.stateRequired: 'Estado/província obrigatório'
+basicConfig.cityRequired: 'Cidade obrigatória'
+basicConfig.postalRequired: 'CEP obrigatório'
+basicConfig.profileHint: 'Esses padrões são usados pelos controles de endereço, telefone e localização para este país. Salve a configuração para aplicar.'
+basicConfig.profileSaved: 'Perfil do país salvo'
+basicConfig.enrichCountry: 'Preencher automaticamente'
+basicConfig.enrichCountryHint: 'Preencher automaticamente locale, moeda, fuso horário, código de discagem, padrão postal e outros campos do perfil do país'
+basicConfig.countryProfileEnrichedAi: 'Perfil do país preenchido automaticamente por IA (locale, moeda, fuso horário, código de discagem, padrão postal etc.)'
+basicConfig.countryProfileEnrichedDefaults: 'IA indisponível; perfil do país preenchido com regras integradas'
+basicConfig.languageFormat: 'Idioma e formatos'
+basicConfig.formatHint: 'Formatos padrão para novos formulários e exibição global'
+basicConfig.dateFormat: 'Formato de data'
+basicConfig.timeFormat: 'Formato de hora'
+basicConfig.decimalSeparator: 'Separador decimal'
+basicConfig.thousandsSeparator: 'Separador de milhares'
+basicConfig.firstDayOfWeek: 'Primeiro dia da semana'
+basicConfig.measurementSystem: 'Sistema de medidas'
+basicConfig.nameOrder: 'Ordem do nome'
+basicConfig.dateFormat.ymd: '2026-12-13'
+basicConfig.dateFormat.dmy: 13/12/2026
+basicConfig.dateFormat.mdy: 12/13/2026
+basicConfig.dateFormat.dmyDot: 13.12.2026
+basicConfig.dateFormat.ymdCn: '13 de dezembro de 2026'
+basicConfig.timeFormat.hm: '14:30'
+basicConfig.timeFormat.hms: '14:30:00'
+basicConfig.timeFormat.hma: '14:30'
+basicConfig.decimal.dot: .
+basicConfig.decimal.comma: ','
+basicConfig.thousands.comma: ','
+basicConfig.thousands.dot: .
+basicConfig.thousands.space: Espaço
+basicConfig.thousands.none: Nenhum
+basicConfig.weekStart.monday: Segunda-feira
+basicConfig.weekStart.sunday: Domingo
+basicConfig.weekStart.saturday: Sábado
+basicConfig.measurement.metric: Métrico
+basicConfig.measurement.imperial: Imperial
+basicConfig.nameOrder.givenFirst: 'Nome primeiro'
+basicConfig.nameOrder.familyFirst: 'Sobrenome primeiro'
+basicConfig.addressContact: 'Endereço e contato'
+basicConfig.addressHint: 'Formato de endereço e padrões de contato'
+basicConfig.addressFormat: 'Formato de exibição do endereço'
+basicConfig.addressFormatHint: 'Tokens: {country} {region} {city} {detail}'
+basicConfig.addressDetailPlaceholder: 'Texto de exemplo do complemento do endereço'
+basicConfig.defaultPhoneRule: 'Validação padrão de telefone'
+basicConfig.defaultPostalRequired: 'CEP obrigatório por padrão'
+basicConfig.defaultPostalHint: 'Usado quando o perfil do país não o substitui'
+basicConfig.phoneRule.mobile: Celular
+basicConfig.phoneRule.landline: 'Telefone fixo'
+basicConfig.phoneRule.both: 'Celular ou telefone fixo'
+basicConfig.phoneRule.international: Internacional
+basicConfig.auditLog: 'Registro de alterações de configuração'
+basicConfig.auditHint: 'Últimas 6 ações de configuração'
+basicConfig.auditAction: Ação
+basicConfig.auditDetail: Alvo
+basicConfig.auditOperator: Operador
+basicConfig.auditTime: Hora
+basicConfig.auditEmpty: 'Nenhuma ação de configuração ainda'
+basicConfig.auditAction.update: 'Atualizar configuração básica'
+basicConfig.auditAction.create_country: 'Adicionar país suportado'
+basicConfig.auditAction.delete_country: 'Remover país suportado'
+basicConfig.auditAction.update_country_profile: 'Atualizar perfil do país'
+basicConfig.auditAction.enrich_country_profile: 'Preencher perfil do país automaticamente'
+basicConfig.auditAction.import_cities: 'Importar dados de cidades'
+basicConfig.exportConfig: Exportar
+basicConfig.importConfig: Importar
+basicConfig.imported: 'Configuração importada'
+basicConfig.importNoFile: 'Escolha um arquivo de configuração'
+basicConfig.importTooLarge: 'O arquivo de configuração deve ter 1 MB ou menos'
+basicConfig.importInvalid: 'O arquivo de configuração não é um JSON válido'
+basicConfig.auditAction.import_config: 'Importar configuração'
+basicConfig.auditSection.basic: 'Informações básicas'
+basicConfig.auditKeys: '%count% configurações'
+basicConfig.formatPreview: 'Pré-visualização do formato'
+basicConfig.addressPreview: 'Pré-visualização do endereço'
+maintenance.title: 'Sistema em manutenção'
+maintenance.message: 'O sistema está em manutenção e temporariamente indisponível. Tente novamente mais tarde.'
+maintenance.contact: 'Precisa de ajuda? Contato:'
+basicConfig.addCountryTitle: 'Adicionar país suportado'
+basicConfig.add: Adicionar
+basicConfig.addCountryHint: 'Apenas países ainda não suportados; os metadados do perfil são preenchidos automaticamente e os dados de cidades são importados automaticamente.'
+basicConfig.allCountriesAdded: 'Todos os países foram adicionados.'
+menuJs.js5: 'Ordem do menu salva'
+menuJs.js6: 'Falha ao salvar a ordem do menu. Recarregando para restaurar a ordem anterior.'
+menuJs.js7: 'Menu salvo'
+menuJs.js8: 'Falha ao salvar o menu'
+menuJs.js9: 'Falha ao atualizar a árvore do menu. Recarregue a página.'
+menuLabel.home: Início
+menuLabel.organization: Organização
+menuLabel.companyStructure: 'Estrutura da Empresa'
+menuLabel.departments: Departamentos
+menuLabel.positions: Cargos
+menuLabel.positionLevels: 'Níveis de Cargo'
+menuLabel.personnel: Pessoal
+menuLabel.roster: Escala
+menuLabel.modelsApis: 'Modelos e APIs'
+menuLabel.modelManagement: 'Gerenciamento de Modelos'
+menuLabel.apiManagement: 'Gerenciamento de APIs'
+menuLabel.llmConfig: 'Configuração de LLM'
+menuLabel.applicationBuilder: 'Construtor de Aplicativos'
+menuLabel.viewDesigner: 'Designer de Visualizações'
+menuLabel.formDesigner: 'Designer de Formulários'
+menuLabel.appCenter: 'Central de Aplicativos'
+menuLabel.todoCenter: 'Central de Tarefas'
+menuLabel.workbench: 'Área de Trabalho'
+menuLabel.menuManagement: 'Gerenciamento de Menus'
+menuLabel.systemSettings: 'Configurações do Sistema'
+menuLabel.systemBasicConfig: 'Configurações Básicas do Sistema'
+menuLabel.storageConfig: 'Configurações de Armazenamento'
+menuLabel.securityConfig: 'Configurações de Segurança'
+menuLabel.mailConfig: 'Configurações de E-mail'
+menuLabel.scheduledTasks: 'Tarefas Agendadas'
+menuLabel.systemCalendar: 'Calendário do Sistema'
+menuLabel.systemAdministrators: 'Administradores do Sistema'
+menuLabel.optionsEnums: 'Opções e Enums'
+basicConfig.languagePackGenerated: 'A IA gerou o pacote de idioma para este idioma; a troca para ele já está disponível'
+basicConfig.languagePackFailed: 'Falha na tradução do pacote de idioma da IA; o idioma existente foi mantido'
+admin_email.editor.form.name_placeholder: 'Digite o nome do modelo'
+admin_email.editor.form.subject_placeholder: 'Digite o assunto do e-mail'
+admin_email.editor.form.server_select: 'Selecione o servidor de envio'

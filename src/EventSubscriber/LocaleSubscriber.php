@@ -2,6 +2,7 @@
 
 namespace App\EventSubscriber;
 
+use App\Service\System\LocaleCatalog;
 use App\Service\System\SystemBasicConfigService;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
@@ -23,10 +24,8 @@ use Symfony\Component\HttpKernel\KernelEvents;
  */
 class LocaleSubscriber implements EventSubscriberInterface
 {
-    /** @param string[] $supportedLocales 支持的语言列表 / Supported locales */
     public function __construct(
-        #[Autowire(param: 'app.supported_locales')]
-        private readonly array $supportedLocales,
+        private readonly LocaleCatalog $locales,
         #[Autowire('%env(APP_TIMEZONE)%')]
         private readonly string $timezone,
         private readonly SystemBasicConfigService $basicConfig,
@@ -47,7 +46,7 @@ class LocaleSubscriber implements EventSubscriberInterface
 
         // 1. 查询参数优先 / Priority to query parameter
         if ($locale = $request->query->get('_locale')) {
-            $locale = $this->normalizeLocale($locale);
+            $locale = $this->locales->normalizeLocale($locale);
             if ($locale) {
                 $request->setLocale($locale);
                 try {
@@ -62,7 +61,7 @@ class LocaleSubscriber implements EventSubscriberInterface
         // 2. 会话保存的语言 / Locale persisted in session
         try {
             if ($request->hasPreviousSession()) {
-                $locale = $this->normalizeLocale((string) $request->getSession()->get('_locale', ''));
+                $locale = $this->locales->normalizeLocale((string) $request->getSession()->get('_locale', ''));
                 if ($locale) {
                     $request->setLocale($locale);
                     return;
@@ -74,41 +73,13 @@ class LocaleSubscriber implements EventSubscriberInterface
 
         // 3. 系统默认语言（系统基础配置）/ system default locale from the basic configuration
         try {
-            $defaultLocale = $this->normalizeLocale((string) ($this->basicConfig->getConfig()['default_locale'] ?? ''));
+            $defaultLocale = $this->locales->normalizeLocale((string) ($this->basicConfig->getConfig()['default_locale'] ?? ''));
             if ($defaultLocale) {
                 $request->setLocale($defaultLocale);
             }
         } catch (\Throwable) {
             // 数据库未就绪时保持框架默认 / keep the framework default when the config is unavailable
         }
-    }
-
-    /**
-     * 归一化并校验 locale；非法值返回 null。
-     *
-     * Normalize and validate a locale; return null when invalid.
-     */
-    private function normalizeLocale(string $locale): ?string
-    {
-        $locale = trim($locale);
-        if ($locale === '') {
-            return null;
-        }
-        // 兼容 "zh"、"zh_CN"、"zh-CN" 等写法 / Tolerate "zh", "zh_CN", "zh-CN" forms
-        $candidates = [$locale, str_replace('-', '_', $locale)];
-        foreach ($candidates as $candidate) {
-            if (in_array($candidate, $this->supportedLocales, true)) {
-                return $candidate;
-            }
-        }
-        // 前缀匹配（如 zh_CN -> zh） / Prefix match fallback
-        $prefix = strtolower(explode('_', $locale)[0]);
-        foreach ($this->supportedLocales as $supported) {
-            if (strtolower(explode('_', $supported)[0]) === $prefix) {
-                return $supported;
-            }
-        }
-        return null;
     }
 
     public static function getSubscribedEvents(): array

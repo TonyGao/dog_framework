@@ -10,7 +10,7 @@
 
 {% block javascripts %}
   {{ parent() }}
-  <script src="{{ asset('system-basic-config.js', 'ui') }}?v=2"></script>
+  <script src="{{ asset('system-basic-config.js', 'ui') }}?v=3"></script>
 {% endblock %}
 
 {% block app_content_container %}
@@ -304,7 +304,10 @@
           <section class="ef-nav-section">
             <div class="ef-nav-section-head">
               <div class="ef-nav-section-title">{{ 'basicConfig.countryProfile'|trans }} · {{ editingCountryLabel }}</div>
-              <a href="{{ path('admin_system_basic') }}" class="ef-nav-section-action">{{ 'basicConfig.close'|trans }}<i class="fa-solid fa-angle-right"></i></a>
+              <div class="ef-basic-section-tools">
+                <button type="submit" class="btn secondary small" name="enrich_country" value="{{ editingCountry }}" formnovalidate title="{{ 'basicConfig.enrichCountryHint'|trans }}">{{ 'basicConfig.enrichCountry'|trans }}</button>
+                <a href="{{ path('admin_system_basic') }}" class="ef-nav-section-action">{{ 'basicConfig.close'|trans }}<i class="fa-solid fa-angle-right"></i></a>
+              </div>
             </div>
             <input type="hidden" name="profile_country" value="{{ editingCountry }}">
             <div class="ef-basic-grid">
@@ -451,6 +454,7 @@
                       </span>
                       <span class="ef-basic-country-actions">
                         <a href="{{ path('admin_system_basic', {'country': item.code}) }}" class="btn secondary small">{{ 'basicConfig.edit'|trans }}</a>
+                        <button type="submit" class="btn secondary small" name="enrich_country" value="{{ item.code }}" formnovalidate title="{{ 'basicConfig.enrichCountryHint'|trans }}">{{ 'basicConfig.enrichCountry'|trans }}</button>
                         {% if not item.hasCityData %}
                           <button type="submit" class="btn secondary small" name="sync_country" value="{{ item.code }}" formnovalidate>{{ 'basicConfig.syncCity'|trans }}</button>
                         {% endif %}
