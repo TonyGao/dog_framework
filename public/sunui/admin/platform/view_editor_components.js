@@ -954,30 +954,11 @@ $(document).ready(function () {
             });
 
             // 双击进入编辑模式
-            newComponent.on('dblclick', 'th, td', function () {
+            newComponent.on('dblclick', 'th, td', function (event) {
+              if (event._efCellEditHandled) { return; }
               clearSelection(newComponent); // 清除已有的选中效果
-              const $contentDiv = $(this).find('.cell-content');
-              if ($contentDiv.length) {
-                $contentDiv.attr('contenteditable', 'true')
-                  .css('cursor', 'text')
-                  .focus();
-              } else {
-                $(this).attr('contenteditable', 'true')
-                  .css('cursor', 'text')
-                  .focus();
-              }
-            });
-
-            // 失去焦点时退出编辑模式
-            newComponent.on('focusout', 'th, td', function () {
-              const $contentDiv = $(this).find('.cell-content');
-              if ($contentDiv.length) {
-                $contentDiv.attr('contenteditable', 'false')
-                  .css('cursor', 'default')
-                  .css('min-height', ''); // 清除min-height样式
-              } else {
-                $(this).attr('contenteditable', 'false')
-                  .css('cursor', 'default');
+              if (window.viewEditor && window.viewEditor.enterCellEdit) {
+                window.viewEditor.enterCellEdit($(this), event);
               }
             });
 
@@ -999,18 +980,11 @@ $(document).ready(function () {
               'key-scope': '.ef-table-component'
             }).css('cursor', 'default');
 
-            // 双击进入编辑模式
-            newComponent.on('dblclick', 'th, td', function () {
-              clearSelection(newComponent); // 清除已有的选中效果
-              $(this).attr('contenteditable', 'true')
-                .css('cursor', 'text')
-                .focus();
-            });
-
-            // 失去焦点时退出编辑模式
+            // 失去焦点时退出编辑模式（清理编辑占位；由 viewEditor.leaveCellEdit 统一处理）
             newComponent.on('focusout', 'th, td', function () {
-              $(this).attr('contenteditable', 'false')
-                .css('cursor', 'default');
+              if (window.viewEditor && window.viewEditor.leaveCellEdit) {
+                window.viewEditor.leaveCellEdit($(this));
+              }
             });
 
             // 鼠标按下开始选择

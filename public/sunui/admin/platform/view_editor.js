@@ -10,7 +10,160 @@ $(document).ready(function () {
   
   clearSelection = window.viewEditor.clearSelection;
   initDraggableDroppable = window.viewEditor.initDraggableDroppable;
-  
+
+  // ===== 表格单元格编辑：光标位置与单元格对齐方式一致 =====
+  // Table cell editing: keep the caret aligned with the cell's horizontal/vertical formatting.
+  // .cell-content 使用 display:flex + justify-content 实现居中/右对齐。内容是空的时候
+  // flex 容器没有 flex item，浏览器会把光标画在最左侧；这里在编辑期插入零宽占位字符，
+  // 让空单元格也有一个（零宽）flex item，光标就会落在居中的位置；有内容时按双击坐标定位，
+  // 避免内容含 <span> 等嵌套节点时退回最左侧。Unified cell editing: keep the caret aligned
+  // with the cell formatting.
+  var CELL_CARET_PLACEHOLDER = '\u200B';
+
+  function cellEditTarget($cell) {
+    var $content = $cell.find('.cell-content').first();
+    return $content.length ? $content : $cell;
+  }
+
+  function hasNonTextContent(target) {
+    return !!(target.querySelector && target.querySelector(
+      'img, svg, video, canvas, input, select, textarea, button, table, .ef-component, .ef-form-widget'
+    ));
+  }
+
+  function stripCellCaretPlaceholder($cell) {
+    var target = cellEditTarget($cell)[0];
+    if (!target) { return; }
+    var walker = document.createTreeWalker(target, NodeFilter.SHOW_TEXT, null);
+    var nodes = [];
+    while (walker.nextNode()) {
+      var node = walker.currentNode;
+      if (node.nodeValue && node.nodeValue.indexOf(CELL_CARET_PLACEHOLDER) !== -1) {
+        nodes.push(node);
+      }
+    }
+    nodes.forEach(function (node) {
+      node.nodeValue = node.nodeValue.split(CELL_CARET_PLACEHOLDER).join('');
+      if (node.nodeValue === '' && node.parentNode) {
+        node.parentNode.removeChild(node);
+      }
+    });
+  }
+
+  function leaveCellEdit($cell) {
+    if (!$cell || !$cell.length) { return; }
+    stripCellCaretPlaceholder($cell);
+    var $contentDiv = $cell.find('.cell-content').first();
+    if ($contentDiv.length) {
+      $contentDiv.attr('contenteditable', 'false').css({ cursor: 'default', minHeight: '' });
+    } else {
+      $cell.attr('contenteditable', 'false').css('cursor', 'default');
+    }
+  }
+
+  function rangeFromPoint(x, y) {
+    try {
+      if (document.caretRangeFromPoint) {
+        return document.caretRangeFromPoint(x, y);
+      }
+      if (document.caretPositionFromPoint) {
+        var pos = document.caretPositionFromPoint(x, y);
+        if (pos && pos.offsetNode) {
+          var r = document.createRange();
+          r.setStart(pos.offsetNode, pos.offset);
+          r.collapse(true);
+          return r;
+        }
+      }
+    } catch (e) { /* ignore */ }
+    return null;
+  }
+
+  function placeCaretInTarget(target, event) {
+    if (!window.getSelection || !document.createRange) { return; }
+    var selection = window.getSelection();
+    var range = null;
+
+    // 内容为空时插入零宽占位，保证光标跟随居中对齐 / empty cell: add a zero-width flex item
+    var strippedText = target.textContent.split(CELL_CARET_PLACEHOLDER).join('');
+    if (strippedText === '' && !hasNonTextContent(target)) {
+      target.textContent = CELL_CARET_PLACEHOLDER;
+      range = document.createRange();
+      range.setStart(target.firstChild, 0);
+      range.collapse(true);
+    } else {
+      // 优先按双击位置定位，光标与渲染出来的文字对齐一致 / prefer the clicked point
+      var nativeEvent = event && (event.originalEvent || event);
+      if (nativeEvent && typeof nativeEvent.clientX === 'number' && typeof nativeEvent.clientY === 'number' &&
+          (nativeEvent.clientX !== 0 || nativeEvent.clientY !== 0)) {
+        var pointRange = rangeFromPoint(nativeEvent.clientX, nativeEvent.clientY);
+        if (pointRange && pointRange.startContainer &&
+            (pointRange.startContainer === target || target.contains(pointRange.startContainer))) {
+          range = pointRange;
+          range.collapse(true);
+        }
+      }
+      // 无坐标（键盘 Enter 触发）或取点失败时，光标放到内容末尾而不是元素 0 偏移
+      if (!range) {
+        range = document.createRange();
+        range.selectNodeContents(target);
+        range.collapse(false);
+      }
+    }
+
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+
+  function enterCellEdit($cell, event) {
+    if (!$cell || !$cell.length) { return; }
+    if (event && event._efCellEditHandled) { return; }
+    if (event) { event._efCellEditHandled = true; }
+
+    var $contentDiv = $cell.find('.cell-content').first();
+    var $target = $contentDiv.length ? $contentDiv : $cell;
+    var target = $target[0];
+    if (!target) { return; }
+
+    $target.attr('contenteditable', 'true').css('cursor', 'text');
+    if ($contentDiv.length) {
+      $contentDiv.css('min-height', '30px');
+    }
+    $cell.attr('data-cell-active', 'true');
+
+    // 先准备占位内容再聚焦，最后设置选区 / prepare content, focus, then apply the caret range
+    var strippedText = target.textContent.split(CELL_CARET_PLACEHOLDER).join('');
+    if (strippedText === '' && !hasNonTextContent(target)) {
+      target.textContent = CELL_CARET_PLACEHOLDER;
+    }
+    $target.focus();
+    placeCaretInTarget(target, event);
+  }
+
+  // 编辑中删空内容时补回零宽占位，避免光标跳回最左侧
+  // Re-add the zero-width placeholder when the cell is emptied while editing.
+  $canvas.on('input', '.ef-table .cell-content[contenteditable="true"], .ef-table td[contenteditable="true"], .ef-table th[contenteditable="true"]', function (event) {
+    if (event.originalEvent && event.originalEvent.isComposing) { return; }
+    var target = this;
+    var strippedText = target.textContent.split(CELL_CARET_PLACEHOLDER).join('');
+    if (strippedText !== '' || hasNonTextContent(target)) { return; }
+    target.textContent = CELL_CARET_PLACEHOLDER;
+    if (document.activeElement === target && window.getSelection && document.createRange) {
+      var range = document.createRange();
+      range.setStart(target.firstChild, 0);
+      range.collapse(true);
+      var selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+  });
+
+  // 失焦退出编辑并清理占位 / exit edit mode and clean the placeholder on focusout.
+  $(document).on('focusout', '.ef-table .cell-content[contenteditable="true"], .ef-table td[contenteditable="true"], .ef-table th[contenteditable="true"]', function () {
+    var $cell = $(this).is('td, th') ? $(this) : $(this).closest('td, th');
+    if ($cell.length) { leaveCellEdit($cell); }
+  });
+
   // 绑定表格事件的公共方法
   function bindTableEvents() {
     // 重新绑定表格单元格选择事件
@@ -284,31 +437,10 @@ $(document).ready(function () {
     });
     
     // 双击进入编辑模式
-    $component.find('th, td').off('dblclick').on('dblclick', function() {
+    $component.find('th, td').off('dblclick').on('dblclick', function(event) {
+      if (event._efCellEditHandled) { return; }
       clearSelection($component); // 清除已有的选中效果
-      const $contentDiv = $(this).find('.cell-content');
-      if ($contentDiv.length) {
-        $contentDiv.attr('contenteditable', 'true')
-                   .css('cursor', 'text')
-                   .focus();
-      } else {
-        $(this).attr('contenteditable', 'true')
-               .css('cursor', 'text')
-               .focus();
-      }
-    });
-
-    // 失去焦点时退出编辑模式
-    $component.find('th, td').off('blur').on('blur', function() {
-      const $contentDiv = $(this).find('.cell-content');
-      if ($contentDiv.length) {
-        $contentDiv.attr('contenteditable', 'false')
-                   .css('cursor', 'default')
-                   .css('min-height', ''); // 清除min-height样式
-      } else {
-        $(this).attr('contenteditable', 'false')
-               .css('cursor', 'default');
-      }
+      enterCellEdit($(this), event);
     });
     
     // 鼠标松开时结束选择
@@ -397,87 +529,23 @@ $(document).ready(function () {
     showSelectionBorder($currentCell);
     $currentCell.focus();
     
-    // 移除其他单元格的可编辑状态
-    $allEditableCells.removeAttr('contenteditable');
+    // 移除其他单元格的可编辑状态（并清理编辑期占位）
+    $allEditableCells.each(function () {
+      const $editableCell = $(this).is('td, th') ? $(this) : $(this).closest('td, th');
+      if ($editableCell.length) {
+        leaveCellEdit($editableCell);
+      } else {
+        $(this).removeAttr('contenteditable');
+      }
+    });
     
     // 触发单元格选择变化事件，更新split-cells按钮状态
     $(document).trigger('cell-selection-changed');
   });
   
   // 添加双击事件处理，使单元格可编辑
-  $canvas.on('dblclick', '.ef-table td', function(event) {
-    const $currentCell = $(this);
-    const $contentDiv = $currentCell.find('.cell-content');
-    
-    // 设置当前单元格为可编辑状态
-    if ($contentDiv.length) {
-      $contentDiv.attr('contenteditable', 'true');
-      $contentDiv.css('min-height', '30px'); // 添加最小高度以解决光标纵向居中问题
-      $currentCell.attr('data-cell-active', 'true');
-      $contentDiv.focus();
-      
-      // 将光标定位到内容中间位置
-      if (window.getSelection && document.createRange) {
-        const range = document.createRange();
-        const contentElement = $contentDiv[0];
-        
-        // 如果有文本内容，将光标定位到文本中间
-        if (contentElement.textContent.length > 0) {
-          const textLength = contentElement.textContent.length;
-          const midPoint = Math.floor(textLength / 2);
-          
-          // 创建文本节点范围
-          if (contentElement.firstChild && contentElement.firstChild.nodeType === Node.TEXT_NODE) {
-            range.setStart(contentElement.firstChild, midPoint);
-            range.setEnd(contentElement.firstChild, midPoint);
-          } else {
-            range.setStart(contentElement, 0);
-            range.setEnd(contentElement, 0);
-          }
-        } else {
-          // 如果没有内容，将光标定位到元素开始位置
-          range.setStart(contentElement, 0);
-          range.setEnd(contentElement, 0);
-        }
-        
-        const selection = window.getSelection();
-        selection.removeAllRanges();
-        selection.addRange(range);
-      }
-    } else {
-      // 兼容旧格式
-      $currentCell.attr('contenteditable', 'true');
-      $currentCell.attr('data-cell-active', 'true');
-      $currentCell.focus();
-      
-      if (window.getSelection && document.createRange) {
-        const range = document.createRange();
-        const cellElement = $currentCell[0];
-        
-        // 如果有文本内容，将光标定位到文本中间
-        if (cellElement.textContent.length > 0) {
-          const textLength = cellElement.textContent.length;
-          const midPoint = Math.floor(textLength / 2);
-          
-          // 创建文本节点范围
-          if (cellElement.firstChild && cellElement.firstChild.nodeType === Node.TEXT_NODE) {
-            range.setStart(cellElement.firstChild, midPoint);
-            range.setEnd(cellElement.firstChild, midPoint);
-          } else {
-            range.setStart(cellElement, 0);
-            range.setEnd(cellElement, 0);
-          }
-        } else {
-          // 如果没有内容，将光标定位到元素开始位置
-          range.setStart(cellElement, 0);
-          range.setEnd(cellElement, 0);
-        }
-        
-        const selection = window.getSelection();
-        selection.removeAllRanges();
-        selection.addRange(range);
-      }
-    }
+  $canvas.on('dblclick', '.ef-table td, .ef-table th', function(event) {
+    enterCellEdit($(this), event);
   });
   
   // 添加键盘事件处理，当单元格处于编辑状态时按回车键取消编辑
@@ -491,8 +559,7 @@ $(document).ready(function () {
         event.preventDefault();
         
         // 取消编辑状态
-        contentDiv.removeAttr('contenteditable');
-        currentCell.removeAttr('contenteditable');
+        leaveCellEdit(currentCell);
         hideSelectionBorder();
         contentDiv.blur();
         currentCell.blur();
@@ -539,6 +606,9 @@ $(document).ready(function () {
   window.viewEditor = window.viewEditor || {};
   Object.assign(window.viewEditor, {
     bindTableEvents: bindTableEvents,
-    bindTableComponentEvents: bindTableComponentEvents
+    bindTableComponentEvents: bindTableComponentEvents,
+    enterCellEdit: enterCellEdit,
+    leaveCellEdit: leaveCellEdit,
+    stripCellCaretPlaceholder: stripCellCaretPlaceholder
   });
 });

@@ -580,8 +580,17 @@
    * 解决双击已有内容的单元格时，默认全选文本的问题
    */
   $(document).on('dblclick', '.ef-table td', function(event) {
+    if (event._efCellEditHandled) { return; }
     const $currentCell = $(this);
-    
+
+    // 表单设计器的新版单元格编辑由 viewEditor.enterCellEdit 统一处理（含光标对齐）；
+    // 这里仅作为旧页面/旧结构的兜底，避免覆盖已经设置好的光标位置。
+    // The form designer handles cell editing via viewEditor.enterCellEdit; keep this only as a
+    // legacy fallback so we never override its caret alignment.
+    if ($currentCell.find('.cell-content').length && window.viewEditor && window.viewEditor.enterCellEdit) {
+      return;
+    }
+
     // 设置当前单元格为可编辑状态
     $currentCell.attr('contenteditable', 'true');
     $currentCell.attr('data-cell-active', 'true');

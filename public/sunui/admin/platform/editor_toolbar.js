@@ -524,6 +524,12 @@ $(document).ready(function() {
       $canvasClone.find('[data-cell-active]').removeAttr('data-cell-active');
       $canvasClone.find('.ef-widget-delete-btn').remove();
       $canvasClone.find('.selected-visual').removeClass('selected-visual').css({ outline: '', outlineOffset: '' });
+      // 编辑期的零宽光标占位不应写入设计文件 / never persist the zero-width editing placeholder
+      if (window.viewEditor && window.viewEditor.stripCellCaretPlaceholder) {
+        $canvasClone.find('.ef-table .cell-content').each(function () {
+          window.viewEditor.stripCellCaretPlaceholder($(this).closest('td, th'));
+        });
+      }
       const canvasHtml = $canvasClone.html();
       
       // 获取 section 配置
