@@ -102,6 +102,43 @@ class CountryRegionOptionsTest extends TestCase
         self::assertSame('花地玛堂区', $mo['MO-FT']);
     }
 
+    public function testSouthKoreaHasCompleteDistrictAndCityLists(): void
+    {
+        $seoul = CountryRegionOptions::cities('KR', 'KR-11', 'en');
+        self::assertGreaterThanOrEqual(25, count($seoul));
+        $labels = array_column($seoul, 'label');
+        self::assertContains('Seoul', $labels);
+        self::assertContains('Gangnam-gu', $labels);
+        self::assertContains('Yongsan-gu', $labels);
+
+        $busan = array_column(CountryRegionOptions::cities('KR', 'KR-26', 'en'), 'label');
+        self::assertContains('Busanjin-gu', $busan);
+        self::assertContains('Haeundae-gu', $busan);
+
+        self::assertGreaterThanOrEqual(30, count(CountryRegionOptions::cities('KR', 'KR-41', 'en')));
+        self::assertNotEmpty(CountryRegionOptions::cities('KR', 'KR-29', 'en'));
+        self::assertNotEmpty(CountryRegionOptions::cities('KR', 'KR-46', 'en'));
+    }
+
+    public function testNorwayUsesCurrentCounties(): void
+    {
+        $map = [];
+        foreach (CountryRegionOptions::regions('NO', 'en') as $item) {
+            $map[$item['value']] = $item['label'];
+        }
+        self::assertCount(15, $map);
+        self::assertSame('Østfold', $map['NO-31']);
+        self::assertSame('Trøndelag', $map['NO-50']);
+
+        $zh = [];
+        foreach (CountryRegionOptions::regions('NO', 'zh_CN') as $item) {
+            $zh[$item['value']] = $item['label'];
+        }
+        self::assertSame('东福尔郡', $zh['NO-31']);
+
+        self::assertContains('Fredrikstad', array_column(CountryRegionOptions::cities('NO', 'NO-31', 'en'), 'label'));
+    }
+
     public function testCountriesCanBeFiltered(): void
     {
         $items = CountryRegionOptions::countries('en', ['CN', 'US']);
