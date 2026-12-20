@@ -3041,9 +3041,9 @@ formControl.urlPlaceholder: 'Digite a URL'
 formControl.telPlaceholder: 'Digite o número de telefone'
 formControl.uploadFile: 'Enviar arquivo'
 formControl.group.intl: Internacionalização
-formControl.country: País
-formControl.countryRegion: País/Região
-formControl.countryRegionKeywords: 'província estado subdivisão país região'
+formControl.country: País/Região
+formControl.countryRegion: País/Região (Multinível)
+formControl.countryRegionKeywords: 'província estado subdivisão país região multinível cascata'
 formControl.countryRegionCountry: País
 formControl.countryRegionRegion: Região/Estado
 formControl.countryRegionCity: Cidade/Distrito
