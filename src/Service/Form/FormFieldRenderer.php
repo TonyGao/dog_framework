@@ -868,12 +868,11 @@ class FormFieldRenderer
         if ('countryRegion' === $fieldType) {
             $locale = \Locale::getDefault();
             $formType = CountryRegionType::class;
-            $supported = $this->basicConfig->supportedCountryCodes();
-            $options['countries'] = \App\Service\Form\CountryRegionOptions::countries($locale, $supported !== [] ? $supported : null);
+            // 国家/地区控件始终提供全部国家；后台配置的国家仅影响档案/语言包/城市数据
+            // The country/region control always offers every country; configured countries only affect
+            // profiles, language packs and city data.
+            $options['countries'] = \App\Service\Form\CountryRegionOptions::countries($locale);
             $profiles = $this->basicConfig->countryProfiles();
-            if ($supported !== []) {
-                $profiles = array_intersect_key($profiles, array_flip($supported));
-            }
             $options['profiles'] = $profiles;
             $defaultCountry = strtoupper(trim((string) ($this->basicConfig->getConfig()['default_country'] ?? '')));
             if ('' !== $defaultCountry) {

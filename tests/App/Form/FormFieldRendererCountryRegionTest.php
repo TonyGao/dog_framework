@@ -46,4 +46,38 @@ class FormFieldRendererCountryRegionTest extends TestCase
         self::assertNotEmpty($captured['options']['countries']);
         self::assertSame('CN', $captured['options']['attr']['data-default-country']);
     }
+
+    public function testConfiguredCountriesDoNotRestrictAvailableCountries(): void
+    {
+        $captured = [];
+        $builder = $this->createMock(FormBuilderInterface::class);
+        $builder->expects(self::once())
+            ->method('add')
+            ->willReturnCallback(function (string $name, string $type, array $options) use (&$captured) {
+                $captured = ['name' => $name, 'type' => $type, 'options' => $options];
+
+                return $this->createMock(FormBuilderInterface::class);
+            });
+
+        $field = (new ViewField())
+            ->setFieldName('area')
+            ->setFieldLabel('国家/地区')
+            ->setFieldType('countryRegion')
+            ->setConfig([]);
+
+        $renderer = (new \ReflectionClass(FormFieldRenderer::class))->newInstanceWithoutConstructor();
+        $configMock = $this->createMock(\App\Service\System\SystemBasicConfigService::class);
+        $configMock->method('getConfig')->willReturn(['default_country' => 'BR', 'supported_countries' => ['BR']]);
+        $configMock->method('supportedCountryCodes')->willReturn(['BR']);
+        $configMock->method('countryProfiles')->willReturn([]);
+        (new \ReflectionProperty(FormFieldRenderer::class, 'basicConfig'))->setValue($renderer, $configMock);
+        $method = (new \ReflectionClass(FormFieldRenderer::class))->getMethod('addFieldToBuilder');
+        $method->invoke($renderer, $builder, $field, []);
+
+        $codes = array_column($captured['options']['countries'], 'value');
+        self::assertContains('BR', $codes);
+        self::assertContains('CN', $codes);
+        self::assertContains('US', $codes);
+        self::assertGreaterThan(100, count($codes));
+    }
 }
