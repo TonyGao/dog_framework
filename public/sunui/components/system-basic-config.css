@@ -374,3 +374,103 @@ body {
 .ef-basic-country-modal .ef-basic-note {
   margin-top: 14px;
 }
+
+/* 配置变更记录：变更摘要与展开明细 / audit change summary and expandable details */
+.ef-basic-table.is-audit .ef-basic-table-row {
+  align-items: start;
+}
+
+.ef-basic-audit-detail-cell {
+  min-width: 0;
+  color: #1d2129;
+  font-size: 13px;
+  line-height: 22px;
+  white-space: normal;
+}
+
+.ef-basic-audit-changes summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.ef-basic-audit-changes summary::-webkit-details-marker {
+  display: none;
+}
+
+.ef-basic-audit-changes summary::before {
+  content: '▸';
+  color: #86909c;
+  font-size: 10px;
+  transition: transform 0.15s ease;
+}
+
+.ef-basic-audit-changes[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.ef-basic-audit-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #e8f3ff;
+  color: #165dff;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.ef-basic-audit-fields {
+  color: #4e5969;
+  font-size: 12px;
+}
+
+.ef-basic-audit-change-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border: 1px solid #e5e6eb;
+  border-radius: 6px;
+  background: #f7f8fa;
+  list-style: none;
+  font-size: 12px;
+}
+
+.ef-basic-audit-change-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ef-basic-audit-field {
+  min-width: 96px;
+  color: #4e5969;
+}
+
+.ef-basic-audit-old {
+  color: #86909c;
+  text-decoration: line-through;
+  word-break: break-all;
+}
+
+.ef-basic-audit-arrow {
+  color: #86909c;
+}
+
+.ef-basic-audit-new {
+  color: #1d2129;
+  font-weight: 500;
+  word-break: break-all;
+}
+
+.ef-basic-audit-extra {
+  margin-left: 6px;
+  color: #86909c;
+  font-size: 12px;
+}

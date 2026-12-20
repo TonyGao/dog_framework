@@ -2,6 +2,7 @@
 
 namespace App\Controller\Admin;
 
+use App\Entity\Organization\Employee;
 use App\Service\Form\CityDataImporter;
 use App\Service\Form\CountryRegionOptions;
 use App\Repository\System\AuditLogRepository;
@@ -20,6 +21,7 @@ use Symfony\Component\Intl\Locales;
 use Symfony\Component\Intl\Timezones;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * 系统基础配置 / System basic configuration.
@@ -29,7 +31,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 class SystemBasicConfigController extends AbstractController
 {
     #[Route('', name: 'admin_system_basic', methods: ['GET'])]
-    public function index(Request $request, SystemBasicConfigService $configService, AuditLogRepository $auditLogRepository): Response
+    public function index(Request $request, SystemBasicConfigService $configService, AuditLogRepository $auditLogRepository, EntityManagerInterface $em): Response
     {
         $config = $configService->getConfig();
         $locale = (string) ($config['default_locale'] ?? \Locale::getDefault());
@@ -101,6 +103,29 @@ class SystemBasicConfigController extends AbstractController
             (string) ($config['default_locale'] ?? '')
         );
 
+        $recentAudit = $auditLogRepository->findBy(['target' => 'SystemBasicConfig'], ['createdAt' => 'DESC'], 6);
+        $operatorNames = [];
+        $operatorIds = [];
+        foreach ($recentAudit as $log) {
+            $opId = (string) ($log->getOperatorId() ?? '');
+            if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $opId)) {
+                $operatorIds[$opId] = true;
+            }
+        }
+        if ($operatorIds !== []) {
+            try {
+                $employees = $em->getRepository(Employee::class)->findBy(['id' => array_keys($operatorIds)]);
+                foreach ($employees as $employee) {
+                    $operatorNames[(string) $employee->getId()] = $employee->getName()
+                        ?: $employee->getEnglishName()
+                        ?: $employee->getUsername()
+                        ?: (string) $employee->getId();
+                }
+            } catch (\Throwable) {
+                // 操作人查询失败不影响页面 / operator lookup must not break the page
+            }
+        }
+
         return $this->render('admin/system/basic.html.twig', [
             'config' => $config,
             'countries' => $allCountries,
@@ -116,7 +141,8 @@ class SystemBasicConfigController extends AbstractController
             'editingCountryLabel' => $editingCountryLabel,
             'editingProfile' => $editingProfile,
             'citySummary' => CountryRegionOptions::cityDataSummary($locale),
-            'recentAudit' => $auditLogRepository->findBy(['target' => 'SystemBasicConfig'], ['createdAt' => 'DESC'], 6),
+            'recentAudit' => $recentAudit,
+            'auditOperators' => $operatorNames,
         ]);
     }
 
@@ -132,7 +158,7 @@ class SystemBasicConfigController extends AbstractController
     }
 
     #[Route('/save', name: 'admin_system_basic_save', methods: ['POST'])]
-    public function save(Request $request, SystemBasicConfigService $configService, CityDataImporter $importer, AuditService $audit, CountryProfileEnricher $enricher): Response
+    public function save(Request $request, SystemBasicConfigService $configService, CityDataImporter $importer, AuditService $audit, CountryProfileEnricher $enricher, TranslatorInterface $translator): Response
     {
         if (!$this->isCsrfTokenValid('system_basic_config', (string) $request->request->get('_token'))) {
             $this->addFlash('error', 'basicConfig.invalidToken');
@@ -279,7 +305,8 @@ class SystemBasicConfigController extends AbstractController
             $profileLocale = (string) $request->request->get('profile_locale', '');
             $profileCurrency = strtoupper((string) $request->request->get('profile_currency', ''));
             $profileTimezone = (string) $request->request->get('profile_timezone', '');
-            $configService->saveCountryProfile($profileCountry, [
+            $currentProfile = $configService->countryProfiles()[$profileCountry] ?? CountryProfileDefaults::for($profileCountry, $current);
+            $newProfile = [
                 'locale' => \in_array($profileLocale, $validLocalesForProfile, true) ? $profileLocale : (string) ($current['default_locale'] ?? 'zh_CN'),
                 'currency' => \in_array($profileCurrency, $validCurrenciesForProfile, true) ? $profileCurrency : (string) ($current['default_currency'] ?? 'CNY'),
                 'timezone' => \in_array($profileTimezone, $validTimezonesForProfile, true) ? $profileTimezone : (string) ($current['default_timezone'] ?? 'Asia/Shanghai'),
@@ -288,8 +315,12 @@ class SystemBasicConfigController extends AbstractController
                 'city_required' => $request->request->has('profile_city_required'),
                 'postal_required' => $request->request->has('profile_postal_required'),
                 'postal_pattern' => trim((string) $request->request->get('profile_postal_pattern', '')),
-            ], $user);
-            $audit->log('update_country_profile', 'SystemBasicConfig', ['country' => $profileCountry]);
+            ];
+            $profileChanges = $this->diffConfigValues($currentProfile, $newProfile, $request->getLocale(), $translator);
+            $configService->saveCountryProfile($profileCountry, $newProfile, $user);
+            if ($profileChanges !== []) {
+                $audit->log('update_country_profile', 'SystemBasicConfig', ['country' => $profileCountry, 'changes' => $profileChanges]);
+            }
             $this->addFlash('success', 'basicConfig.profileSaved');
         }
 
@@ -375,7 +406,7 @@ class SystemBasicConfigController extends AbstractController
             $defaultPhoneRule = (string) ($current['default_phone_rule'] ?? 'both');
         }
 
-        $configService->save([
+        $newConfig = [
             'system_name' => $systemName,
             'system_short_name' => trim((string) $request->request->get('system_short_name', '')),
             'copyright' => trim((string) $request->request->get('copyright', '')),
@@ -398,8 +429,12 @@ class SystemBasicConfigController extends AbstractController
             'address_detail_placeholder' => $addressDetailPlaceholder,
             'default_phone_rule' => $defaultPhoneRule,
             'default_postal_required' => '1' === (string) $request->request->get('default_postal_required', '0'),
-        ], $user);
-        $audit->log('update', 'SystemBasicConfig', ['section' => 'basic']);
+        ];
+        $changes = $this->diffConfigValues($current, $newConfig, $request->getLocale(), $translator);
+        $configService->save($newConfig, $user);
+        if ($changes !== []) {
+            $audit->log('update', 'SystemBasicConfig', ['section' => 'basic', 'changes' => $changes]);
+        }
 
         // 默认语言变化时同步当前会话，保存后立即按新语言展示
         // Apply a changed default locale to the current session so the UI switches immediately.
@@ -430,6 +465,116 @@ class SystemBasicConfigController extends AbstractController
         } elseif (\in_array('failed', $statuses, true)) {
             $this->addFlash('warning', 'basicConfig.languagePackFailed');
         }
+    }
+
+    /**
+     * 计算配置差异（供审计日志展示具体变更内容）
+     * Compute changed fields (old/new) for the audit log.
+     *
+     * @param array<string, mixed> $old
+     * @param array<string, mixed> $new
+     *
+     * @return array<int, array{field: string, old: mixed, new: mixed}>
+     */
+    private function diffConfigValues(array $old, array $new, string $locale, TranslatorInterface $translator): array
+    {
+        $changes = [];
+        foreach ($new as $field => $newRaw) {
+            $oldRaw = $old[$field] ?? null;
+            if (\is_bool($newRaw) || \is_bool($oldRaw)) {
+                $changed = (bool) $oldRaw !== (bool) $newRaw;
+            } else {
+                $changed = (string) ($oldRaw ?? '') !== (string) ($newRaw ?? '');
+            }
+            if (!$changed) {
+                continue;
+            }
+            $changes[] = [
+                'field' => (string) $field,
+                'old' => $this->formatAuditValue((string) $field, $oldRaw, $locale, $translator),
+                'new' => $this->formatAuditValue((string) $field, $newRaw, $locale, $translator),
+            ];
+        }
+
+        return $changes;
+    }
+
+    /**
+     * 把配置值格式化为审计记录可读文本 / format a config value for audit display.
+     */
+    private function formatAuditValue(string $field, mixed $value, string $locale, TranslatorInterface $translator): mixed
+    {
+        if (\is_bool($value)) {
+            return $value;
+        }
+        if (null === $value) {
+            return '';
+        }
+        $raw = (string) $value;
+
+        $optionKeys = [
+            'date_format' => [
+                'Y-m-d' => 'basicConfig.dateFormat.ymd',
+                'd/m/Y' => 'basicConfig.dateFormat.dmy',
+                'm/d/Y' => 'basicConfig.dateFormat.mdy',
+                'd.m.Y' => 'basicConfig.dateFormat.dmyDot',
+                'Y年n月j日' => 'basicConfig.dateFormat.ymdCn',
+            ],
+            'time_format' => [
+                'H:i' => 'basicConfig.timeFormat.hm',
+                'H:i:s' => 'basicConfig.timeFormat.hms',
+                'h:i A' => 'basicConfig.timeFormat.hma',
+            ],
+            'first_day_of_week' => [
+                '1' => 'basicConfig.weekStart.monday',
+                '0' => 'basicConfig.weekStart.sunday',
+                '6' => 'basicConfig.weekStart.saturday',
+            ],
+            'measurement_system' => [
+                'metric' => 'basicConfig.measurement.metric',
+                'imperial' => 'basicConfig.measurement.imperial',
+            ],
+            'name_order' => [
+                'given_first' => 'basicConfig.nameOrder.givenFirst',
+                'family_first' => 'basicConfig.nameOrder.familyFirst',
+            ],
+            'default_phone_rule' => [
+                'mobile' => 'basicConfig.phoneRule.mobile',
+                'landline' => 'basicConfig.phoneRule.landline',
+                'both' => 'basicConfig.phoneRule.both',
+                'international' => 'basicConfig.phoneRule.international',
+            ],
+            'number_thousands_separator' => [
+                ' ' => 'basicConfig.thousands.space',
+                '' => 'basicConfig.thousands.none',
+            ],
+        ];
+        if (isset($optionKeys[$field][$raw])) {
+            return (string) $translator->trans($optionKeys[$field][$raw]);
+        }
+        if ('' === $raw) {
+            return '';
+        }
+
+        try {
+            switch ($field) {
+                case 'default_country':
+                    return (string) Countries::getName(strtoupper($raw), $locale);
+                case 'default_locale':
+                case 'locale':
+                    return (string) Locales::getName($raw, $locale);
+                case 'default_currency':
+                case 'currency':
+                    return (string) Currencies::getName(strtoupper($raw), $locale);
+                case 'default_timezone':
+                case 'timezone':
+                    return (string) Timezones::getName($raw, $locale);
+            }
+        } catch (\Throwable) {
+            // 保留原值 / keep raw value
+        }
+
+        return $raw;
     }
 
     /**

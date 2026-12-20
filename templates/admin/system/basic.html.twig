@@ -5,7 +5,7 @@
 
 {% block stylesheets %}
   {{ parent() }}
-  <link rel="stylesheet" type="text/css" href="{{ asset('system-basic-config.css', 'ui') }}?v=11">
+  <link rel="stylesheet" type="text/css" href="{{ asset('system-basic-config.css', 'ui') }}?v=12">
 {% endblock %}
 
 {% block javascripts %}
@@ -497,28 +497,63 @@
       </div>
       <div class="ef-basic-hint ef-basic-audit-hint">{{ 'basicConfig.auditHint'|trans }}</div>
       {% if recentAudit is not empty %}
+        {% set auditOperators = auditOperators|default({}) %}
         <div class="ef-basic-table is-audit">
           <div class="ef-basic-table-row is-head">
             <span>{{ 'basicConfig.auditAction'|trans }}</span>
-            <span>{{ 'basicConfig.auditDetail'|trans }}</span>
+            <span>{{ 'basicConfig.auditChanges'|trans }}</span>
             <span>{{ 'basicConfig.auditOperator'|trans }}</span>
             <span>{{ 'basicConfig.auditTime'|trans }}</span>
           </div>
           {% for log in recentAudit %}
+            {% set changes = log.details.changes is defined and log.details.changes is iterable ? log.details.changes : [] %}
             <div class="ef-basic-table-row">
               <span><span class="ef-tag ef-tag-blue">{{ ('basicConfig.auditAction.' ~ log.action)|trans }}</span></span>
-              <span>
-                {% if log.details.section is defined %}
+              <div class="ef-basic-audit-detail-cell">
+                {% if changes is not empty %}
+                  <details class="ef-basic-audit-changes">
+                    <summary>
+                      <span class="ef-basic-audit-count">{{ 'basicConfig.auditChangeCount'|trans({'%count%': changes|length}) }}</span>
+                      <span class="ef-basic-audit-fields">
+                        {% for change in changes %}{{ ('basicConfig.field.' ~ change.field)|trans }}{% if not loop.last %} · {% endif %}{% endfor %}
+                      </span>
+                    </summary>
+                    <ul class="ef-basic-audit-change-list">
+                      {% for change in changes %}
+                        <li>
+                          <span class="ef-basic-audit-field">{{ ('basicConfig.field.' ~ change.field)|trans }}</span>
+                          <span class="ef-basic-audit-old">{% if change.old is same as(true) %}{{ 'common.yes'|trans }}{% elseif change.old is same as(false) %}{{ 'common.no'|trans }}{% elseif change.old is same as('') or change.old is null %}-{% else %}{{ change.old }}{% endif %}</span>
+                          <span class="ef-basic-audit-arrow">→</span>
+                          <span class="ef-basic-audit-new">{% if change.new is same as(true) %}{{ 'common.yes'|trans }}{% elseif change.new is same as(false) %}{{ 'common.no'|trans }}{% elseif change.new is same as('') or change.new is null %}-{% else %}{{ change.new }}{% endif %}</span>
+                        </li>
+                      {% endfor %}
+                    </ul>
+                  </details>
+                {% elseif log.action in ['create_country', 'delete_country', 'update_country_profile', 'enrich_country_profile', 'import_cities'] and log.details.country is defined %}
+                  {{ ef_country_name(log.details.country, app.request.locale) }}<em class="ef-basic-country-code">{{ log.details.country }}</em>
+                  {% if log.action == 'import_cities' and log.details.imported is defined and log.details.imported.cities is defined %}
+                    <span class="ef-basic-audit-extra">{{ 'basicConfig.auditCityCount'|trans({'%count%': log.details.imported.cities}) }}</span>
+                  {% endif %}
+                  {% if log.action == 'enrich_country_profile' and log.details.profile_source is defined %}
+                    <span class="ef-basic-audit-extra">{{ ('basicConfig.auditProfileSource.' ~ log.details.profile_source)|trans }}</span>
+                  {% endif %}
+                {% elseif log.details.section is defined %}
                   {{ ('basicConfig.auditSection.' ~ log.details.section)|trans }}
-                {% elseif log.details.country is defined %}
-                  {{ log.details.country }}
                 {% elseif log.details.keys is defined %}
                   {{ 'basicConfig.auditKeys'|trans({'%count%': log.details.keys}) }}
                 {% else %}
                   -
                 {% endif %}
+              </div>
+              <span class="ef-basic-audit-operator" title="{{ log.operatorId }}{% if log.ipAddress %} · {{ log.ipAddress }}{% endif %}">
+                {% if log.operatorType == 'system' %}
+                  {{ 'basicConfig.auditOperatorSystem'|trans }}
+                {% elseif log.operatorId and auditOperators[log.operatorId] is defined %}
+                  {{ auditOperators[log.operatorId] }}
+                {% else %}
+                  {{ log.operatorId|default('-') }}
+                {% endif %}
               </span>
-              <span>{{ log.operatorId|default('-') }}</span>
               <span>{{ log.createdAt ? log.createdAt|date(config.date_format) ~ ' ' ~ log.createdAt|date(config.time_format) : '-' }}</span>
             </div>
           {% endfor %}

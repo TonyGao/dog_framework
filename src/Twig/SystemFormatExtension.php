@@ -45,14 +45,14 @@ class SystemFormatExtension extends AbstractExtension
     }
 
     /** 国家代码转当前语言名称 / localized country name for a code. */
-    public function countryName(?string $code): string
+    public function countryName(?string $code, ?string $locale = null): string
     {
         $code = strtoupper(trim((string) $code));
         if (2 !== \strlen($code) || !ctype_alpha($code)) {
             return '';
         }
         try {
-            return (string) \Symfony\Component\Intl\Countries::getName($code, \Locale::getDefault());
+            return (string) \Symfony\Component\Intl\Countries::getName($code, $locale ?: \Locale::getDefault());
         } catch (\Throwable) {
             return $code;
         }
