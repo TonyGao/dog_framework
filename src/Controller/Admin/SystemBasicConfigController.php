@@ -8,6 +8,7 @@ use App\Service\Form\CountryRegionOptions;
 use App\Repository\System\AuditLogRepository;
 use App\Service\System\AddressPreviewSamples;
 use App\Service\System\AuditService;
+use App\Service\System\CountryNameOverrides;
 use App\Service\System\CountryProfileDefaults;
 use App\Service\System\CountryProfileEnricher;
 use App\Service\System\SystemBasicConfigService;
@@ -61,7 +62,7 @@ class SystemBasicConfigController extends AbstractController
             $profile = $profiles[$code] ?? CountryProfileDefaults::for($code, $config);
             $supported[] = [
                 'code' => $code,
-                'label' => (string) Countries::getName($code, $locale),
+                'label' => CountryNameOverrides::name($code, $locale),
                 'hasCityData' => CountryRegionOptions::hasCityData($code),
                 'source' => CountryRegionOptions::citySource($code),
                 'profile' => $profile,
@@ -74,10 +75,10 @@ class SystemBasicConfigController extends AbstractController
         $editingCountryLabel = null;
         if ('' !== $editingCountry && isset($supportedMap[$editingCountry])) {
             $editingProfile = $profiles[$editingCountry] ?? CountryProfileDefaults::for($editingCountry, $config);
-            $editingCountryLabel = (string) Countries::getName($editingCountry, $locale);
+            $editingCountryLabel = CountryNameOverrides::name($editingCountry, $locale);
         }
 
-        $allCountries = $this->options(Countries::getNames($locale));
+        $allCountries = $this->options(CountryNameOverrides::names($locale));
         $addableCountries = array_values(array_filter($allCountries, static fn (array $item): bool => !isset($supportedMap[$item['value']])));
 
         // 地址预览示例（按默认国家与默认语言匹配）/ address preview samples by default country & language
@@ -339,7 +340,7 @@ class SystemBasicConfigController extends AbstractController
         }
 
         $country = strtoupper((string) $request->request->get('default_country', ''));
-        $validCountries = array_column($this->options(Countries::getNames($locale)), 'value');
+        $validCountries = array_column($this->options(CountryNameOverrides::names($locale)), 'value');
         if (!\in_array($country, $validCountries, true)) {
             $country = (string) ($current['default_country'] ?? 'CN');
         }
@@ -559,7 +560,7 @@ class SystemBasicConfigController extends AbstractController
         try {
             switch ($field) {
                 case 'default_country':
-                    return (string) Countries::getName(strtoupper($raw), $locale);
+                    return CountryNameOverrides::name(strtoupper($raw), $locale);
                 case 'default_locale':
                 case 'locale':
                     return (string) Locales::getName($raw, $locale);

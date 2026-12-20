@@ -2,7 +2,7 @@
 
 namespace App\Service\Form;
 
-use Symfony\Component\Intl\Countries;
+use App\Service\System\CountryNameOverrides;
 
 /**
  * 国家 → 地区/州省 选项 / Country → region (ISO 3166-2) options.
@@ -70,11 +70,7 @@ final class CountryRegionOptions
     /** @return array<int, array{value:string,label:string}> */
     public static function countries(?string $locale = null, ?array $onlyCodes = null): array
     {
-        try {
-            $names = Countries::getNames($locale);
-        } catch (\Throwable $e) {
-            $names = Countries::getNames('en');
-        }
+        $names = CountryNameOverrides::names($locale);
 
         $only = [];
         if ($onlyCodes !== null && $onlyCodes !== []) {
@@ -209,11 +205,7 @@ final class CountryRegionOptions
             if (!preg_match('/^[A-Z]{2}$/', $code) || isset($out[$code])) {
                 return;
             }
-            try {
-                $label = (string) Countries::getName($code, $locale);
-            } catch (\Throwable $e) {
-                $label = $code;
-            }
+            $label = CountryNameOverrides::name($code, $locale);
             $out[$code] = ['code' => $code, 'label' => $label, 'source' => $source, 'cities' => $cities];
         };
 

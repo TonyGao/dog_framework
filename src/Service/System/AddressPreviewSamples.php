@@ -2,7 +2,6 @@
 
 namespace App\Service\System;
 
-use Symfony\Component\Intl\Countries;
 
 /**
  * 地址显示格式预览示例 / Address format preview samples.
@@ -181,11 +180,7 @@ final class AddressPreviewSamples
 
         $countryName = '';
         if (2 === \strlen($country) && ctype_alpha($country)) {
-            try {
-                $countryName = (string) Countries::getName($country, $lang);
-            } catch (\Throwable) {
-                $countryName = $country;
-            }
+            $countryName = CountryNameOverrides::name($country, $lang);
         }
 
         $text = strtr($format, [

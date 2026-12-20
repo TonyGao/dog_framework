@@ -5,6 +5,7 @@ namespace App\Controller\Api\Admin;
 use App\Controller\Api\ApiResponse;
 use App\Controller\BaseController;
 use Symfony\Component\HttpFoundation\Request;
+use App\Service\System\CountryNameOverrides;
 use Symfony\Component\Intl\Countries;
 use Symfony\Component\Intl\Currencies;
 use Symfony\Component\Intl\Languages;
@@ -62,7 +63,7 @@ class I18nOptionsApiController extends BaseController
                     return Currencies::getNames($locale);
                 case 'country':
                 default:
-                    return Countries::getNames($locale);
+                    return CountryNameOverrides::names($locale);
             }
         } catch (\Throwable $e) {
             return [];

@@ -139,6 +139,29 @@ class CountryRegionOptionsTest extends TestCase
         self::assertContains('Fredrikstad', array_column(CountryRegionOptions::cities('NO', 'NO-31', 'en'), 'label'));
     }
 
+    public function testChineseLabelsForHongKongMacaoTaiwan(): void
+    {
+        $map = static function (array $items): array {
+            $out = [];
+            foreach ($items as $item) {
+                $out[$item['value']] = $item['label'];
+            }
+            return $out;
+        };
+
+        $zh = $map(CountryRegionOptions::countries('zh_CN'));
+        self::assertSame('中国香港特别行政区', $zh['HK']);
+        self::assertSame('中国澳门特别行政区', $zh['MO']);
+        self::assertSame('中国台湾地区', $zh['TW']);
+
+        $en = $map(CountryRegionOptions::countries('en'));
+        self::assertSame('Hong Kong SAR China', $en['HK']);
+        self::assertSame('Taiwan', $en['TW']);
+
+        $pt = $map(CountryRegionOptions::countries('pt_BR'));
+        self::assertSame('Hong Kong, RAE da China', $pt['HK']);
+    }
+
     public function testCountriesCanBeFiltered(): void
     {
         $items = CountryRegionOptions::countries('en', ['CN', 'US']);

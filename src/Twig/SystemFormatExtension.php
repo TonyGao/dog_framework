@@ -51,10 +51,6 @@ class SystemFormatExtension extends AbstractExtension
         if (2 !== \strlen($code) || !ctype_alpha($code)) {
             return '';
         }
-        try {
-            return (string) \Symfony\Component\Intl\Countries::getName($code, $locale ?: \Locale::getDefault());
-        } catch (\Throwable) {
-            return $code;
-        }
+        return \App\Service\System\CountryNameOverrides::name($code, $locale ?: \Locale::getDefault());
     }
 }

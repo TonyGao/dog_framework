@@ -225,11 +225,7 @@ class SystemFormatService implements ResetInterface
             return '';
         }
         if (2 === \strlen($code) && ctype_alpha($code)) {
-            try {
-                return (string) \Symfony\Component\Intl\Countries::getName(strtoupper($code), \Locale::getDefault());
-            } catch (\Throwable) {
-                return $code;
-            }
+            return CountryNameOverrides::name(strtoupper($code), \Locale::getDefault());
         }
 
         return $code;

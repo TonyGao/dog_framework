@@ -53,8 +53,15 @@
       return $.trim($option.children('.ef-select-option-content').first().text()) || code;
     }
 
+    var ZH_COUNTRY_LABELS = {
+      HK: '中国香港特别行政区',
+      MO: '中国澳门特别行政区',
+      TW: '中国台湾地区'
+    };
+
     function countryName(code, lang) {
       if (!code) { return ''; }
+      if (lang === 'zh_CN' && ZH_COUNTRY_LABELS[code]) { return ZH_COUNTRY_LABELS[code]; }
       try {
         if (window.Intl && typeof window.Intl.DisplayNames === 'function') {
           var displayLocale = lang === 'zh_CN' ? 'zh-CN' : (lang === 'pt_BR' ? 'pt-BR' : 'en');
