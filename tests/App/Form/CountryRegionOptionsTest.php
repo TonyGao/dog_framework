@@ -60,6 +60,22 @@ class CountryRegionOptionsTest extends TestCase
         self::assertSame('California', $map['US-CA']);
     }
 
+    public function testForeignRegionsUseAiTranslatedPacks(): void
+    {
+        $map = static function (array $regions): array {
+            $out = [];
+            foreach ($regions as $item) {
+                $out[substr($item['value'], 3)] = $item['label'];
+            }
+            return $out;
+        };
+
+        self::assertSame('Baviera', $map(CountryRegionOptions::regions('DE', 'pt_BR'))['BY']);
+        self::assertSame('Berlim', $map(CountryRegionOptions::regions('DE', 'pt_BR'))['BE']);
+        self::assertSame('巴伐利亚', $map(CountryRegionOptions::regions('DE', 'zh_CN'))['BY']);
+        self::assertSame('Bavaria', $map(CountryRegionOptions::regions('DE', 'en'))['BY']);
+    }
+
     public function testCountriesCanBeFiltered(): void
     {
         $items = CountryRegionOptions::countries('en', ['CN', 'US']);

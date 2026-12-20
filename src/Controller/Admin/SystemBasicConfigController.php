@@ -237,8 +237,9 @@ class SystemBasicConfigController extends AbstractController
                 'profile_source' => $enriched['source'],
                 'language_pack' => $enriched['language_pack']['status'] ?? null,
                 'language_locale' => $enriched['language_pack']['locale'] ?? null,
+                'region_pack' => $enriched['region_pack']['status'] ?? null,
             ]);
-            $this->flashLanguagePackStatus($enriched['language_pack'] ?? []);
+            $this->flashLanguagePackStatus($enriched['language_pack'] ?? [], $enriched['region_pack'] ?? []);
 
             return $this->redirectToRoute('admin_system_basic');
         }
@@ -257,12 +258,13 @@ class SystemBasicConfigController extends AbstractController
                 'profile_source' => $enriched['source'],
                 'language_pack' => $enriched['language_pack']['status'] ?? null,
                 'language_locale' => $enriched['language_pack']['locale'] ?? null,
+                'region_pack' => $enriched['region_pack']['status'] ?? null,
             ]);
             $this->addFlash(
                 'ai' === $enriched['source'] ? 'success' : 'warning',
                 'ai' === $enriched['source'] ? 'basicConfig.countryProfileEnrichedAi' : 'basicConfig.countryProfileEnrichedDefaults'
             );
-            $this->flashLanguagePackStatus($enriched['language_pack'] ?? []);
+            $this->flashLanguagePackStatus($enriched['language_pack'] ?? [], $enriched['region_pack'] ?? []);
 
             return $this->redirectToRoute('admin_system_basic', ['country' => $enrichCountry]);
         }
@@ -420,12 +422,12 @@ class SystemBasicConfigController extends AbstractController
      *
      * @param array{locale?: string, status?: string} $languagePack
      */
-    private function flashLanguagePackStatus(array $languagePack): void
+    private function flashLanguagePackStatus(array $languagePack, array $regionPack = []): void
     {
-        $status = (string) ($languagePack['status'] ?? '');
-        if ('generated' === $status) {
+        $statuses = [(string) ($languagePack['status'] ?? ''), (string) ($regionPack['status'] ?? '')];
+        if (\in_array('generated', $statuses, true)) {
             $this->addFlash('success', 'basicConfig.languagePackGenerated');
-        } elseif ('failed' === $status) {
+        } elseif (\in_array('failed', $statuses, true)) {
             $this->addFlash('warning', 'basicConfig.languagePackFailed');
         }
     }

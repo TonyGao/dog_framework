@@ -23,13 +23,14 @@ final class CountryProfileEnricher
         private readonly LlmRouter $router,
         private readonly LoggerInterface $logger,
         private readonly ?LanguagePackTranslator $languagePacks = null,
+        private readonly ?GeoNameTranslator $geoTranslator = null,
     ) {
     }
 
     /**
      * @param array<string, mixed> $fallbackConfig
      *
-     * @return array{profile: array<string, mixed>, source: string, language_pack: array{locale: string, status: string, keys: int, error: ?string}}
+     * @return array{profile: array<string, mixed>, source: string, language_pack: array{locale: string, status: string, keys: int, error: ?string}, region_pack: array{locale: string, status: string, keys: int, error: ?string}}
      */
     public function enrich(string $country, array $fallbackConfig = []): array
     {
@@ -57,10 +58,27 @@ final class CountryProfileEnricher
             }
         }
 
+        // 新语言的一级行政区名称（省/州）也由 AI 翻译并提供缓存文件
+        // Translate first-level region names for the same locale as well.
+        $regionPack = ['locale' => '', 'status' => 'skipped', 'keys' => 0, 'error' => null];
+        if (null !== $this->geoTranslator && '' !== $locale) {
+            try {
+                $regionPack = $this->geoTranslator->ensureRegionPack($locale);
+            } catch (\Throwable $e) {
+                $this->logger->warning('Region pack enrichment failed', [
+                    'country' => $code,
+                    'locale' => $locale,
+                    'error' => $e->getMessage(),
+                ]);
+                $regionPack = ['locale' => $locale, 'status' => 'failed', 'keys' => 0, 'error' => $e->getMessage()];
+            }
+        }
+
         return [
             'profile' => $profile,
             'source' => $source,
             'language_pack' => $languagePack,
+            'region_pack' => $regionPack,
         ];
     }
 

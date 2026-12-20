@@ -58,6 +58,9 @@ final class CountryRegionOptions
     /** @var array<string, array<string, string>>|null */
     private static ?array $data = null;
 
+    /** @var array<string, array<string, string>> 按语言加载的一级行政区翻译 / region translations by locale */
+    private static array $regionTranslations = [];
+
     /** @var array<string, array<int, array{value:string,label:string}>>|null */
     private static ?array $cities = null;
 
@@ -137,10 +140,14 @@ final class CountryRegionOptions
         }
 
         $isZh = $locale !== null && str_starts_with(str_replace('-', '_', strtolower($locale)), 'zh');
+        $translations = self::regionTranslations($locale);
         $out = [];
         foreach ($regions as $code => $label) {
+            $key = $country . '-' . strtoupper((string) $code);
             if ('CN' === $country && $isZh && isset(self::CN_LABELS[$code])) {
                 $label = self::CN_LABELS[$code];
+            } elseif (isset($translations[$key]) && '' !== $translations[$key]) {
+                $label = $translations[$key];
             }
             $out[] = ['value' => $country . '-' . $code, 'label' => (string) $label];
         }
@@ -273,6 +280,52 @@ final class CountryRegionOptions
         }
 
         return self::$cityFiles[$country] = [];
+    }
+
+    /**
+     * 加载当前语言的一级行政区翻译（translations/geo/regions.<locale>.json）
+     * Load translated first-level region names for the locale (with base-language fallback).
+     *
+     * @return array<string, string>
+     */
+    private static function regionTranslations(?string $locale): array
+    {
+        $locale = str_replace('-', '_', trim((string) $locale));
+        if ('' === $locale) {
+            return [];
+        }
+        if (isset(self::$regionTranslations[$locale])) {
+            return self::$regionTranslations[$locale];
+        }
+
+        $dir = dirname(__DIR__, 3) . '/translations/geo';
+        $file = $dir . '/regions.' . $locale . '.json';
+        if (!is_file($file)) {
+            $file = null;
+            $base = strtolower(explode('_', $locale)[0]);
+            foreach (glob($dir . '/regions.*.json') ?: [] as $candidate) {
+                if (preg_match('/^regions\.([A-Za-z]{2,3}(?:_[A-Za-z0-9]+)?)\.json$/', basename($candidate), $matches)
+                    && strtolower(explode('_', $matches[1])[0]) === $base) {
+                    $file = $candidate;
+                    break;
+                }
+            }
+        }
+
+        $data = [];
+        if (null !== $file && is_file($file)) {
+            $raw = @file_get_contents($file);
+            $decoded = $raw !== false ? json_decode($raw, true) : null;
+            if (\is_array($decoded)) {
+                foreach ($decoded as $key => $value) {
+                    if (\is_string($value) && '' !== $value) {
+                        $data[(string) $key] = $value;
+                    }
+                }
+            }
+        }
+
+        return self::$regionTranslations[$locale] = $data;
     }
 
     /** @return array<string, array<int, array{value:string,label:string}>> */
