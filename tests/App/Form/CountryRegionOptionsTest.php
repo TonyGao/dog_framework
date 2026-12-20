@@ -76,6 +76,32 @@ class CountryRegionOptionsTest extends TestCase
         self::assertSame('Bavaria', $map(CountryRegionOptions::regions('DE', 'en'))['BY']);
     }
 
+    public function testHongKongAndMacauRegionsAreAvailable(): void
+    {
+        $map = static function (array $regions): array {
+            $out = [];
+            foreach ($regions as $item) {
+                $out[$item['value']] = $item['label'];
+            }
+            return $out;
+        };
+
+        $hk = $map(CountryRegionOptions::regions('HK', 'zh_CN'));
+        self::assertCount(18, $hk);
+        self::assertSame('中西区', $hk['HK-CW']);
+        self::assertSame('离岛区', $hk['HK-IS']);
+
+        $hkEn = $map(CountryRegionOptions::regions('HK', 'en'));
+        self::assertSame('Central and Western', $hkEn['HK-CW']);
+
+        $hkPt = $map(CountryRegionOptions::regions('HK', 'pt_BR'));
+        self::assertSame('Central e Ocidental', $hkPt['HK-CW']);
+
+        $mo = $map(CountryRegionOptions::regions('MO', 'zh_CN'));
+        self::assertCount(7, $mo);
+        self::assertSame('花地玛堂区', $mo['MO-FT']);
+    }
+
     public function testCountriesCanBeFiltered(): void
     {
         $items = CountryRegionOptions::countries('en', ['CN', 'US']);
