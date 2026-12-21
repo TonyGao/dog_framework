@@ -3174,7 +3174,7 @@
     // 纯展示/无输入语义的控件不提供默认值 / display-only controls have no meaningful default
     var DV_NO_DEFAULT = ['section', 'divider', 'staticText', 'descriptionText', 'badge', 'progress', 'signature',
         'image', 'file', 'attachment', 'location', 'autoNumber', 'formula', 'duration', 'collection', 'embed',
-        'link', 'relationSummary', 'entityRef', 'relatedForm', 'dataSource', 'regionAddress', 'address', 'countryRegion',
+        'link', 'relationSummary', 'entityRef', 'relatedForm', 'dataSource', 'regionAddress', 'address',
         'transfer'];
 
     var dvScopeInstance = null;
@@ -3498,6 +3498,9 @@
         dvOrgObservers.forEach(function (o) { try { o.disconnect(); } catch (e) { /* ignore */ } });
         dvOrgObservers = [];
         if (dvColorPicker) { dvColorPicker.close(); }
+        if (window.EfCountryRegion && typeof window.EfCountryRegion.close === 'function') {
+            try { window.EfCountryRegion.close(); } catch (e) { /* ignore */ }
+        }
         // 移除本面板创建的弹窗 / drop modals created for this panel's controls
         $(".ef-modal-container[inputid^='dv_']").remove();
     }
@@ -3831,6 +3834,223 @@
         });
     }
 
+    var dvCountryOptionsCache = null;
+    var dvCountryOptionsPending = null;
+
+    /** 拉取国家/地区选项（当前界面语言，带缓存）/ fetch country options in the current locale, cached. */
+    function dvFetchCountryOptions(cb) {
+        if (dvCountryOptionsCache) { cb(dvCountryOptionsCache); return; }
+        if (dvCountryOptionsPending) { dvCountryOptionsPending.push(cb); return; }
+        dvCountryOptionsPending = [cb];
+        $.get('/api/admin/i18n/options', { type: 'country' })
+            .done(function (res) {
+                var list = res && res.data ? res.data : [];
+                if (typeof list === 'string') {
+                    try { list = JSON.parse(list); } catch (e) { list = []; }
+                }
+                dvCountryOptionsCache = $.isArray(list) ? list.map(function (it) {
+                    return {
+                        value: String(it && it.value != null ? it.value : ''),
+                        label: String(it && it.label != null ? it.label : (it && it.value != null ? it.value : ''))
+                    };
+                }).filter(function (it) { return it.value !== ''; }) : [];
+            })
+            .fail(function () { dvCountryOptionsCache = []; })
+            .always(function () {
+                var options = dvCountryOptionsCache || [];
+                var pending = dvCountryOptionsPending || [];
+                dvCountryOptionsPending = null;
+                pending.forEach(function (fn) { try { fn(options); } catch (e) { /* ignore */ } });
+            });
+    }
+
+    /**
+     * 国家/地区默认值：复用框架下拉选择器（可搜索、可清空）/ country default picker reusing select widget.
+     */
+    function dvRenderCountryDefault(value) {
+        var $c = $('#form-default-value-control');
+        if (!$c.length) { return; }
+        var labelAtRender = currentLabel;
+        var ph = t('formControl.pickCountry');
+        var rounded = readDataAttr(currentLabel, 'rounded', 'true') !== 'false';
+        var initial = String(value == null ? '' : value).trim().toUpperCase();
+
+        dvFetchCountryOptions(function (countries) {
+            if (currentLabel !== labelAtRender) { return; }
+            if (!countries.length) {
+                var $fallback = $('<input type="text" class="ef-input ef-input-size-small" style="width:100%;">')
+                    .attr('placeholder', ph).val(initial)
+                    .on('input change', function () { dvSetValue($(this).val().trim().toUpperCase()); });
+                $c.empty().append(dvPanelInput($fallback));
+                return;
+            }
+            var uid = 'dvc_' + Date.now().toString(36) + Math.floor(Math.random() * 1000);
+            var $wrap = $('<div class="ef-dv-select"></div>').css({ width: '100%', position: 'relative' });
+            var found = false;
+            var selectedLabel = '';
+            var optionHtml = '';
+            countries.forEach(function (it, idx) {
+                var val = String(it.value);
+                var text = String(it.label);
+                if (val === initial) { found = true; selectedLabel = text; }
+                optionHtml += '<li class="ef-select-option" value="' + dvEsc(val) + '" id="' + uid + '_o' + idx + '">'
+                    + '<span class="ef-select-option-content">' + dvEsc(text) + '</span></li>';
+            });
+            var code = found ? initial : '';
+            var hasValue = code !== '';
+            var suffix = hasValue ? '<i class="fa-regular fa-circle-xmark"></i>' : DV_SELECT_CHEVRON;
+            var hiddenHtml = '<input type="hidden" component="select" name="dv_default" value="' + dvEsc(code) + '">';
+            var viewHtml = '<span class="ef-select-view ef-select-view-single ef-select ef-select-view ef-select-view-size-medium ef-select-view-search'
+                + (rounded ? ' ef-input-rounded' : '') + '"'
+                + ' id="' + uid + '" contentid="' + uid + '_c"'
+                + ' data-multiple="false" data-searchable="true" data-clearable="true"'
+                + ' data-name="dv_default" data-placeholder="' + dvEsc(ph) + '"'
+                + ' chosen="' + (hasValue ? 'true' : 'false') + '" style="width:100%;">'
+                + '<input class="ef-select-view-input' + (hasValue ? ' ef-select-view-input-hidden' : '') + '" placeholder="' + dvEsc(ph) + '">'
+                + '<span class="ef-select-view-value' + (hasValue ? '' : ' ef-select-view-value-hidden') + '">' + dvEsc(selectedLabel) + '</span>'
+                + '<span class="ef-select-view-suffix"><span class="ef-select-view-icon">' + suffix + '</span></span>'
+                + '</span>';
+            var panelHtml = '<div class="ef-trigger-popup ef-trigger-position-bl" trigger-placement="bl"'
+                + ' style="z-index: 1600; pointer-events: auto;" id="' + uid + '_c" parentId="' + uid + '">'
+                + '<div class="ef-trigger-popup-wrapper" style="transform-origin: 0 0;"><div class="ef-trigger-content">'
+                + '<div class="ef-select-dropdown"><div class="ef-scrollbar ef-scrollbar-type-embed"><div class="ef-scrollbar-container ef-select-dropdown-list-wrapper">'
+                + '<ul class="ef-select-dropdown-list">' + optionHtml + '</ul>'
+                + '</div></div></div></div></div></div>';
+            $c.empty().append($wrap);
+            $wrap.append(hiddenHtml + viewHtml + panelHtml);
+            $wrap.on('change', 'input[component="select"]', function () {
+                if (currentLabel !== labelAtRender) { return; }
+                dvSetValue(String($(this).val() || ''));
+            });
+        });
+    }
+
+    /** 解析「国家地区（多级）」默认值 JSON / parse the country-region default JSON. */
+    function dvParseCountryRegionDefault(raw) {
+        var s = String(raw == null ? '' : raw).trim();
+        if (!s) { return null; }
+        var obj = null;
+        if (s.charAt(0) === '{' || s.charAt(0) === '[') {
+            try { obj = JSON.parse(s); } catch (e) { obj = null; }
+        } else if (/^[A-Za-z]{2}$/.test(s)) {
+            obj = { country: s.toUpperCase(), region: '', city: '' };
+        }
+        if (!obj || typeof obj !== 'object') { return null; }
+        if ($.isArray(obj)) { obj = { country: obj[0] || '', region: obj[1] || '', city: obj[2] || '' }; }
+        var country = String(obj.country || '').trim().toUpperCase();
+        if (!/^[A-Z]{2}$/.test(country)) { return null; }
+        return {
+            country: country,
+            region: String(obj.region || '').trim().toUpperCase(),
+            city: String(obj.city == null ? '' : obj.city).trim()
+        };
+    }
+
+    /**
+     * 国家地区（多级）默认值：复用真实三级联动控件（弹窗内选择 国家 → 地区/州省 → 城市/区县）。
+     * Country-region (multi-level) default reuses the real 3-level control.
+     */
+    function dvRenderCountryRegionDefault(value) {
+        var $c = $('#form-default-value-control');
+        if (!$c.length) { return; }
+        var labelAtRender = currentLabel;
+        var initial = dvParseCountryRegionDefault(value);
+        var rounded = readDataAttr(currentLabel, 'rounded', 'true') !== 'false';
+        var alias = String(currentLabel.attr('data-field-alias') || '').trim() || t('formControl.countryRegionTitle');
+        var phCountry = t('formControl.countryRegionCountry');
+        var phRegion = t('formControl.countryRegionRegion');
+        var phCity = t('formControl.countryRegionCity');
+        var phView = t('formControl.countryRegionPlaceholder');
+
+        if (window.EfCountryRegion && typeof window.EfCountryRegion.close === 'function') {
+            try { window.EfCountryRegion.close(); } catch (e) { /* ignore */ }
+        }
+
+        dvFetchCountryOptions(function (countries) {
+            if (currentLabel !== labelAtRender) { return; }
+            if (!countries.length) {
+                var $fallback = $('<input type="text" class="ef-input ef-input-size-small" style="width:100%;">')
+                    .attr('placeholder', t('formFieldComp.defaultValueSelect')).val(initial ? JSON.stringify(initial) : '')
+                    .on('input change', function () { dvSetValue($(this).val().trim()); });
+                $c.empty().append(dvPanelInput($fallback));
+                return;
+            }
+            var uid = 'dvcr_' + Date.now().toString(36) + Math.floor(Math.random() * 1000);
+            var hiddenId = uid + '_hidden';
+            var initialRaw = initial ? JSON.stringify(initial) : '';
+            var countryOptions = '<option value="">' + dvEsc(phCountry) + '</option>';
+            countries.forEach(function (it) {
+                countryOptions += '<option value="' + dvEsc(it.value) + '">' + dvEsc(it.label) + '</option>';
+            });
+            var viewSuffix = '<svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" class="ef-icon ef-select-caret" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>';
+            var widgetHtml = '<div class="ef-country-region"'
+                + ' data-target="' + hiddenId + '"'
+                + ' data-label="' + dvEsc(alias) + '"'
+                + ' data-regions-url="/api/i18n/regions"'
+                + ' data-cities-url="/api/i18n/cities"'
+                + ' data-placeholder-country="' + dvEsc(phCountry) + '"'
+                + ' data-placeholder-region="' + dvEsc(phRegion) + '"'
+                + ' data-placeholder-city="' + dvEsc(phCity) + '"'
+                + ' data-empty-region="' + dvEsc(t('formControl.countryRegionEmpty')) + '"'
+                + ' data-empty-city="' + dvEsc(t('formControl.countryRegionNoCity')) + '"'
+                + ' data-loading-region="' + dvEsc(t('formControl.countryRegionLoading')) + '"'
+                + ' data-profiles="{}"'
+                + ' data-default-country="">'
+                + '<input type="hidden" id="' + hiddenId + '" name="dv_default" value="' + dvEsc(initialRaw) + '">'
+                + '<span class="ef-country-region-view ef-select-view ef-select-view-single ef-select-view-size-medium ef-select-view-search'
+                + (rounded ? ' ef-input-rounded' : '') + '"'
+                + ' tabindex="0" role="button" aria-haspopup="dialog" aria-expanded="false" chosen="false" data-searchable="false">'
+                + '<span class="ef-select-view-value ef-select-view-value-hidden"></span>'
+                + '<input class="ef-select-view-input" placeholder="' + dvEsc(phView) + '" readonly tabindex="-1">'
+                + '<span class="ef-select-view-suffix"><span class="ef-select-view-icon">' + viewSuffix + '</span></span>'
+                + '</span>'
+                + '<div class="ef-country-region-fields' + (rounded ? ' ef-country-region-rounded' : '') + '">'
+                + '<span class="ef-country-region-label">' + dvEsc(phCountry) + '</span>'
+                + '<span class="ef-country-region-field">'
+                + '<select class="ef-input ef-input-size-small ef-country-region-country">' + countryOptions + '</select>'
+                + '</span>'
+                + '<span class="ef-country-region-label">' + dvEsc(phRegion) + '</span>'
+                + '<span class="ef-country-region-field">'
+                + '<select class="ef-input ef-input-size-small ef-country-region-region" disabled="disabled"><option value="">' + dvEsc(phRegion) + '</option></select>'
+                + '</span>'
+                + '<span class="ef-country-region-label ef-country-region-city-label" style="display: none;">' + dvEsc(phCity) + '</span>'
+                + '<span class="ef-country-region-field ef-country-region-city-field" style="display: none;">'
+                + '<select class="ef-input ef-input-size-small ef-country-region-city" disabled="disabled"><option value="">' + dvEsc(phCity) + '</option></select>'
+                + '</span>'
+                + '</div>'
+                + '</div>';
+            var $box = $('<div class="ef-dv-country-region"></div>');
+            var $clear = $('<button type="button" class="ef-dv-multi-clear ef-dv-country-region-clear"></button>')
+                .text(t('formFieldComp.defaultClear')).toggleClass('is-hidden', !initial);
+            $box.append(widgetHtml, $clear);
+            $c.empty().append($box);
+            var $widget = $box.find('.ef-country-region').first();
+            var $hidden = $widget.find('input[type="hidden"]').first();
+
+            function syncFromHidden() {
+                if (currentLabel !== labelAtRender) { return; }
+                var parsed = dvParseCountryRegionDefault($hidden.val());
+                dvSetValue(parsed ? JSON.stringify(parsed) : '');
+                $clear.toggleClass('is-hidden', !parsed);
+            }
+            $hidden.on('change', syncFromHidden);
+            $clear.on('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                $widget.find('.ef-country-region-country').val('').trigger('change');
+                var parsed = dvParseCountryRegionDefault($hidden.val());
+                if (!parsed) {
+                    $hidden.val('').trigger('change');
+                }
+            });
+            if (window.EfCountryRegion && typeof window.EfCountryRegion.initOne === 'function') {
+                window.EfCountryRegion.initOne($widget[0]);
+            } else if (window.EfCountryRegion && typeof window.EfCountryRegion.init === 'function') {
+                window.EfCountryRegion.init();
+            }
+        });
+    }
+
     function dvRender(type, value) {
         var $c = $('#form-default-value-control');
         if (!$c.length) { return; }
@@ -3924,6 +4144,16 @@
                 dvSetValue('');
                 $colorHex.trigger('focus');
             });
+            return;
+        }
+
+        // 国家 / 国家地区（多级）默认值 / country & country-region defaults
+        if (type === 'country') {
+            dvRenderCountryDefault(value);
+            return;
+        }
+        if (type === 'countryRegion') {
+            dvRenderCountryRegionDefault(value);
             return;
         }
 

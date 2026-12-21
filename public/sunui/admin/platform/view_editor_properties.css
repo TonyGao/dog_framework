@@ -2119,6 +2119,10 @@ input:checked + .slider:before {
 /* 默认值：多选勾选列表（再次点击取消）/ default value multi-select checklist */
 #form-default-value-control .ef-dv-multi { width: 100%; }
 
+/* 默认值：国家地区（多级）三级联动 / default value: multi-level country region */
+#form-default-value-control .ef-dv-country-region { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+#form-default-value-control .ef-dv-country-region-clear { align-self: flex-end; }
+
 #form-default-value-control .ef-dv-multi-head {
   display: flex;
   align-items: center;

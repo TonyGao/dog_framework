@@ -749,6 +749,89 @@
     }
   }
 
+  /** 国家/地区默认值：选中真实下拉控件中的对应国家 / apply a country default to the select widget */
+  function applyCountry($w, value) {
+    var code = String(value == null ? '' : value).trim().toUpperCase();
+    if (!/^[A-Z]{2}$/.test(code)) { return false; }
+    var $view = $w.find('.ef-select-view').first();
+    var $hidden = $w.find('input[component="select"]').first();
+    if (!$hidden.length && $view.length) { $hidden = $view.prevAll('input[component="select"]').first(); }
+    var current = $hidden.length ? String($hidden.val() == null ? '' : $hidden.val()) : '';
+    if (current !== '') { return true; } // 已有值不覆盖 / preserve existing value
+    if ($view.length) {
+      if (window.EFSelect && typeof window.EFSelect.setValue === 'function') {
+        try {
+          if (window.EFSelect.setValue($view, code)) { return true; }
+        } catch (e) { /* fallback below */ }
+      }
+      var $panel = $('#' + String($view.attr('contentid') || ''));
+      var $option = $panel.find('.ef-select-option').filter(function () {
+        return String($(this).attr('value')) === code;
+      }).first();
+      if (!$option.length) { return false; }
+      var labelHtml = $option.children('.ef-select-option-content').first().html();
+      if (labelHtml === undefined) { labelHtml = $option.text(); }
+      $view.children('.ef-select-view-input').val('').addClass('ef-select-view-input-hidden');
+      $view.children('.ef-select-view-value').html(labelHtml).removeClass('ef-select-view-value-hidden');
+      $view.attr('chosen', 'true');
+      $view.find('.ef-select-view-suffix .ef-select-view-icon').html('<i class="fa-regular fa-circle-xmark"></i>');
+      if ($hidden.length) { $hidden.val(code).attr('value', code).trigger('change'); }
+      return true;
+    }
+    var $native = $w.find('select').first();
+    if ($native.length) {
+      var found = $native.find('option').filter(function () { return String($(this).val()) === code; }).length > 0;
+      if (!found) { return false; }
+      $native.val(code).trigger('change');
+      return true;
+    }
+    return false;
+  }
+
+  /** 国家地区（多级）默认值：写入 JSON 并加载三级联动 / apply a country-region default JSON */
+  function applyCountryRegion($w, value) {
+    var raw = value;
+    if (raw && typeof raw === 'object') {
+      try { raw = JSON.stringify(raw); } catch (e) { raw = ''; }
+    }
+    raw = String(raw == null ? '' : raw).trim();
+    if (!raw) { return false; }
+    var parsed = null;
+    try { parsed = JSON.parse(raw); } catch (e) { parsed = null; }
+    if ($.isArray(parsed)) {
+      parsed = { country: parsed[0] || '', region: parsed[1] || '', city: parsed[2] || '' };
+    }
+    if (!parsed || typeof parsed !== 'object') { return false; }
+    var code = String(parsed.country || '').trim().toUpperCase();
+    if (!/^[A-Z]{2}$/.test(code)) { return false; }
+    var normalized = JSON.stringify({
+      country: code,
+      region: String(parsed.region || '').trim().toUpperCase(),
+      city: String(parsed.city == null ? '' : parsed.city).trim()
+    });
+
+    var $wrap = $w.find('.ef-country-region').first();
+    if (!$wrap.length) { return false; }
+    var $hidden = $wrap.find('input[type="hidden"]').first();
+    if (!$hidden.length) { return false; }
+    var current = String($hidden.val() == null ? '' : $hidden.val()).trim();
+    if (current !== '') {
+      try {
+        var cur = JSON.parse(current);
+        if ($.isArray(cur)) { cur = { country: cur[0] || '' }; }
+        if (cur && String(cur.country || '').trim() !== '') { return true; } // 已有值不覆盖 / preserve existing value
+      } catch (e) {
+        return true;
+      }
+    }
+    $hidden.val(normalized);
+    var api = $wrap.data('efCountryRegionApi');
+    if (api && typeof api.setValue === 'function') {
+      api.setValue(normalized);
+    }
+    return true;
+  }
+
   function applyToWidget($w) {
     if ($w.data('efDefaultApplied')) { return; }
     // 设计器画布不回填（保持设计态）/ never prefill inside the designer canvas
@@ -789,6 +872,8 @@
       case 'daterange': case 'datetimerange':
         done = applyDate($w, value); break;
       case 'boolean': case 'switch': done = applySwitch($w, value); break;
+      case 'country': done = applyCountry($w, value); break;
+      case 'countryRegion': done = applyCountryRegion($w, value); break;
       case 'radio': done = applyRadioGroup($w, value); break;
       case 'checkbox': done = applyCheckboxGroup($w, value); break;
       case 'tags':

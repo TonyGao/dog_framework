@@ -28,6 +28,7 @@ use Symfony\Component\Form\FormEvents;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Intl\Countries;
 use Symfony\Component\Validator\Constraints\Email as EmailConstraint;
 use Symfony\Component\Validator\Constraints\Range as RangeConstraint;
 use Symfony\Component\Validator\Constraints\Regex as RegexConstraint;
@@ -108,6 +109,7 @@ class FormFieldRenderer
         }
 
         $this->bindStandaloneFields($builder, $view, $fields, $data);
+        $this->bindDesignerDefaults($builder, $fields);
 
         $form = $builder->getForm();
         $formView = $form->createView();
@@ -521,6 +523,173 @@ class FormFieldRenderer
      * 还原存储值以适配字段模型（日期类型转 DateTime）。
      * Restore a stored value into the field's model (dates back to DateTime).
      */
+    /**
+     * 应用设计器「国家地区 / 国家地区（多级）」默认值。
+     * Apply designer defaults for country & country-region controls when the field is empty.
+     */
+    private function bindDesignerDefaults(FormBuilderInterface $builder, array $fields): void
+    {
+        $defaults = [];
+        foreach ($fields as $field) {
+            if (!$field instanceof ViewField) {
+                continue;
+            }
+            $type = (string) $field->getFieldType();
+            if (!\in_array($type, ['country', 'countryRegion'], true)) {
+                continue;
+            }
+            $config = $field->getConfig() ?? [];
+            $raw = $config['defaultValue'] ?? null;
+            if (null === $raw || '' === trim((string) $raw)) {
+                continue;
+            }
+            $defaults[(string) $field->getFieldName()] = [$type, $raw];
+        }
+        if ([] === $defaults) {
+            return;
+        }
+
+        $builder->addEventListener(FormEvents::POST_SET_DATA, function (FormEvent $event) use ($defaults): void {
+            $form = $event->getForm();
+            foreach ($defaults as $name => [$type, $raw]) {
+                if (!$form->has($name)) {
+                    continue;
+                }
+                $child = $form->get($name);
+                if ('country' === $type) {
+                    if (!$this->isEmptyCountryValue($child->getData())) {
+                        continue;
+                    }
+                    $code = $this->normalizeCountryDefault($raw);
+                    if (null === $code) {
+                        continue;
+                    }
+                    try {
+                        $child->setData($code);
+                    } catch (\Throwable) {
+                        // 非法默认值不影响正常渲染 / invalid default must not break rendering
+                    }
+                    continue;
+                }
+                if (!$this->isEmptyCountryRegionValue($child->getData())) {
+                    continue;
+                }
+                $value = $this->normalizeCountryRegionDefault($raw);
+                if (null === $value) {
+                    continue;
+                }
+                try {
+                    $child->setData($value);
+                } catch (\Throwable) {
+                    // 非法默认值不影响正常渲染 / invalid default must not break rendering
+                }
+            }
+        });
+    }
+
+    /** 国家默认值是否为空 / whether a country field value is empty. */
+    private function isEmptyCountryValue($value): bool
+    {
+        if (null === $value || [] === $value) {
+            return true;
+        }
+        if (\is_array($value)) {
+            return [] === array_filter($value, static fn ($v): bool => null !== $v && '' !== trim((string) $v));
+        }
+
+        return '' === trim((string) $value);
+    }
+
+    /** 多级国家地区默认值是否为空（已存的空 JSON 仍视为已有存储值，不回退默认值）/ whether a country-region value is unset. */
+    private function isEmptyCountryRegionValue($value): bool
+    {
+        if (null === $value || [] === $value) {
+            return true;
+        }
+        if (\is_array($value)) {
+            return [] === array_filter($value, static fn ($v): bool => null !== $v && '' !== trim((string) $v));
+        }
+
+        return '' === trim((string) $value);
+    }
+
+    /** 规范化国家默认值为 ISO 3166-1 alpha-2 / normalize the country default to an ISO alpha-2 code. */
+    private function normalizeCountryDefault($raw): ?string
+    {
+        $code = strtoupper(trim((string) $raw));
+        if (!preg_match('/^[A-Z]{2}$/', $code)) {
+            return null;
+        }
+        try {
+            $names = Countries::getNames('en');
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return isset($names[$code]) ? $code : null;
+    }
+
+    /**
+     * 规范化「国家地区（多级）」默认值 JSON / normalize the country-region default JSON.
+     *
+     * 只保留合法国家、一级行政区与城市；无效的下一级会被清空，国家无效则忽略整个默认值。
+     * Keep a valid country, region and city; invalid child levels are cleared, invalid country drops the default.
+     */
+    private function normalizeCountryRegionDefault($raw): ?string
+    {
+        $data = $raw;
+        if (\is_string($data)) {
+            $decoded = json_decode(trim($data), true);
+            if (!\is_array($decoded)) {
+                return null;
+            }
+            $data = $decoded;
+        }
+        if (!\is_array($data)) {
+            return null;
+        }
+        if (array_is_list($data)) {
+            $data = [
+                'country' => $data[0] ?? '',
+                'region' => $data[1] ?? '',
+                'city' => $data[2] ?? '',
+            ];
+        }
+        $country = strtoupper(trim((string) ($data['country'] ?? '')));
+        if (!preg_match('/^[A-Z]{2}$/', $country)) {
+            return null;
+        }
+        try {
+            $names = Countries::getNames('en');
+        } catch (\Throwable) {
+            return null;
+        }
+        if (!isset($names[$country])) {
+            return null;
+        }
+
+        $region = strtoupper(trim((string) ($data['region'] ?? '')));
+        if ('' !== $region) {
+            $regions = array_column(CountryRegionOptions::regions($country, 'en'), 'value');
+            if (!\in_array($region, $regions, true)) {
+                $region = '';
+            }
+        }
+        $city = trim((string) ($data['city'] ?? ''));
+        if ('' === $region) {
+            $city = '';
+        } elseif ('' !== $city) {
+            $cities = array_column(CountryRegionOptions::cities($country, $region, 'en'), 'value');
+            if (!\in_array($city, $cities, true)) {
+                $city = '';
+            }
+        }
+
+        $encoded = json_encode(['country' => $country, 'region' => $region, 'city' => $city], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+
+        return false === $encoded ? null : $encoded;
+    }
+
     /**
      * 无已存值时应用设计器默认值（下拉 / 单选 / 复选）。
      * Apply the designer default when nothing is stored yet (select / radio / checkbox).

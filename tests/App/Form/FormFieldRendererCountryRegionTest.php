@@ -7,6 +7,9 @@ use App\Form\Common\CountryRegionType;
 use App\Service\Form\FormFieldRenderer;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Form\FormBuilderInterface;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
+use Symfony\Component\Form\FormInterface;
 
 /**
  * 国家 → 地区级联控件的表单类型 / country → region form type.
@@ -79,5 +82,144 @@ class FormFieldRendererCountryRegionTest extends TestCase
         self::assertContains('CN', $codes);
         self::assertContains('US', $codes);
         self::assertGreaterThan(100, count($codes));
+    }
+
+    /**
+     * 建立 bindDesignerDefaults 的监听闭包并返回 / capture the POST_SET_DATA listener from bindDesignerDefaults.
+     *
+     * @param ViewField[] $fields
+     */
+    private function captureDesignerDefaultsListener(array $fields): \Closure
+    {
+        $listener = null;
+        $builder = $this->createMock(FormBuilderInterface::class);
+        $builder->expects(self::once())
+            ->method('addEventListener')
+            ->with(FormEvents::POST_SET_DATA, self::callback(function ($cb) use (&$listener): bool {
+                $listener = $cb;
+
+                return is_callable($cb);
+            }));
+
+        $renderer = (new \ReflectionClass(FormFieldRenderer::class))->newInstanceWithoutConstructor();
+        $method = (new \ReflectionClass(FormFieldRenderer::class))->getMethod('bindDesignerDefaults');
+        $method->invoke($renderer, $builder, $fields);
+
+        self::assertInstanceOf(\Closure::class, $listener);
+
+        return $listener;
+    }
+
+    /** @return array{0: FormInterface, 1: FormInterface} */
+    private function mockFormChild(string $name, mixed $currentData, ?string &$capturedData): array
+    {
+        $child = $this->createMock(FormInterface::class);
+        $child->method('getData')->willReturn($currentData);
+        $child->expects(self::any())
+            ->method('setData')
+            ->willReturnCallback(function ($value) use (&$capturedData, $child) {
+                $capturedData = $value;
+
+                return $child;
+            });
+
+        $root = $this->createMock(FormInterface::class);
+        $root->method('has')->with($name)->willReturn(true);
+        $root->method('get')->with($name)->willReturn($child);
+
+        return [$root, $child];
+    }
+
+    public function testCountryDefaultAppliedWhenEmpty(): void
+    {
+        $field = (new ViewField())
+            ->setFieldName('home_country')
+            ->setFieldType('country')
+            ->setConfig(['defaultValue' => 'cn']);
+        $listener = $this->captureDesignerDefaultsListener([$field]);
+
+        $captured = null;
+        [$root] = $this->mockFormChild('home_country', '', $captured);
+        $listener(new FormEvent($root, null));
+
+        self::assertSame('CN', $captured);
+    }
+
+    public function testCountryDefaultAppliedWhenFieldMissing(): void
+    {
+        $field = (new ViewField())
+            ->setFieldName('home_country')
+            ->setFieldType('country')
+            ->setConfig(['defaultValue' => 'BR']);
+        $listener = $this->captureDesignerDefaultsListener([$field]);
+
+        $captured = null;
+        [$root] = $this->mockFormChild('other_field', '', $captured);
+        $root = $this->createMock(FormInterface::class);
+        $root->method('has')->with('home_country')->willReturn(false);
+        $root->expects(self::never())->method('get');
+        $listener(new FormEvent($root, null));
+
+        self::assertNull($captured);
+    }
+
+    public function testCountryDefaultDoesNotOverrideExistingValue(): void
+    {
+        $field = (new ViewField())
+            ->setFieldName('home_country')
+            ->setFieldType('country')
+            ->setConfig(['defaultValue' => 'CN']);
+        $listener = $this->captureDesignerDefaultsListener([$field]);
+
+        $captured = null;
+        [$root] = $this->mockFormChild('home_country', 'US', $captured);
+        $listener(new FormEvent($root, null));
+
+        self::assertNull($captured);
+    }
+
+    public function testCountryRegionDefaultAppliedAndNormalized(): void
+    {
+        $field = (new ViewField())
+            ->setFieldName('area')
+            ->setFieldType('countryRegion')
+            ->setConfig(['defaultValue' => '{"country":" cn ","region":"cn-zj","city":"3301"}']);
+        $listener = $this->captureDesignerDefaultsListener([$field]);
+
+        $captured = null;
+        [$root] = $this->mockFormChild('area', '', $captured);
+        $listener(new FormEvent($root, null));
+
+        self::assertSame('{"country":"CN","region":"CN-ZJ","city":"3301"}', $captured);
+    }
+
+    public function testCountryRegionInvalidChildLevelsAreCleared(): void
+    {
+        $field = (new ViewField())
+            ->setFieldName('area')
+            ->setFieldType('countryRegion')
+            ->setConfig(['defaultValue' => '{"country":"CN","region":"CN-ZZ","city":"9999"}']);
+        $listener = $this->captureDesignerDefaultsListener([$field]);
+
+        $captured = null;
+        [$root] = $this->mockFormChild('area', '', $captured);
+        $listener(new FormEvent($root, null));
+
+        self::assertSame('{"country":"CN","region":"","city":""}', $captured);
+    }
+
+    public function testCountryRegionDefaultDoesNotOverrideExistingValue(): void
+    {
+        $field = (new ViewField())
+            ->setFieldName('area')
+            ->setFieldType('countryRegion')
+            ->setConfig(['defaultValue' => '{"country":"CN","region":"CN-ZJ","city":"3301"}']);
+        $listener = $this->captureDesignerDefaultsListener([$field]);
+
+        $captured = null;
+        [$root] = $this->mockFormChild('area', '{"country":"US","region":"US-CA","city":"Los Angeles"}', $captured);
+        $listener(new FormEvent($root, null));
+
+        self::assertNull($captured);
     }
 }

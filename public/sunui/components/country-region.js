@@ -214,9 +214,6 @@
       close(true);
     });
     $panel.on('mousedown', function (event) { event.preventDefault(); });
-    $(document).on('click.efCountryRegionPicker', function (event) {
-      if (!$(event.target).closest($picker).length) { close(true); }
-    });
 
     $select.data('efPicker', { refresh: refresh, close: close });
     refresh();
@@ -440,26 +437,69 @@
       loadCities(String($country.val() || ''), String($region.val() || ''), '');
     });
     $city.on('change', function () { if (!isDisabled) { write(); } });
-    var value = parseValue($hidden.val());
-    if (value.country) { $country.val(value.country); }
-    if (value.country) {
-      loadRegions(value.country, value.region, value.city);
-    } else if (defaultCountry && !isDisabled && $country.find('option[value="' + defaultCountry + '"]').length) {
-      // 系统默认国家 / system default country
-      $country.val(defaultCountry);
-      loadRegions(defaultCountry, '', '');
-    } else {
-      resetRegions(placeholderRegion, true);
-      hideCities();
+
+    function applyValue(raw, allowSystemDefault) {
+      var value = parseValue(raw);
+      if (value.country) { $country.val(value.country); }
+      if (value.country) {
+        loadRegions(value.country, value.region, value.city);
+      } else if (allowSystemDefault && defaultCountry && !isDisabled && $country.find('option[value="' + defaultCountry + '"]').length) {
+        // 系统默认国家 / system default country
+        $country.val(defaultCountry);
+        loadRegions(defaultCountry, '', '');
+      } else {
+        $country.val('');
+        resetRegions(placeholderRegion, true);
+        hideCities();
+      }
+      updateView();
+      syncProfile();
     }
-    updateView();
-    syncProfile();
+
+    // 供默认值回填/程序化设置使用（设置隐藏域并按值重新加载联动）/ programmatic setter for defaults
+    $wrap.data('efCountryRegionApi', {
+      setValue: function (raw) {
+        var normalized = raw == null ? '' : (typeof raw === 'string' ? raw : JSON.stringify(raw));
+        $hidden.val(normalized);
+        applyValue(normalized, false);
+      }
+    });
+
+    applyValue($hidden.val(), true);
   }
 
   function initAll() {
     $('.ef-country-region').each(function () { initOne(this); });
   }
 
+  // 单个文档级点击监听：关闭其它打开的国家地区选择器 / one document listener closes other open pickers
+  $(document).on('click.efCountryRegionPicker', function (event) {
+    $('.ef-country-region-picker.is-open').each(function () {
+      var el = this;
+      if (el.contains(event.target)) { return; }
+      var picker = $(this).closest('.ef-country-region-field').find('select').data('efPicker');
+      if (picker && typeof picker.close === 'function') { picker.close(true); }
+    });
+  });
+
   $(initAll);
-  global.EfCountryRegion = { init: initAll };
+  global.EfCountryRegion = {
+    init: initAll,
+    initOne: function (el) { if (el) { initOne(el); } },
+    close: function () { closeModalFor(); },
+    setValue: function (el, raw) {
+      var $wrap = $(el);
+      if (!$wrap.length) { return; }
+      var api = $wrap.data('efCountryRegionApi');
+      if (api && typeof api.setValue === 'function') {
+        api.setValue(raw);
+        return;
+      }
+      var $hidden = $('#' + ($wrap.attr('data-target') || ''));
+      if ($hidden.length) {
+        var normalized = raw == null ? '' : (typeof raw === 'string' ? raw : JSON.stringify(raw));
+        $hidden.val(normalized);
+      }
+    }
+  };
 })(window, jQuery);
