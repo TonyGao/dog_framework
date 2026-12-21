@@ -29,6 +29,7 @@ use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Intl\Countries;
+use Symfony\Component\Intl\Languages;
 use Symfony\Component\Validator\Constraints\Email as EmailConstraint;
 use Symfony\Component\Validator\Constraints\Range as RangeConstraint;
 use Symfony\Component\Validator\Constraints\Regex as RegexConstraint;
@@ -535,7 +536,7 @@ class FormFieldRenderer
                 continue;
             }
             $type = (string) $field->getFieldType();
-            if (!\in_array($type, ['country', 'countryRegion'], true)) {
+            if (!\in_array($type, ['country', 'countryRegion', 'language'], true)) {
                 continue;
             }
             $config = $field->getConfig() ?? [];
@@ -557,10 +558,25 @@ class FormFieldRenderer
                 }
                 $child = $form->get($name);
                 if ('country' === $type) {
-                    if (!$this->isEmptyCountryValue($child->getData())) {
+                    if (!$this->isEmptyScalarValue($child->getData())) {
                         continue;
                     }
                     $code = $this->normalizeCountryDefault($raw);
+                    if (null === $code) {
+                        continue;
+                    }
+                    try {
+                        $child->setData($code);
+                    } catch (\Throwable) {
+                        // 非法默认值不影响正常渲染 / invalid default must not break rendering
+                    }
+                    continue;
+                }
+                if ('language' === $type) {
+                    if (!$this->isEmptyScalarValue($child->getData())) {
+                        continue;
+                    }
+                    $code = $this->normalizeLanguageDefault($raw);
                     if (null === $code) {
                         continue;
                     }
@@ -587,8 +603,8 @@ class FormFieldRenderer
         });
     }
 
-    /** 国家默认值是否为空 / whether a country field value is empty. */
-    private function isEmptyCountryValue($value): bool
+    /** 标量默认值（国家/语言）是否为空 / whether a scalar field value is empty. */
+    private function isEmptyScalarValue($value): bool
     {
         if (null === $value || [] === $value) {
             return true;
@@ -627,6 +643,31 @@ class FormFieldRenderer
         }
 
         return isset($names[$code]) ? $code : null;
+    }
+
+    /** 规范化语言默认值为 symfony/intl 语言代码 / normalize a language default to a symfony/intl language code. */
+    private function normalizeLanguageDefault($raw): ?string
+    {
+        $code = trim((string) $raw);
+        if ('' === $code) {
+            return null;
+        }
+        try {
+            $names = Languages::getNames('en');
+        } catch (\Throwable) {
+            return null;
+        }
+        $needle = strtolower(str_replace('-', '_', $code));
+        if (isset($names[$needle])) {
+            return $needle;
+        }
+        foreach (array_keys($names) as $key) {
+            if (strtolower((string) $key) === $needle) {
+                return (string) $key;
+            }
+        }
+
+        return null;
     }
 
     /**

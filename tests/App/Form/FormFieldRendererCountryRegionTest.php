@@ -222,4 +222,49 @@ class FormFieldRendererCountryRegionTest extends TestCase
 
         self::assertNull($captured);
     }
+
+    public function testLanguageDefaultAppliedAndNormalized(): void
+    {
+        $field = (new ViewField())
+            ->setFieldName('lang')
+            ->setFieldType('language')
+            ->setConfig(['defaultValue' => ' ZH ']);
+        $listener = $this->captureDesignerDefaultsListener([$field]);
+
+        $captured = null;
+        [$root] = $this->mockFormChild('lang', '', $captured);
+        $listener(new FormEvent($root, null));
+
+        self::assertSame('zh', $captured);
+    }
+
+    public function testInvalidLanguageDefaultIsIgnored(): void
+    {
+        $field = (new ViewField())
+            ->setFieldName('lang')
+            ->setFieldType('language')
+            ->setConfig(['defaultValue' => 'not_a_language']);
+        $listener = $this->captureDesignerDefaultsListener([$field]);
+
+        $captured = null;
+        [$root] = $this->mockFormChild('lang', '', $captured);
+        $listener(new FormEvent($root, null));
+
+        self::assertNull($captured);
+    }
+
+    public function testLanguageDefaultDoesNotOverrideExistingValue(): void
+    {
+        $field = (new ViewField())
+            ->setFieldName('lang')
+            ->setFieldType('language')
+            ->setConfig(['defaultValue' => 'zh']);
+        $listener = $this->captureDesignerDefaultsListener([$field]);
+
+        $captured = null;
+        [$root] = $this->mockFormChild('lang', 'en', $captured);
+        $listener(new FormEvent($root, null));
+
+        self::assertNull($captured);
+    }
 }

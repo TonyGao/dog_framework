@@ -749,43 +749,66 @@
     }
   }
 
-  /** 国家/地区默认值：选中真实下拉控件中的对应国家 / apply a country default to the select widget */
-  function applyCountry($w, value) {
-    var code = String(value == null ? '' : value).trim().toUpperCase();
-    if (!/^[A-Z]{2}$/.test(code)) { return false; }
+  /** 单选下拉默认值：选中真实选择器控件中的对应选项 / select an option on the real choice widget */
+  function applySelectChoiceValue($w, code, lowerFallback) {
+    var candidates = [String(code)];
+    if (lowerFallback) {
+      var normalized = String(code).trim().toLowerCase().replace(/-/g, '_');
+      if (candidates.indexOf(normalized) === -1) { candidates.push(normalized); }
+    }
     var $view = $w.find('.ef-select-view').first();
     var $hidden = $w.find('input[component="select"]').first();
     if (!$hidden.length && $view.length) { $hidden = $view.prevAll('input[component="select"]').first(); }
     var current = $hidden.length ? String($hidden.val() == null ? '' : $hidden.val()) : '';
     if (current !== '') { return true; } // 已有值不覆盖 / preserve existing value
     if ($view.length) {
-      if (window.EFSelect && typeof window.EFSelect.setValue === 'function') {
-        try {
-          if (window.EFSelect.setValue($view, code)) { return true; }
-        } catch (e) { /* fallback below */ }
+      for (var i = 0; i < candidates.length; i++) {
+        if (window.EFSelect && typeof window.EFSelect.setValue === 'function') {
+          try {
+            if (window.EFSelect.setValue($view, candidates[i])) { return true; }
+          } catch (e) { /* fallback below */ }
+        }
+        var $panel = $('#' + String($view.attr('contentid') || ''));
+        var $option = $panel.find('.ef-select-option').filter(function () {
+          return String($(this).attr('value')) === candidates[i];
+        }).first();
+        if (!$option.length) { continue; }
+        var labelHtml = $option.children('.ef-select-option-content').first().html();
+        if (labelHtml === undefined) { labelHtml = $option.text(); }
+        $view.children('.ef-select-view-input').val('').addClass('ef-select-view-input-hidden');
+        $view.children('.ef-select-view-value').html(labelHtml).removeClass('ef-select-view-value-hidden');
+        $view.attr('chosen', 'true');
+        $view.find('.ef-select-view-suffix .ef-select-view-icon').html('<i class="fa-regular fa-circle-xmark"></i>');
+        if ($hidden.length) { $hidden.val(candidates[i]).attr('value', candidates[i]).trigger('change'); }
+        return true;
       }
-      var $panel = $('#' + String($view.attr('contentid') || ''));
-      var $option = $panel.find('.ef-select-option').filter(function () {
-        return String($(this).attr('value')) === code;
-      }).first();
-      if (!$option.length) { return false; }
-      var labelHtml = $option.children('.ef-select-option-content').first().html();
-      if (labelHtml === undefined) { labelHtml = $option.text(); }
-      $view.children('.ef-select-view-input').val('').addClass('ef-select-view-input-hidden');
-      $view.children('.ef-select-view-value').html(labelHtml).removeClass('ef-select-view-value-hidden');
-      $view.attr('chosen', 'true');
-      $view.find('.ef-select-view-suffix .ef-select-view-icon').html('<i class="fa-regular fa-circle-xmark"></i>');
-      if ($hidden.length) { $hidden.val(code).attr('value', code).trigger('change'); }
-      return true;
+      return false;
     }
     var $native = $w.find('select').first();
     if ($native.length) {
-      var found = $native.find('option').filter(function () { return String($(this).val()) === code; }).length > 0;
-      if (!found) { return false; }
-      $native.val(code).trigger('change');
-      return true;
+      for (var j = 0; j < candidates.length; j++) {
+        var found = $native.find('option').filter(function () { return String($(this).val()) === candidates[j]; }).length > 0;
+        if (!found) { continue; }
+        $native.val(candidates[j]).trigger('change');
+        return true;
+      }
+      return false;
     }
     return false;
+  }
+
+  /** 国家/地区默认值：选中真实下拉控件中的对应国家 / apply a country default to the select widget */
+  function applyCountry($w, value) {
+    var code = String(value == null ? '' : value).trim().toUpperCase();
+    if (!/^[A-Z]{2}$/.test(code)) { return false; }
+    return applySelectChoiceValue($w, code, false);
+  }
+
+  /** 语言默认值：选中真实语言下拉中的对应语言 / apply a language default to the select widget */
+  function applyLanguage($w, value) {
+    var code = String(value == null ? '' : value).trim();
+    if (!code) { return false; }
+    return applySelectChoiceValue($w, code, true);
   }
 
   /** 国家地区（多级）默认值：写入 JSON 并加载三级联动 / apply a country-region default JSON */
@@ -873,6 +896,7 @@
         done = applyDate($w, value); break;
       case 'boolean': case 'switch': done = applySwitch($w, value); break;
       case 'country': done = applyCountry($w, value); break;
+      case 'language': done = applyLanguage($w, value); break;
       case 'countryRegion': done = applyCountryRegion($w, value); break;
       case 'radio': done = applyRadioGroup($w, value); break;
       case 'checkbox': done = applyCheckboxGroup($w, value); break;

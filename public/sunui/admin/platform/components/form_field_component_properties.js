@@ -3834,62 +3834,72 @@
         });
     }
 
-    var dvCountryOptionsCache = null;
-    var dvCountryOptionsPending = null;
+    var dvI18nOptionsCache = {};
+    var dvI18nOptionsPending = {};
 
-    /** 拉取国家/地区选项（当前界面语言，带缓存）/ fetch country options in the current locale, cached. */
-    function dvFetchCountryOptions(cb) {
-        if (dvCountryOptionsCache) { cb(dvCountryOptionsCache); return; }
-        if (dvCountryOptionsPending) { dvCountryOptionsPending.push(cb); return; }
-        dvCountryOptionsPending = [cb];
-        $.get('/api/admin/i18n/options', { type: 'country' })
+    /** 拉取国际化选项（当前界面语言，按类型缓存）/ fetch i18n options in the current locale, cached per type. */
+    function dvFetchI18nOptions(type, cb) {
+        if (Object.prototype.hasOwnProperty.call(dvI18nOptionsCache, type)) {
+            cb(dvI18nOptionsCache[type]);
+            return;
+        }
+        if (dvI18nOptionsPending[type]) {
+            dvI18nOptionsPending[type].push(cb);
+            return;
+        }
+        dvI18nOptionsPending[type] = [cb];
+        $.get('/api/admin/i18n/options', { type: type })
             .done(function (res) {
                 var list = res && res.data ? res.data : [];
                 if (typeof list === 'string') {
                     try { list = JSON.parse(list); } catch (e) { list = []; }
                 }
-                dvCountryOptionsCache = $.isArray(list) ? list.map(function (it) {
+                dvI18nOptionsCache[type] = $.isArray(list) ? list.map(function (it) {
                     return {
                         value: String(it && it.value != null ? it.value : ''),
                         label: String(it && it.label != null ? it.label : (it && it.value != null ? it.value : ''))
                     };
                 }).filter(function (it) { return it.value !== ''; }) : [];
             })
-            .fail(function () { dvCountryOptionsCache = []; })
+            .fail(function () { dvI18nOptionsCache[type] = []; })
             .always(function () {
-                var options = dvCountryOptionsCache || [];
-                var pending = dvCountryOptionsPending || [];
-                dvCountryOptionsPending = null;
+                var options = dvI18nOptionsCache[type] || [];
+                var pending = dvI18nOptionsPending[type] || [];
+                dvI18nOptionsPending[type] = null;
                 pending.forEach(function (fn) { try { fn(options); } catch (e) { /* ignore */ } });
             });
     }
 
     /**
-     * 国家/地区默认值：复用框架下拉选择器（可搜索、可清空）/ country default picker reusing select widget.
+     * 国际化单选默认值（国家/语言等）：复用框架下拉选择器（可搜索、可清空）。
+     * I18n single-select default (country / language etc.) reusing the searchable select widget.
      */
-    function dvRenderCountryDefault(value) {
+    function dvRenderI18nSelectDefault(type, value, opts) {
+        opts = opts || {};
         var $c = $('#form-default-value-control');
         if (!$c.length) { return; }
         var labelAtRender = currentLabel;
-        var ph = t('formControl.pickCountry');
+        var ph = opts.placeholder || t('formFieldComp.defaultValueSelect');
+        var uidPrefix = opts.uidPrefix || 'dvsel';
+        var normalize = opts.normalize || function (v) { return String(v == null ? '' : v).trim(); };
         var rounded = readDataAttr(currentLabel, 'rounded', 'true') !== 'false';
-        var initial = String(value == null ? '' : value).trim().toUpperCase();
+        var initial = normalize(value);
 
-        dvFetchCountryOptions(function (countries) {
+        dvFetchI18nOptions(type, function (options) {
             if (currentLabel !== labelAtRender) { return; }
-            if (!countries.length) {
+            if (!options.length) {
                 var $fallback = $('<input type="text" class="ef-input ef-input-size-small" style="width:100%;">')
                     .attr('placeholder', ph).val(initial)
-                    .on('input change', function () { dvSetValue($(this).val().trim().toUpperCase()); });
+                    .on('input change', function () { dvSetValue(normalize($(this).val())); });
                 $c.empty().append(dvPanelInput($fallback));
                 return;
             }
-            var uid = 'dvc_' + Date.now().toString(36) + Math.floor(Math.random() * 1000);
+            var uid = uidPrefix + '_' + Date.now().toString(36) + Math.floor(Math.random() * 1000);
             var $wrap = $('<div class="ef-dv-select"></div>').css({ width: '100%', position: 'relative' });
             var found = false;
             var selectedLabel = '';
             var optionHtml = '';
-            countries.forEach(function (it, idx) {
+            options.forEach(function (it, idx) {
                 var val = String(it.value);
                 var text = String(it.label);
                 if (val === initial) { found = true; selectedLabel = text; }
@@ -3922,6 +3932,24 @@
                 if (currentLabel !== labelAtRender) { return; }
                 dvSetValue(String($(this).val() || ''));
             });
+        });
+    }
+
+    /** 国家/地区默认值 / country default picker */
+    function dvRenderCountryDefault(value) {
+        dvRenderI18nSelectDefault('country', value, {
+            placeholder: t('formControl.pickCountry'),
+            uidPrefix: 'dvc',
+            normalize: function (v) { return String(v == null ? '' : v).trim().toUpperCase(); }
+        });
+    }
+
+    /** 语言默认值 / language default picker */
+    function dvRenderLanguageDefault(value) {
+        dvRenderI18nSelectDefault('language', value, {
+            placeholder: t('formControl.pickLanguage'),
+            uidPrefix: 'dvl',
+            normalize: function (v) { return String(v == null ? '' : v).trim(); }
         });
     }
 
@@ -3966,7 +3994,7 @@
             try { window.EfCountryRegion.close(); } catch (e) { /* ignore */ }
         }
 
-        dvFetchCountryOptions(function (countries) {
+        dvFetchI18nOptions('country', function (countries) {
             if (currentLabel !== labelAtRender) { return; }
             if (!countries.length) {
                 var $fallback = $('<input type="text" class="ef-input ef-input-size-small" style="width:100%;">')
@@ -4150,6 +4178,10 @@
         // 国家 / 国家地区（多级）默认值 / country & country-region defaults
         if (type === 'country') {
             dvRenderCountryDefault(value);
+            return;
+        }
+        if (type === 'language') {
+            dvRenderLanguageDefault(value);
             return;
         }
         if (type === 'countryRegion') {
