@@ -1205,6 +1205,7 @@ h1, h2, h3 {
 .ef-form-widget.ef-widget-no-border .ef-tags-input,
 .ef-form-widget.ef-widget-no-border .ef-user-view,
 .ef-form-widget.ef-widget-no-border .ef-select-view,
+.ef-form-widget.ef-widget-no-border .ef-textarea-wrapper,
 .ef-form-widget.ef-widget-no-border .ef-textarea,
 .ef-form-widget.ef-widget-no-border .ef-user-view-input,
 .ef-form-widget.ef-widget-no-border .ef-department-view-single,
@@ -1276,6 +1277,7 @@ h1, h2, h3 {
 .ef-form-widget:not(.ef-widget-no-border):hover .ef-select-view-single,
 .ef-form-widget:not(.ef-widget-no-border):hover .ef-input-wrapper,
 .ef-form-widget:not(.ef-widget-no-border):hover .ef-tags-input,
+.ef-form-widget:not(.ef-widget-no-border):hover .ef-textarea-wrapper,
 .ef-form-widget:not(.ef-widget-no-border):hover .ef-textarea {
   border-color: #a7a7a7 !important;
 }
@@ -1287,6 +1289,7 @@ h1, h2, h3 {
 .ef-form-widget:not(.ef-widget-no-border) .ef-select-view-single:focus-within,
 .ef-form-widget:not(.ef-widget-no-border) .ef-input-wrapper:focus-within,
 .ef-form-widget:not(.ef-widget-no-border) .ef-tags-input:focus-within,
+.ef-form-widget:not(.ef-widget-no-border) .ef-textarea-wrapper:focus-within,
 .ef-form-widget:not(.ef-widget-no-border) .ef-textarea:focus-within {
   border-color: #a7a7a7 !important;
   box-shadow: none !important;
