@@ -267,4 +267,39 @@ class FormFieldRendererCountryRegionTest extends TestCase
 
         self::assertNull($captured);
     }
+
+    public function testLanguageControlUsesUnifiedLocalizedNames(): void
+    {
+        $captured = [];
+        $builder = $this->createMock(FormBuilderInterface::class);
+        $builder->expects(self::once())
+            ->method('add')
+            ->willReturnCallback(function (string $name, string $type, array $options) use (&$captured) {
+                $captured = ['name' => $name, 'type' => $type, 'options' => $options];
+
+                return $this->createMock(FormBuilderInterface::class);
+            });
+
+        $field = (new ViewField())
+            ->setFieldName('lang')
+            ->setFieldLabel('语言')
+            ->setFieldType('language')
+            ->setConfig([]);
+
+        $renderer = (new \ReflectionClass(FormFieldRenderer::class))->newInstanceWithoutConstructor();
+        $previous = \Locale::getDefault();
+        \Locale::setDefault('zh_CN');
+        try {
+            (new \ReflectionClass(FormFieldRenderer::class))->getMethod('addFieldToBuilder')
+                ->invoke($renderer, $builder, $field, []);
+        } finally {
+            \Locale::setDefault($previous);
+        }
+
+        self::assertSame(\Symfony\Component\Form\Extension\Core\Type\ChoiceType::class, $captured['type']);
+        $labels = array_flip($captured['options']['choices']);
+        self::assertSame('英语', $labels['en'] ?? null);
+        self::assertSame('阿拉巴马文', $labels['akz'] ?? null);
+        self::assertCount(\count(\App\Service\System\LanguageNames::names('zh_CN')), $captured['options']['choices']);
+    }
 }

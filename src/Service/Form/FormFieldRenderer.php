@@ -15,6 +15,7 @@ use App\Form\Common\TransferType;
 use App\Form\Common\TreeChoiceType;
 use App\Form\Common\TreeSelectType;
 use App\Service\Form\StandaloneFieldStore;
+use App\Service\System\LanguageNames;
 use App\Service\System\SystemBasicConfigService;
 use App\Service\System\SystemFormatService;
 use App\Service\Organization\Option\OptionResolver;
@@ -997,6 +998,18 @@ class FormFieldRenderer
             'attr' => $attr,
             'required' => $required,
         ];
+
+        // 语言控件：用统一的本地化名称补齐 symfony/intl zh_CN 缺失的稀有语言中文名
+        // Language control: use unified localized names to fill missing zh_CN rare-language names.
+        if ('language' === $fieldType) {
+            $languageChoices = [];
+            foreach (LanguageNames::names(\Locale::getDefault()) as $code => $languageLabel) {
+                $languageChoices[(string) $languageLabel] = (string) $code;
+            }
+            $formType = ChoiceType::class;
+            $options['choices'] = $languageChoices;
+            $options['choice_translation_domain'] = false;
+        }
 
         // 邮箱格式：服务端补 Email 约束（标准/独立控件都生效）。
         // Email format: add a server-side Email constraint (mapped and standalone controls).

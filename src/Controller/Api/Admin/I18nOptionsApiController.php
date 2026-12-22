@@ -6,9 +6,9 @@ use App\Controller\Api\ApiResponse;
 use App\Controller\BaseController;
 use Symfony\Component\HttpFoundation\Request;
 use App\Service\System\CountryNameOverrides;
+use App\Service\System\LanguageNames;
 use Symfony\Component\Intl\Countries;
 use Symfony\Component\Intl\Currencies;
-use Symfony\Component\Intl\Languages;
 use Symfony\Component\Intl\Locales;
 use Symfony\Component\Intl\Timezones;
 use Symfony\Component\Routing\Attribute\Route;
@@ -54,7 +54,7 @@ class I18nOptionsApiController extends BaseController
         try {
             switch ($type) {
                 case 'language':
-                    return Languages::getNames($locale);
+                    return LanguageNames::names($locale);
                 case 'locale':
                     return Locales::getNames($locale);
                 case 'timezone':
