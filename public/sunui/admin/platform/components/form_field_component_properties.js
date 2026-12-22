@@ -3882,7 +3882,8 @@
         var ph = opts.placeholder || t('formFieldComp.defaultValueSelect');
         var uidPrefix = opts.uidPrefix || 'dvsel';
         var normalize = opts.normalize || function (v) { return String(v == null ? '' : v).trim(); };
-        var rounded = readDataAttr(currentLabel, 'rounded', 'true') !== 'false';
+        // 默认值选择器固定圆角（不跟控件「圆角」开关）/ default picker always rounded, independent of widget toggle
+        var rounded = true;
         var initial = normalize(value);
 
         dvFetchI18nOptions(type, function (options) {
@@ -3983,7 +3984,8 @@
         if (!$c.length) { return; }
         var labelAtRender = currentLabel;
         var initial = dvParseCountryRegionDefault(value);
-        var rounded = readDataAttr(currentLabel, 'rounded', 'true') !== 'false';
+        // 默认值选择器固定圆角（不跟控件「圆角」开关）/ default picker always rounded, independent of widget toggle
+        var rounded = true;
         var alias = String(currentLabel.attr('data-field-alias') || '').trim() || t('formControl.countryRegionTitle');
         var phCountry = t('formControl.countryRegionCountry');
         var phRegion = t('formControl.countryRegionRegion');
