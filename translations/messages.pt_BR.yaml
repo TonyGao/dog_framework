@@ -2782,6 +2782,8 @@ formFieldComp.descriptionHint: 'Texto de ajuda para quem preenche'
 formFieldComp.descriptionTip: 'Texto exibido a quem preenche o formulário para explicar o campo; não é salvo como valor do campo.'
 formFieldComp.defaultValue: 'Valor padrão'
 formFieldComp.defaultValueTip: 'Valor inicial aplicado quando um novo registro é criado. Um vínculo de dados prevalece quando sua origem tem um valor.'
+formFieldComp.useLocale: 'Usar localidade (Locale)'
+formFieldComp.useLocaleTip: 'Quando ativado, seleciona e armazena uma localidade (idioma + região), ex. zh_CN ou en_US; quando desativado, seleciona apenas o idioma, ex. zh ou en.'
 formFieldComp.defaultValueSelect: 'Selecione um valor padrão'
 formFieldComp.defaultMultiHint: 'Selecione vários; clique novamente para limpar'
 formFieldComp.defaultClear: Limpar

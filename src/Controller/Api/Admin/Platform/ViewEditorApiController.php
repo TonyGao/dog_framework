@@ -489,6 +489,11 @@ class ViewEditorApiController extends AbstractController
                 if ($clearable !== '') {
                     $config['clearable'] = $clearable === 'true';
                 }
+                // 语言控件是否采用 Locale / whether the language control stores a locale
+                $useLocale = $node->getAttribute('data-use-locale');
+                if ($useLocale !== '') {
+                    $config['useLocale'] = $useLocale === 'true';
+                }
                 // 树形下拉菜单 / tree-mode select
                 $treeMode = $node->getAttribute('data-tree-mode');
                 if ($treeMode !== '') {

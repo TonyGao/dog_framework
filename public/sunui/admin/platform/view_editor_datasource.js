@@ -716,6 +716,20 @@
   }
   window.efHydrateCountryRegionWidgets = hydrateCountryRegionWidgets;
 
+  // 语言控件：按「采用区域设置（Locale）」同步画布预览占位文案（语言 / 区域设置）
+  // Language widgets: sync the canvas placeholder text for language vs locale mode.
+  function hydrateLanguageWidgets() {
+    $('.ef-form-widget[data-field-type="language"], .ef-form-widget[data-field-type="locale"]').each(function () {
+      var $w = $(this);
+      var useLocale = $w.attr('data-field-type') === 'locale' || $w.attr('data-use-locale') === 'true';
+      var custom = String($w.attr('data-placeholder') || '').trim();
+      var label = custom || t(useLocale ? 'formControl.pickLocale' : 'formControl.pickLanguage');
+      $w.find('.ef-select-view-value').first().text(label);
+      $w.find('.ef-select-view-input').first().attr('placeholder', label);
+    });
+  }
+  window.efHydrateLanguageWidgets = hydrateLanguageWidgets;
+
   // 画布中已保存的组织类控件（用户/部门/公司/职务级别/岗位）若是旧占位样式，替换为框架真实选择器结构
   // Upgrade saved org controls (user/department/company/position level/position) to the framework selectors.
   function hydrateOrgWidgets() {
@@ -787,6 +801,7 @@
     hydrateProgressWidgets();
     hydrateTransferWidgets();
     hydrateCountryRegionWidgets();
+    hydrateLanguageWidgets();
     // 人员控件重建后补上「一键清空」按钮 / re-add the clear-all button after re-rendering user widgets
     if (typeof window.efSetupUserClearAll === 'function') { window.efSetupUserClearAll(); }
   };

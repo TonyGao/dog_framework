@@ -31,6 +31,7 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Intl\Countries;
 use Symfony\Component\Intl\Languages;
+use Symfony\Component\Intl\Locales;
 use Symfony\Component\Validator\Constraints\Email as EmailConstraint;
 use Symfony\Component\Validator\Constraints\Range as RangeConstraint;
 use Symfony\Component\Validator\Constraints\Regex as RegexConstraint;
@@ -537,7 +538,7 @@ class FormFieldRenderer
                 continue;
             }
             $type = (string) $field->getFieldType();
-            if (!\in_array($type, ['country', 'countryRegion', 'language'], true)) {
+            if (!\in_array($type, ['country', 'countryRegion', 'language', 'locale'], true)) {
                 continue;
             }
             $config = $field->getConfig() ?? [];
@@ -545,7 +546,8 @@ class FormFieldRenderer
             if (null === $raw || '' === trim((string) $raw)) {
                 continue;
             }
-            $defaults[(string) $field->getFieldName()] = [$type, $raw];
+            $isLocale = 'locale' === $type || ('language' === $type && !empty($config['useLocale']));
+            $defaults[(string) $field->getFieldName()] = [$type, $raw, $isLocale];
         }
         if ([] === $defaults) {
             return;
@@ -553,7 +555,7 @@ class FormFieldRenderer
 
         $builder->addEventListener(FormEvents::POST_SET_DATA, function (FormEvent $event) use ($defaults): void {
             $form = $event->getForm();
-            foreach ($defaults as $name => [$type, $raw]) {
+            foreach ($defaults as $name => [$type, $raw, $isLocale]) {
                 if (!$form->has($name)) {
                     continue;
                 }
@@ -573,11 +575,11 @@ class FormFieldRenderer
                     }
                     continue;
                 }
-                if ('language' === $type) {
+                if ('language' === $type || 'locale' === $type) {
                     if (!$this->isEmptyScalarValue($child->getData())) {
                         continue;
                     }
-                    $code = $this->normalizeLanguageDefault($raw);
+                    $code = $isLocale ? $this->normalizeLocaleDefault($raw) : $this->normalizeLanguageDefault($raw);
                     if (null === $code) {
                         continue;
                     }
@@ -662,6 +664,31 @@ class FormFieldRenderer
         if (isset($names[$needle])) {
             return $needle;
         }
+        foreach (array_keys($names) as $key) {
+            if (strtolower((string) $key) === $needle) {
+                return (string) $key;
+            }
+        }
+
+        return null;
+    }
+
+    /** 规范化区域设置（Locale）默认值为 symfony/intl Locale 代码 / normalize a locale default to a symfony/intl locale code. */
+    private function normalizeLocaleDefault($raw): ?string
+    {
+        $code = trim((string) $raw);
+        if ('' === $code) {
+            return null;
+        }
+        try {
+            $names = Locales::getNames('en');
+        } catch (\Throwable) {
+            return null;
+        }
+        if (isset($names[$code])) {
+            return $code;
+        }
+        $needle = strtolower(str_replace('-', '_', $code));
         foreach (array_keys($names) as $key) {
             if (strtolower((string) $key) === $needle) {
                 return (string) $key;
@@ -999,9 +1026,20 @@ class FormFieldRenderer
             'required' => $required,
         ];
 
-        // 语言控件：用统一的本地化名称补齐 symfony/intl zh_CN 缺失的稀有语言中文名
-        // Language control: use unified localized names to fill missing zh_CN rare-language names.
-        if ('language' === $fieldType) {
+        // 语言控件：默认按语言选择；开启「采用区域设置（Locale）」时切换为 Locale 选项
+        // Language control: language options by default; "Use locale" switches to Locale options.
+        $useLocale = 'locale' === $fieldType || ('language' === $fieldType && !empty($config['useLocale']));
+        if ('language' === $fieldType && $useLocale) {
+            $localeChoices = [];
+            foreach (Locales::getNames(\Locale::getDefault()) as $code => $localeLabel) {
+                $localeChoices[(string) $localeLabel] = (string) $code;
+            }
+            $formType = ChoiceType::class;
+            $options['choices'] = $localeChoices;
+            $options['choice_translation_domain'] = false;
+        } elseif ('language' === $fieldType) {
+            // 用统一的本地化名称补齐 symfony/intl zh_CN 缺失的稀有语言中文名
+            // Use unified localized names to fill missing zh_CN rare-language names.
             $languageChoices = [];
             foreach (LanguageNames::names(\Locale::getDefault()) as $code => $languageLabel) {
                 $languageChoices[(string) $languageLabel] = (string) $code;

@@ -302,4 +302,69 @@ class FormFieldRendererCountryRegionTest extends TestCase
         self::assertSame('阿拉巴马文', $labels['akz'] ?? null);
         self::assertCount(\count(\App\Service\System\LanguageNames::names('zh_CN')), $captured['options']['choices']);
     }
+
+    public function testLanguageUseLocaleDefaultNormalized(): void
+    {
+        $field = (new ViewField())
+            ->setFieldName('lang_mode')
+            ->setFieldType('language')
+            ->setConfig(['useLocale' => true, 'defaultValue' => 'zh_cn']);
+        $listener = $this->captureDesignerDefaultsListener([$field]);
+
+        $captured = null;
+        [$root] = $this->mockFormChild('lang_mode', '', $captured);
+        $listener(new FormEvent($root, null));
+
+        self::assertSame('zh_CN', $captured);
+    }
+
+    public function testLegacyLocaleDefaultNormalized(): void
+    {
+        $field = (new ViewField())
+            ->setFieldName('locale_legacy')
+            ->setFieldType('locale')
+            ->setConfig(['defaultValue' => 'pt_br']);
+        $listener = $this->captureDesignerDefaultsListener([$field]);
+
+        $captured = null;
+        [$root] = $this->mockFormChild('locale_legacy', '', $captured);
+        $listener(new FormEvent($root, null));
+
+        self::assertSame('pt_BR', $captured);
+    }
+
+    public function testLanguageUseLocaleRendersLocaleChoices(): void
+    {
+        $captured = [];
+        $builder = $this->createMock(FormBuilderInterface::class);
+        $builder->expects(self::once())
+            ->method('add')
+            ->willReturnCallback(function (string $name, string $type, array $options) use (&$captured) {
+                $captured = ['name' => $name, 'type' => $type, 'options' => $options];
+
+                return $this->createMock(FormBuilderInterface::class);
+            });
+
+        $field = (new ViewField())
+            ->setFieldName('lang_locale')
+            ->setFieldLabel('语言')
+            ->setFieldType('language')
+            ->setConfig(['useLocale' => true]);
+
+        $renderer = (new \ReflectionClass(FormFieldRenderer::class))->newInstanceWithoutConstructor();
+        $previous = \Locale::getDefault();
+        \Locale::setDefault('zh_CN');
+        try {
+            (new \ReflectionClass(FormFieldRenderer::class))->getMethod('addFieldToBuilder')
+                ->invoke($renderer, $builder, $field, []);
+        } finally {
+            \Locale::setDefault($previous);
+        }
+
+        self::assertSame(\Symfony\Component\Form\Extension\Core\Type\ChoiceType::class, $captured['type']);
+        $labels = array_flip($captured['options']['choices']);
+        self::assertSame('中文（中国）', $labels['zh_CN'] ?? null);
+        self::assertSame('英语（美国）', $labels['en_US'] ?? null);
+        self::assertCount(\count(\Symfony\Component\Intl\Locales::getNames('zh_CN')), $captured['options']['choices']);
+    }
 }

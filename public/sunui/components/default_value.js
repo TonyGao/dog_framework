@@ -896,7 +896,7 @@
         done = applyDate($w, value); break;
       case 'boolean': case 'switch': done = applySwitch($w, value); break;
       case 'country': done = applyCountry($w, value); break;
-      case 'language': done = applyLanguage($w, value); break;
+      case 'language': case 'locale': done = applyLanguage($w, value); break;
       case 'countryRegion': done = applyCountryRegion($w, value); break;
       case 'radio': done = applyRadioGroup($w, value); break;
       case 'checkbox': done = applyCheckboxGroup($w, value); break;

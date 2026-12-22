@@ -799,8 +799,9 @@ class ViewEditorController extends BaseController
       'intl' => [
         ['kind' => 'field', 'id' => 'country', 'icon' => 'fa-solid fa-flag'],
         ['kind' => 'field', 'id' => 'countryRegion', 'icon' => 'fa-solid fa-map-location-dot', 'keywords' => 'formControl.countryRegionKeywords'],
-        ['kind' => 'field', 'id' => 'language', 'icon' => 'fa-solid fa-language'],
-        ['kind' => 'field', 'id' => 'locale', 'icon' => 'fa-solid fa-globe', 'keywords' => 'formControl.localeKeywords'],
+        // 语言与区域设置合并：语言控件支持「采用区域设置（Locale）」选项；旧 locale 字段仍兼容渲染
+        // Language & locale merged: the language control offers a "Use locale" option; legacy locale fields still render.
+        ['kind' => 'field', 'id' => 'language', 'icon' => 'fa-solid fa-language', 'keywords' => 'formControl.localeKeywords'],
         ['kind' => 'field', 'id' => 'timezone', 'icon' => 'fa-solid fa-earth-americas'],
         ['kind' => 'field', 'id' => 'currency', 'icon' => 'fa-solid fa-coins'],
       ],

@@ -63,6 +63,15 @@
                             <input type="text" id="form-placeholder" class="ef-input ef-input-size-small" placeholder="${t('formFieldComponentPropsJs.js2')}" style="width: 100%;">
                         </div>
                     </div>
+                    <div class="property-item p-row" data-property="use-locale" style="display: none;">
+                        <span class="property-label">${t('formFieldComp.useLocale')}${helpTip('formFieldComp.useLocaleTip')}</span>
+                        <div class="property-control">
+                            <div class="ef-switch ef-switch-type-circle" id="form-use-locale-wrapper" aria-checked="false">
+                                <div class="ef-switch-handle"></div>
+                                <input type="hidden" id="form-use-locale" value="0">
+                            </div>
+                        </div>
+                    </div>
                     <div class="property-item compact" data-property="date-format" style="display: none;">
                         <div class="property-label">${t('formFieldComp.dateFormat')}</div>
                         <div class="property-control">
@@ -2708,6 +2717,14 @@
             $('[data-property="required"]').toggle(showReq && !isProgress);
             $('[data-property="regular-bg"]').toggle(!isProgress);
             $('[data-property="border"]').toggle(!isProgress);
+            // 语言控件：是否采用区域设置（Locale）/ language control: use locale option
+            var isLanguageControl = type === 'language';
+            $('[data-property="use-locale"]').toggle(isLanguageControl);
+            if (isLanguageControl) {
+                var useLocaleState = readDataAttr(currentLabel, 'use-locale', '');
+                if (useLocaleState === '' && $widget.length) { useLocaleState = readDataAttr($widget, 'use-locale', 'false'); }
+                setSwitchState($('#form-use-locale-wrapper'), useLocaleState === 'true');
+            }
 
             if (ph) {
                 var phVal = readDataAttr(currentLabel, 'placeholder', '');
@@ -3908,6 +3925,10 @@
                     + '<span class="ef-select-option-content">' + dvEsc(text) + '</span></li>';
             });
             var code = found ? initial : '';
+            if (initial !== '' && !found) {
+                // 模式切换后旧默认值不在新选项中：清理无效默认值 / clear a default invalidated by mode switch
+                dvSetValue('');
+            }
             var hasValue = code !== '';
             var suffix = hasValue ? '<i class="fa-regular fa-circle-xmark"></i>' : DV_SELECT_CHEVRON;
             var hiddenHtml = '<input type="hidden" component="select" name="dv_default" value="' + dvEsc(code) + '">';
@@ -3945,11 +3966,25 @@
         });
     }
 
-    /** 语言默认值 / language default picker */
+    /** 语言 / 语言（采用 Locale）默认值 / language or locale-mode default picker */
     function dvRenderLanguageDefault(value) {
-        dvRenderI18nSelectDefault('language', value, {
-            placeholder: t('formControl.pickLanguage'),
-            uidPrefix: 'dvl',
+        var useLocale = readDataAttr(currentLabel, 'use-locale', 'false') === 'true';
+        if (readDataAttr(currentLabel, 'use-locale', '') === '') {
+            var $localeWidget = panelWidget();
+            if ($localeWidget.length) { useLocale = readDataAttr($localeWidget, 'use-locale', 'false') === 'true'; }
+        }
+        dvRenderI18nSelectDefault(useLocale ? 'locale' : 'language', value, {
+            placeholder: t(useLocale ? 'formControl.pickLocale' : 'formControl.pickLanguage'),
+            uidPrefix: useLocale ? 'dvlc' : 'dvl',
+            normalize: function (v) { return String(v == null ? '' : v).trim(); }
+        });
+    }
+
+    /** 旧「区域设置（Locale）」控件的默认值 / legacy locale default picker */
+    function dvRenderLocaleDefault(value) {
+        dvRenderI18nSelectDefault('locale', value, {
+            placeholder: t('formControl.pickLocale'),
+            uidPrefix: 'dvlc',
             normalize: function (v) { return String(v == null ? '' : v).trim(); }
         });
     }
@@ -4184,6 +4219,10 @@
         }
         if (type === 'language') {
             dvRenderLanguageDefault(value);
+            return;
+        }
+        if (type === 'locale') {
+            dvRenderLocaleDefault(value);
             return;
         }
         if (type === 'countryRegion') {
@@ -5108,6 +5147,28 @@
             ? currentLabel
             : currentLabel.closest('.editor-field-row').find('.ef-form-widget');
         $widget.toggleClass('ef-widget-no-border', !on);
+    });
+    // 语言控件：开启/关闭「采用区域设置（Locale）」/ language: toggle use locale mode
+    $(document).on('click', '#form-use-locale-wrapper', function () {
+        var $wrap = $(this);
+        setTimeout(function () {
+            var on = $wrap.attr('aria-checked') === 'true';
+            if (!currentLabel) { return; }
+            var $widget = currentLabel.hasClass('ef-form-widget')
+                ? currentLabel
+                : currentLabel.closest('.editor-field-row').find('.ef-form-widget').first();
+            if (!$widget.length) { $widget = panelWidget(); }
+            currentLabel.attr('data-use-locale', on ? 'true' : 'false');
+            if ($widget.length && $widget[0] !== currentLabel[0]) {
+                $widget.attr('data-use-locale', on ? 'true' : 'false');
+            }
+            if (typeof window.efHydrateLanguageWidgets === 'function') {
+                try { window.efHydrateLanguageWidgets(); } catch (e) { /* ignore */ }
+            }
+            var $panelW = panelWidget();
+            var val = $panelW.length ? $panelW.attr('data-default-value') : currentLabel.attr('data-default-value');
+            try { dvRender('language', val === undefined ? '' : String(val)); } catch (e) { /* ignore */ }
+        }, 0);
     });
     /** 切换多选后重建默认值控件；关闭多选时把默认值收敛为单值 */
     function refreshDefaultValueControl() {
