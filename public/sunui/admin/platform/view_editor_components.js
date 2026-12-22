@@ -302,20 +302,61 @@ $(document).ready(function () {
     return { x: clientX - rect.left + el.scrollLeft, y: clientY - rect.top + el.scrollTop };
   }
 
+  /**
+   * 组件库字段拖拽预览：用真实控件预览 HTML 作为浮动影子，展示基本样式。
+   * Drag preview for palette fields: a floating ghost rendered with the real widget preview HTML.
+   */
+  function createFieldDragPreview(fieldType) {
+    var $preview = $('<div class="ef-drag-field-preview"></div>');
+    var $widget = createDraggedWidget(fieldType, '');
+    // 通用范围选择器（公司/职务级别/岗位）的画布预览是空容器，拖拽预览改用静态外观
+    // Scope-selector previews are empty containers; render a static shell for the drag ghost.
+    var scopePlaceholders = {
+      company: t('formControl.pickCompany'),
+      positionLevel: t('formControl.pickPositionLevel'),
+      position: t('formControl.pickPosition')
+    };
+    if (scopePlaceholders[fieldType]) {
+      var $scopeInput = $('<span class="scope-input" style="min-height: 36px;"></span>');
+      $('<input type="text" class="scope-search" readonly tabindex="-1">')
+        .attr('placeholder', scopePlaceholders[fieldType])
+        .appendTo($scopeInput);
+      $('<button type="button" class="scope-search-btn" tabindex="-1" aria-hidden="true"><i class="fa-solid fa-magnifying-glass"></i></button>')
+        .appendTo($scopeInput);
+      $widget.empty().append($scopeInput);
+    }
+    $preview.append($widget);
+    $('body').append($preview);
+    return $preview;
+  }
+
+  /** 让拖拽预览跟随鼠标并限制在视口内 / keep the drag preview near the pointer and inside the viewport */
+  function positionFieldDragPreview($preview, clientX, clientY) {
+    if (!$preview || !$preview.length) { return; }
+    var offset = 14;
+    var width = $preview.outerWidth() || 220;
+    var height = $preview.outerHeight() || 40;
+    var viewportWidth = window.innerWidth || document.documentElement.clientWidth || 1024;
+    var viewportHeight = window.innerHeight || document.documentElement.clientHeight || 768;
+    var left = Math.min(clientX + offset, Math.max(8, viewportWidth - width - 8));
+    var top = Math.min(clientY + offset, Math.max(8, viewportHeight - height - 8));
+    $preview.css({
+      left: Math.max(8, left) + 'px',
+      top: Math.max(8, top) + 'px'
+    });
+  }
+
   $('.designer-palette').on('mousedown', '.palette-item[data-kind="field"]', function (e) {
     var $item = $(this);
     var fieldType = $item.attr('data-field-type');
     if (!fieldType || EF_CELL_DROP_EXCLUDE.indexOf(fieldType) !== -1) return;
     e.preventDefault();
 
-    var placeholder = $('<div class="dragging-placeholder"></div>').css({
-      width: 160, height: 36, position: 'absolute',
-      border: '1px dashed #007bff', backgroundColor: 'rgba(0, 123, 255, 0.1)', pointerEvents: 'none'
-    });
-    $('body').append(placeholder);
+    var preview = createFieldDragPreview(fieldType);
+    positionFieldDragPreview(preview, e.clientX, e.clientY);
 
     $(document).on('mousemove.userdrag', function (moveEvent) {
-      placeholder.css({ top: moveEvent.pageY - 18, left: moveEvent.pageX - 80 });
+      positionFieldDragPreview(preview, moveEvent.clientX, moveEvent.clientY);
       $('.ef-drop-hover').removeClass('ef-drop-hover');
       var $under = $(document.elementFromPoint(moveEvent.clientX, moveEvent.clientY));
       var $cell = $under.closest('.ef-table td, .ef-table th');
@@ -330,7 +371,7 @@ $(document).ready(function () {
 
     $(document).on('mouseup.userdrag', function (upEvent) {
       $(document).off('mousemove.userdrag mouseup.userdrag');
-      placeholder.remove();
+      preview.remove();
       var $cell = $('.ef-table td.ef-drop-hover, .ef-table th.ef-drop-hover').first();
       var $sectionTarget = $('.section-content.ef-drop-hover').first();
       $('.ef-drop-hover').removeClass('ef-drop-hover');

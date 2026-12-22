@@ -1102,6 +1102,41 @@ h1, h2, h3 {
   margin: 8px 0;
 }
 
+/* 组件库字段拖拽预览：展示控件基本样式 / floating palette-field drag preview */
+.ef-drag-field-preview {
+  position: fixed;
+  z-index: 100000;
+  width: 220px;
+  max-width: calc(100vw - 16px);
+  pointer-events: none;
+  opacity: .95;
+  filter: drop-shadow(0 6px 16px rgba(15, 23, 42, .18));
+  box-sizing: border-box;
+}
+.ef-drag-field-preview .ef-form-widget {
+  display: block !important;
+  width: 100% !important;
+  margin: 0;
+  box-sizing: border-box;
+}
+.ef-drag-field-preview .ef-form-widget.ef-text-block {
+  display: flex !important;
+}
+.ef-drag-field-preview .ef-trigger-popup,
+.ef-drag-field-preview .ef-component-labels {
+  display: none !important;
+}
+.ef-drag-field-preview .ef-input-wrapper,
+.ef-drag-field-preview .ef-select-view,
+.ef-drag-field-preview .ef-country-region,
+.ef-drag-field-preview .ef-country-region-view,
+.ef-drag-field-preview .ef-user-view,
+.ef-drag-field-preview .ef-department-view-single,
+.ef-drag-field-preview .ef-tags-input,
+.ef-drag-field-preview .ef-textarea-wrapper {
+  max-width: 100%;
+}
+
 /* 拖拽落点高亮 / drag drop-target highlight */
 .section-content.ef-drop-hover {
   outline: 2px dashed #3b82f6;
