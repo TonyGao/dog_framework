@@ -817,7 +817,8 @@ class ViewEditorController extends BaseController
         ['kind' => 'field', 'id' => 'attachment', 'icon' => 'fa-solid fa-paperclip'],
         ['kind' => 'field', 'id' => 'signature', 'icon' => 'fa-solid fa-signature'],
         ['kind' => 'field', 'id' => 'location', 'icon' => 'fa-solid fa-location-dot'],
-        ['kind' => 'field', 'id' => 'embed', 'icon' => 'fa-solid fa-box-archive'],
+        // 「埋入」(embed) 是未实现的隐藏占位控件，已从组件库移除；隐藏字段可直接用控件的显示条件/显隐能力。
+        // Embed was an unimplemented hidden placeholder, removed from the palette; use field visibility instead.
       ],
     ];
 

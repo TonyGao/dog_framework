@@ -62,6 +62,7 @@ class FieldTypeMapTest extends TestCase
         $this->assertContains('collection', $controls);
         $this->assertNotContains('aiFill', $controls);
         $this->assertNotContains('password', $controls);
+        $this->assertNotContains('embed', $controls);
 
         $columns = FieldTypeMap::columnTypes();
         $this->assertContains('decimal', $columns);

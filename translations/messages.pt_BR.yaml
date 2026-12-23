@@ -2864,7 +2864,6 @@ formControl.formula: Fórmula
 formControl.image: Imagem
 formControl.attachment: Anexo
 formControl.location: Localização
-formControl.embed: Incorporar
 formControl.pickDate: 'Escolha uma data'
 formControl.pickDateRange: 'Escolha um intervalo de datas'
 formControl.pickDateTimeRange: 'Escolha um intervalo de data e hora'
@@ -2886,7 +2885,6 @@ formControl.autoFormula: 'Calculado automaticamente'
 formControl.uploadImage: 'Enviar imagem'
 formControl.uploadAttachment: 'Enviar anexo'
 formControl.pickLocation: 'Escolha uma localização'
-formControl.embedHidden: (oculto)
 formControl.descriptionPlaceholder: 'Texto de descrição'
 formControl.linkPlaceholder: 'Texto do link'
 formControl.optionLabel: Opção

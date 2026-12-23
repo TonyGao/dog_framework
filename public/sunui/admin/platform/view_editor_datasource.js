@@ -323,8 +323,6 @@
         return uploadPreview(t('formControl.uploadAttachment'), 'fa-solid fa-paperclip');
       case 'location':
         return '<span class="ef-input-wrapper ef-input-rounded ef-input-h36" style="height:36px; display:flex; align-items:center;"><input type="text" class="ef-input ef-input-size-medium" readonly placeholder="' + esc(t('formControl.pickLocation')) + '"><i class="fa-solid fa-location-dot" style="margin-left:-24px;color:#94a3b8;pointer-events:none;"></i></span>';
-      case 'embed':
-        return '<span class="ef-form-widget-embed-note" style="color:#94a3b8;font-size:12px;">' + esc(t('formControl.embedHidden')) + '</span>';
       case 'descriptionText':
         return '<span class="ef-description-text" style="display:block;width:100%;box-sizing:border-box;color:#334155;font-size:13px;text-align:left;white-space:normal;word-break:break-word;">' + esc(t('formControl.descriptionPlaceholder')) + '</span>';
       case 'textBlock':

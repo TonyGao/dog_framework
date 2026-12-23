@@ -128,7 +128,6 @@ final class FieldTypeMap
         'badge' => ['form' => TextType::class, 'column' => null, 'stores' => false],
         'graphic' => ['form' => TextType::class, 'column' => null, 'stores' => false],
         'progress' => ['form' => TextType::class, 'column' => null, 'stores' => false],
-        'embed' => ['form' => TextType::class, 'column' => null, 'stores' => false],
         'link' => ['form' => TextType::class, 'column' => null, 'stores' => false],
     ];
 

@@ -255,7 +255,7 @@ class FormFieldRenderer
         }
 
         // 不参与存储的控件（上传/纯展示）/ controls excluded from storage (upload / display-only)
-        $skipSave = ['file', 'image', 'attachment', 'embed', 'divider', 'descriptionText', 'link', 'staticText', 'badge', 'graphic', 'progress', 'autoNumber'];
+        $skipSave = ['file', 'image', 'attachment', 'divider', 'descriptionText', 'link', 'staticText', 'badge', 'graphic', 'progress', 'autoNumber'];
 
         $builder->addEventListener(FormEvents::POST_SET_DATA, function (FormEvent $event) use ($view, $standalone, $standaloneConfigs): void {
             $form = $event->getForm();
@@ -968,7 +968,7 @@ class FormFieldRenderer
         $fieldType = $field->getFieldType();
 
         // 布局/纯展示控件不生成表单域（由模板直接渲染）/ layout & display-only controls render markup only
-        if (\in_array($fieldType, ['section', 'divider', 'layoutRow', 'descriptionText', 'textBlock', 'link', 'embed', 'staticText', 'badge', 'graphic', 'progress', 'aiFill'], true)) {
+        if (\in_array($fieldType, ['section', 'divider', 'layoutRow', 'descriptionText', 'textBlock', 'link', 'staticText', 'badge', 'graphic', 'progress', 'aiFill'], true)) {
             return;
         }
 
